@@ -1,0 +1,341 @@
+{
+ "version": 1,
+ "date": "2026-12-04",
+ "prev_date": "2026-12-03",
+ "systemic": {
+  "n": 3924,
+  "prev_n": 3919,
+  "changed": 25,
+  "changed_share": 0.0064,
+  "missing_data": 0,
+  "missing_share": 0.0,
+  "shrink_share": 0.0,
+  "flood": false,
+  "cause": null,
+  "message": null,
+  "display": null
+ },
+ "score_lines": {
+  "BUY": 57.0,
+  "LEAN BUY": 39.0,
+  "HOLD": 25.0,
+  "PASS": 0.0
+ },
+ "portfolios": [
+  {
+   "id": "semis",
+   "name": "Semiconductors",
+   "color": "#2a78d6",
+   "mode": "buy_line",
+   "missing": [],
+   "stats": {
+    "n": 4,
+    "ratings": {
+     "BUY": 1,
+     "LEAN BUY": 3,
+     "HOLD": 0,
+     "PASS": 0
+    },
+    "median_mos": -1.2212700915879449,
+    "median_score": 49.55,
+    "median_spread": 0.22521692667680054,
+    "sector_weights": {
+     "Technology": 1.0
+    },
+    "top_sector": "Technology",
+    "top_sector_weight": 1.0,
+    "hhi": 1.0,
+    "concentrated": true,
+    "no_sector": 0,
+    "upgrades": 0,
+    "downgrades": 0
+   },
+   "alerts": [
+    {
+     "ticker": "AVGO",
+     "kind": "earnings_soon",
+     "level": "watch",
+     "message": "AVGO reports earnings on 2026-12-09"
+    }
+   ]
+  },
+  {
+   "id": "flagged",
+   "name": "Flagged",
+   "color": "#eb6834",
+   "mode": "buy_line",
+   "missing": [],
+   "stats": {
+    "n": 53,
+    "ratings": {
+     "BUY": 12,
+     "LEAN BUY": 30,
+     "HOLD": 6,
+     "PASS": 5
+    },
+    "median_mos": -0.4886399329746033,
+    "median_score": 50.2,
+    "median_spread": 0.2552934809449144,
+    "sector_weights": {
+     "Technology": 0.2641509433962264,
+     "Financial Services": 0.11320754716981131,
+     "Industrials": 0.1509433962264151,
+     "Consumer Cyclical": 0.18867924528301885,
+     "Consumer Defensive": 0.16981132075471697,
+     "Communication Services": 0.09433962264150943,
+     "Energy": 0.018867924528301886
+    },
+    "top_sector": "Technology",
+    "top_sector_weight": 0.2641509433962264,
+    "hhi": 0.17906728373086506,
+    "concentrated": false,
+    "no_sector": 0,
+    "upgrades": 1,
+    "downgrades": 0
+   },
+   "alerts": [
+    {
+     "ticker": "AVGO",
+     "kind": "earnings_soon",
+     "level": "watch",
+     "message": "AVGO reports earnings on 2026-12-09"
+    },
+    {
+     "ticker": "BKNG",
+     "kind": "buy_below",
+     "mos0": 0.1576,
+     "mos1": 0.2669,
+     "level": "watch",
+     "into": true,
+     "confirmed": true,
+     "message": "BKNG has held a margin of safety of 15% or more for two runs (MoS 27% at $150.50 against a $205.29 fair value)"
+    },
+    {
+     "ticker": "COST",
+     "kind": "earnings_soon",
+     "level": "watch",
+     "message": "COST reports earnings on 2026-12-10"
+    },
+    {
+     "ticker": "FIZZ",
+     "kind": "earnings_soon",
+     "level": "watch",
+     "message": "FIZZ reports earnings on 2026-12-10"
+    },
+    {
+     "ticker": "UL",
+     "from": "HOLD",
+     "to": "LEAN BUY",
+     "score_from": 38.0,
+     "score_to": 39.4,
+     "kind": "reversal",
+     "level": "watch",
+     "reversal_of": "2026-12-03",
+     "message": "UL crossed above 39 (38.0 → 39.4) (reverses the 2026-12-03 move)",
+     "display": "UL crossed above 39 (38.0 → 39.4) (reverses the 2026-12-03 move)",
+     "why": [
+      "Composite score moved 38 → 39, crossing above the 39 line.",
+      "Biggest category moves: Valuation 30 → 37 (+7).",
+      "Largest metric swings: MoS -9.3% → 2.7% (score 1 → 25)."
+     ]
+    }
+   ]
+  },
+  {
+   "id": "paper",
+   "name": "Paper book",
+   "color": "#2a78d6",
+   "mode": "buy_line",
+   "missing": [],
+   "stats": {
+    "n": 139,
+    "ratings": {
+     "BUY": 139,
+     "LEAN BUY": 0,
+     "HOLD": 0,
+     "PASS": 0
+    },
+    "median_mos": 0.25590039866861997,
+    "median_score": 60.5,
+    "median_spread": 0.19685317539400135,
+    "sector_weights": {
+     "Technology": 0.28057553956834547,
+     "Consumer Defensive": 0.1438848920863309,
+     "Healthcare": 0.1438848920863309,
+     "Industrials": 0.1438848920863309,
+     "Consumer Cyclical": 0.17266187050359713,
+     "Communication Services": 0.05755395683453235,
+     "Basic Materials": 0.05755395683453235
+    },
+    "top_sector": "Technology",
+    "top_sector_weight": 0.28057553956834547,
+    "hhi": 0.17726825733657683,
+    "concentrated": false,
+    "no_sector": 0,
+    "upgrades": 3,
+    "downgrades": 0
+   },
+   "alerts": [
+    {
+     "ticker": "ADBE",
+     "kind": "earnings_soon",
+     "level": "watch",
+     "message": "ADBE reports earnings on 2026-12-09"
+    },
+    {
+     "ticker": "AZO",
+     "kind": "earnings_soon",
+     "level": "watch",
+     "message": "AZO reports earnings on 2026-12-08"
+    },
+    {
+     "ticker": "BUKS",
+     "kind": "earnings_soon",
+     "level": "watch",
+     "message": "BUKS reports earnings on 2026-12-11"
+    },
+    {
+     "ticker": "COST",
+     "kind": "earnings_soon",
+     "level": "watch",
+     "message": "COST reports earnings on 2026-12-10"
+    },
+    {
+     "ticker": "CSL",
+     "portfolio": "paper",
+     "kind": "left",
+     "level": "watch",
+     "message": "CSL left Paper book (score 57.3 → 55.9 (rule: score ≥ 57))",
+     "display": "CSL left Paper book (score 57.3 → 55.9 (rule: score ≥ 57))"
+    },
+    {
+     "ticker": "DAKT",
+     "kind": "earnings_soon",
+     "level": "watch",
+     "message": "DAKT reports earnings on 2026-12-09"
+    },
+    {
+     "ticker": "FIZZ",
+     "kind": "earnings_soon",
+     "level": "watch",
+     "message": "FIZZ reports earnings on 2026-12-10"
+    },
+    {
+     "ticker": "KFY",
+     "kind": "earnings_soon",
+     "level": "watch",
+     "message": "KFY reports earnings on 2026-12-08"
+    },
+    {
+     "ticker": "LULU",
+     "kind": "earnings_soon",
+     "level": "watch",
+     "message": "LULU reports earnings on 2026-12-08"
+    },
+    {
+     "ticker": "MAMA",
+     "kind": "earnings_soon",
+     "level": "watch",
+     "message": "MAMA reports earnings on 2026-12-08"
+    },
+    {
+     "ticker": "MAMA",
+     "portfolio": "paper",
+     "kind": "joined",
+     "level": "watch",
+     "message": "MAMA joined Paper book (score 56.9 → 57 (rule: score ≥ 57))",
+     "display": "MAMA joined Paper book (score 56.9 → 57 (rule: score ≥ 57))"
+    },
+    {
+     "ticker": "MNSO",
+     "portfolio": "paper",
+     "kind": "joined",
+     "level": "watch",
+     "message": "MNSO joined Paper book (score 56.9 → 57.1 (rule: score ≥ 57))",
+     "display": "MNSO joined Paper book (score 56.9 → 57.1 (rule: score ≥ 57))"
+    },
+    {
+     "ticker": "NXT",
+     "portfolio": "paper",
+     "kind": "joined",
+     "level": "watch",
+     "message": "NXT joined Paper book (score 56.8 → 57.2 (rule: score ≥ 57))",
+     "display": "NXT joined Paper book (score 56.8 → 57.2 (rule: score ≥ 57))"
+    },
+    {
+     "ticker": "ODC",
+     "kind": "earnings_soon",
+     "level": "watch",
+     "message": "ODC reports earnings on 2026-12-07"
+    },
+    {
+     "ticker": "PAYX",
+     "kind": "buy_below",
+     "mos0": 0.1558,
+     "mos1": 0.1528,
+     "level": "watch",
+     "into": true,
+     "confirmed": true,
+     "message": "PAYX has held a margin of safety of 15% or more for two runs (MoS 15% at $116.29 against a $137.26 fair value)"
+    },
+    {
+     "ticker": "PLAB",
+     "kind": "earnings_soon",
+     "level": "watch",
+     "message": "PLAB reports earnings on 2026-12-09"
+    },
+    {
+     "ticker": "IESC",
+     "kind": "buy_below",
+     "mos0": 0.1638,
+     "mos1": 0.0425,
+     "level": "fyi",
+     "into": false,
+     "message": "IESC's margin of safety fell back under 15% (MoS 4% at $193.52)"
+    },
+    {
+     "ticker": "MAMA",
+     "from": "LEAN BUY",
+     "to": "BUY",
+     "score_from": 56.9,
+     "score_to": 57.0,
+     "kind": "same_side",
+     "level": "fyi",
+     "message": "MAMA crossed above 57 (56.9 → 57.0)",
+     "display": "MAMA crossed above 57 (56.9 → 57.0)",
+     "why": [
+      "Composite score moved 56.9 → 57.0, crossing above the 57 line."
+     ]
+    },
+    {
+     "ticker": "MNSO",
+     "from": "LEAN BUY",
+     "to": "BUY",
+     "score_from": 56.9,
+     "score_to": 57.1,
+     "kind": "same_side",
+     "level": "fyi",
+     "message": "MNSO crossed above 57 (56.9 → 57.1)",
+     "display": "MNSO crossed above 57 (56.9 → 57.1)",
+     "why": [
+      "Composite score moved 56.9 → 57.1, crossing above the 57 line."
+     ]
+    },
+    {
+     "ticker": "NXT",
+     "from": "LEAN BUY",
+     "to": "BUY",
+     "score_from": 56.8,
+     "score_to": 57.2,
+     "kind": "same_side",
+     "level": "fyi",
+     "message": "NXT crossed above 57 (56.8 → 57.2)",
+     "display": "NXT crossed above 57 (56.8 → 57.2)",
+     "why": [
+      "Composite score moved 56.8 → 57.2, crossing above the 57 line."
+     ]
+    }
+   ]
+  }
+ ]
+}
