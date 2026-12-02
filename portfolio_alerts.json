@@ -1,12 +1,12 @@
 {
  "version": 1,
- "date": "2026-11-30",
- "prev_date": "2026-11-27",
+ "date": "2026-12-01",
+ "prev_date": "2026-11-30",
  "systemic": {
-  "n": 3915,
-  "prev_n": 3910,
-  "changed": 30,
-  "changed_share": 0.0077,
+  "n": 3917,
+  "prev_n": 3915,
+  "changed": 19,
+  "changed_share": 0.0049,
   "missing_data": 0,
   "missing_share": 0.0,
   "shrink_share": 0.0,
@@ -36,9 +36,9 @@
      "HOLD": 0,
      "PASS": 0
     },
-    "median_mos": -1.311030278209686,
-    "median_score": 49.599999999999994,
-    "median_spread": 0.22600453026525197,
+    "median_mos": -1.4271748139396279,
+    "median_score": 49.55,
+    "median_spread": 0.22546462659624666,
     "sector_weights": {
      "Technology": 1.0
     },
@@ -66,9 +66,9 @@
      "HOLD": 7,
      "PASS": 5
     },
-    "median_mos": -0.46156771829515153,
-    "median_score": 50.6,
-    "median_spread": 0.2551572865915154,
+    "median_mos": -0.5144244061245306,
+    "median_score": 50.5,
+    "median_spread": 0.25463491441473995,
     "sector_weights": {
      "Technology": 0.2641509433962264,
      "Financial Services": 0.11320754716981131,
@@ -100,20 +100,13 @@
      "message": "KR reports earnings on 2026-12-03"
     },
     {
-     "ticker": "SNEX",
-     "kind": "fv_jump",
-     "level": "watch",
-     "move": -0.6462,
-     "message": "SNEX fair value moved -65% ($385.17 → $136.29)"
-    },
-    {
      "ticker": "AGX",
      "kind": "buy_below",
-     "mos0": 0.1499,
-     "mos1": 0.152,
+     "mos0": 0.152,
+     "mos1": 0.1224,
      "level": "fyi",
-     "into": true,
-     "message": "AGX's margin of safety rose to 15% or more (MoS 15% at $295.28 against a $348.19 fair value); it becomes Notable if it holds"
+     "into": false,
+     "message": "AGX's margin of safety fell back under 15% (MoS 12% at $309.12)"
     }
    ]
   },
@@ -124,34 +117,40 @@
    "mode": "buy_line",
    "missing": [],
    "stats": {
-    "n": 138,
+    "n": 137,
     "ratings": {
-     "BUY": 138,
+     "BUY": 137,
      "LEAN BUY": 0,
      "HOLD": 0,
      "PASS": 0
     },
-    "median_mos": 0.2313482996830619,
-    "median_score": 60.4,
-    "median_spread": 0.1980445721245609,
+    "median_mos": 0.2380604387703972,
+    "median_score": 60.5,
+    "median_spread": 0.19713895315626695,
     "sector_weights": {
-     "Technology": 0.27536231884057966,
-     "Consumer Defensive": 0.13768115942028986,
-     "Healthcare": 0.14492753623188406,
-     "Industrials": 0.15217391304347827,
-     "Consumer Cyclical": 0.16666666666666669,
-     "Communication Services": 0.0579710144927536,
-     "Basic Materials": 0.06521739130434781
+     "Technology": 0.2700729927007299,
+     "Consumer Defensive": 0.14598540145985406,
+     "Healthcare": 0.14598540145985406,
+     "Industrials": 0.14598540145985406,
+     "Consumer Cyclical": 0.16788321167883213,
+     "Communication Services": 0.058394160583941604,
+     "Basic Materials": 0.06569343065693431
     },
     "top_sector": "Technology",
-    "top_sector_weight": 0.27536231884057966,
-    "hhi": 0.17433312329342573,
+    "top_sector_weight": 0.2700729927007299,
+    "hhi": 0.17278491128989293,
     "concentrated": false,
     "no_sector": 0,
-    "upgrades": 2,
+    "upgrades": 1,
     "downgrades": 0
    },
    "alerts": [
+    {
+     "ticker": "AZO",
+     "kind": "earnings_soon",
+     "level": "watch",
+     "message": "AZO reports earnings on 2026-12-08"
+    },
     {
      "ticker": "BBW",
      "kind": "earnings_soon",
@@ -171,26 +170,44 @@
      "message": "CPRT reports earnings on 2026-12-01"
     },
     {
-     "ticker": "FTDR",
-     "portfolio": "paper",
-     "kind": "joined",
-     "level": "watch",
-     "message": "FTDR joined Paper book (score 56.9 → 57.1 (rule: score ≥ 57))",
-     "display": "FTDR joined Paper book (score 56.9 → 57.1 (rule: score ≥ 57))"
-    },
-    {
-     "ticker": "HMY",
-     "portfolio": "paper",
-     "kind": "joined",
-     "level": "watch",
-     "message": "HMY joined Paper book (score 56.3 → 57.1 (rule: score ≥ 57))",
-     "display": "HMY joined Paper book (score 56.3 → 57.1 (rule: score ≥ 57))"
-    },
-    {
      "ticker": "IDT",
      "kind": "earnings_soon",
      "level": "watch",
      "message": "IDT reports earnings on 2026-12-03"
+    },
+    {
+     "ticker": "KFY",
+     "kind": "earnings_soon",
+     "level": "watch",
+     "message": "KFY reports earnings on 2026-12-08"
+    },
+    {
+     "ticker": "LULU",
+     "kind": "earnings_soon",
+     "level": "watch",
+     "message": "LULU reports earnings on 2026-12-08"
+    },
+    {
+     "ticker": "MAMA",
+     "kind": "earnings_soon",
+     "level": "watch",
+     "message": "MAMA reports earnings on 2026-12-08"
+    },
+    {
+     "ticker": "MAMA",
+     "portfolio": "paper",
+     "kind": "joined",
+     "level": "watch",
+     "message": "MAMA joined Paper book (score 56.9 → 57 (rule: score ≥ 57))",
+     "display": "MAMA joined Paper book (score 56.9 → 57 (rule: score ≥ 57))"
+    },
+    {
+     "ticker": "NXT",
+     "portfolio": "paper",
+     "kind": "left",
+     "level": "watch",
+     "message": "NXT left Paper book (score 57.3 → 56.5 (rule: score ≥ 57))",
+     "display": "NXT left Paper book (score 57.3 → 56.5 (rule: score ≥ 57))"
     },
     {
      "ticker": "ODC",
@@ -199,20 +216,38 @@
      "message": "ODC reports earnings on 2026-12-07"
     },
     {
-     "ticker": "SFM",
+     "ticker": "PAYX",
      "kind": "buy_below",
-     "mos0": 0.1814,
-     "mos1": 0.2176,
+     "mos0": 0.1551,
+     "mos1": 0.1563,
      "level": "watch",
      "into": true,
      "confirmed": true,
-     "message": "SFM has held a margin of safety of 15% or more for two runs (MoS 22% at $49.68 against a $63.50 fair value)"
+     "message": "PAYX has held a margin of safety of 15% or more for two runs (MoS 16% at $114.31 against a $135.48 fair value)"
+    },
+    {
+     "ticker": "POWL",
+     "portfolio": "paper",
+     "kind": "left",
+     "level": "watch",
+     "message": "POWL left Paper book (score 58.1 → 56.7 (rule: score ≥ 57))",
+     "display": "POWL left Paper book (score 58.1 → 56.7 (rule: score ≥ 57))"
     },
     {
      "ticker": "ULTA",
      "kind": "earnings_soon",
      "level": "watch",
      "message": "ULTA reports earnings on 2026-12-03"
+    },
+    {
+     "ticker": "UTHR",
+     "kind": "buy_below",
+     "mos0": 0.2163,
+     "mos1": 0.2303,
+     "level": "watch",
+     "into": true,
+     "confirmed": true,
+     "message": "UTHR has held a margin of safety of 15% or more for two runs (MoS 23% at $540.46 against a $702.18 fair value)"
     },
     {
      "ticker": "VLGEA",
@@ -223,58 +258,25 @@
     {
      "ticker": "DPZ",
      "kind": "buy_below",
-     "mos0": 0.1302,
-     "mos1": 0.1609,
+     "mos0": 0.1609,
+     "mos1": 0.1481,
      "level": "fyi",
-     "into": true,
-     "message": "DPZ's margin of safety rose to 15% or more (MoS 16% at $349.90 against a $416.98 fair value); it becomes Notable if it holds"
+     "into": false,
+     "message": "DPZ's margin of safety fell back under 15% (MoS 15% at $351.69)"
     },
     {
-     "ticker": "FTDR",
+     "ticker": "MAMA",
      "from": "LEAN BUY",
      "to": "BUY",
      "score_from": 56.9,
-     "score_to": 57.1,
+     "score_to": 57.0,
      "kind": "same_side",
      "level": "fyi",
-     "message": "FTDR crossed above 57 (56.9 → 57.1)",
-     "display": "FTDR crossed above 57 (56.9 → 57.1)",
+     "message": "MAMA crossed above 57 (56.9 → 57.0)",
+     "display": "MAMA crossed above 57 (56.9 → 57.0)",
      "why": [
-      "Composite score moved 56.9 → 57.1, crossing above the 57 line."
+      "Composite score moved 56.9 → 57.0, crossing above the 57 line."
      ]
-    },
-    {
-     "ticker": "HMY",
-     "from": "LEAN BUY",
-     "to": "BUY",
-     "score_from": 56.3,
-     "score_to": 57.1,
-     "kind": "same_side",
-     "level": "fyi",
-     "message": "HMY crossed above 57 (56.3 → 57.1)",
-     "display": "HMY crossed above 57 (56.3 → 57.1)",
-     "why": [
-      "Composite score moved 56 → 57, crossing above the 57 line.",
-      "Biggest category moves: Valuation 56 → 59 (+4)."
-     ]
-    },
-    {
-     "ticker": "PAYX",
-     "kind": "buy_below",
-     "mos0": 0.1186,
-     "mos1": 0.1551,
-     "level": "fyi",
-     "into": true,
-     "message": "PAYX's margin of safety rose to 15% or more (MoS 16% at $115.30 against a $136.47 fair value); it becomes Notable if it holds"
-    },
-    {
-     "ticker": "UTHR",
-     "kind": "buy_below",
-     "mos0": 0.1439,
-     "mos1": 0.2163,
-     "level": "fyi",
-     "into": true,
-     "message": "UTHR's margin of safety rose to 15% or more (MoS 22% at $554.35 against a $707.33 fair value); it becomes Notable if it holds"
     }
    ]
   }
