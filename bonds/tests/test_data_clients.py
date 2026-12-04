@@ -9,8 +9,9 @@ from datetime import date
 
 import pytest
 
-from data.fred_client import FREDClient, term_factor_at
-from data.treasury_curve_client import (SANE_MAX, SANE_MIN, _parse_csv,
+from data.fred_client import CMT_SERIES, FREDClient, term_factor_at
+from data.treasury_curve_client import (SANE_MAX, SANE_MIN,
+                                        TreasuryCurveClient, _parse_csv,
                                         _parse_xml)
 from data.treasury_direct_client import TreasuryDirectClient
 
@@ -137,6 +138,108 @@ def test_xml_and_csv_agree_on_the_same_day():
     from_csv = _parse_csv(TREASURY_CSV)[date(2026, 8, 5)]
     for tenor in set(from_xml) & set(from_csv):
         assert from_xml[tenor] == pytest.approx(from_csv[tenor])
+
+
+# ---------------------------------------------------------------------------
+# Both Treasury feeds down (2026-12-02)
+# ---------------------------------------------------------------------------
+
+class _FakeFred:
+    """`obs` maps a date to its yield; `gaps` are (series_id, date) holes."""
+
+    def __init__(self, obs=None, gaps=()):
+        self.obs, self.gaps, self.calls = obs or {}, set(gaps), 0
+
+    def fetch_series(self, series_id, start=None, end=None):
+        self.calls += 1
+        return {d: v for d, v in self.obs.items()
+                if start <= d <= end and (series_id, d) not in self.gaps}
+
+
+def _feeds_down(monkeypatch, tmp_path, fred, saved_days=()):
+    """A client whose feeds 404, with a three-day-old saved file."""
+    import json
+    import os
+    import time
+
+    import data.treasury_curve_client as tcc
+    calls = []
+    monkeypatch.setattr(tcc, 'get', lambda url, **kw: calls.append(url))
+    client = TreasuryCurveClient(cache_dir=str(tmp_path), fred=fred)
+    if saved_days:
+        year = saved_days[0].year
+        path = tmp_path / f'par_curve_{year}.json'
+        path.write_text(json.dumps({d.isoformat(): {'10Y': 0.05, '1.5M': 0.04}
+                                    for d in saved_days}), encoding='utf-8')
+        old = time.time() - 3 * 86400
+        os.utime(path, (old, old))
+        # Hold the year open whatever day the suite runs on.
+        monkeypatch.setattr(tcc, '_year_still_open', lambda y, today: True)
+    return client, calls
+
+
+def test_stale_saved_curve_is_used_when_both_feeds_fail(monkeypatch, tmp_path):
+    client, calls = _feeds_down(monkeypatch, tmp_path, _FakeFred(),
+                                [date(2026, 11, 27), date(2026, 11, 30)])
+    day, curve = client.fetch_par_curve(date(2026, 12, 2))
+    assert day == date(2026, 11, 30)
+    assert curve['10Y'] == 0.05
+    assert len(calls) == 2                  # Treasury was still asked first
+    assert client.curve_source(day) == 'treasury'
+
+
+def test_saved_curve_past_the_lookback_is_still_refused(monkeypatch, tmp_path):
+    client, _ = _feeds_down(monkeypatch, tmp_path, _FakeFred(),
+                            [date(2026, 11, 30)])
+    assert client.fetch_par_curve(date(2026, 12, 11)) == (None, None)
+
+
+def test_fred_fills_only_the_days_the_saved_file_lacks(monkeypatch, tmp_path):
+    fred = _FakeFred({date(2026, 11, 30): 0.09, date(2026, 12, 1): 0.051})
+    client, _ = _feeds_down(monkeypatch, tmp_path, fred, [date(2026, 11, 30)])
+    curves = client.fetch_year(2026)
+    assert curves[date(2026, 11, 30)]['10Y'] == 0.05      # Treasury's own wins
+    day, curve = client.fetch_par_curve(date(2026, 12, 2))
+    assert day == date(2026, 12, 1)
+    assert set(curve) == set(CMT_SERIES)
+    assert client.curve_source(day) == 'fred'
+
+
+def test_fred_day_missing_a_tenor_is_dropped(monkeypatch, tmp_path):
+    last = date(2026, 12, 1)
+    fred = _FakeFred({date(2026, 11, 30): 0.05, last: 0.051},
+                     gaps=[(CMT_SERIES['30Y'], last)])
+    client, _ = _feeds_down(monkeypatch, tmp_path, fred)
+    assert set(client.fetch_year(2026)) == {date(2026, 11, 30)}
+
+
+def test_fallback_is_fetched_once_and_never_saved(monkeypatch, tmp_path):
+    """The file must stay old, or the next run would not retry Treasury."""
+    fred = _FakeFred({date(2026, 12, 1): 0.051})
+    client, calls = _feeds_down(monkeypatch, tmp_path, fred,
+                                [date(2026, 11, 30)])
+    before = (tmp_path / 'par_curve_2026.json').read_bytes()
+    client.fetch_year(2026)
+    n = fred.calls
+    client.fetch_year(2026)
+    assert (len(calls), fred.calls) == (2, n)
+    assert (tmp_path / 'par_curve_2026.json').read_bytes() == before
+    assert client._load_cache(2026) is None
+
+
+def test_no_source_at_all_is_empty(monkeypatch, tmp_path):
+    client, _ = _feeds_down(monkeypatch, tmp_path, _FakeFred())
+    assert client.fetch_par_curve(date(2026, 12, 2)) == (None, None)
+
+
+def test_working_feed_never_touches_fred(monkeypatch, tmp_path):
+    import data.treasury_curve_client as tcc
+    monkeypatch.setattr(tcc, 'get', lambda url, **kw: TREASURY_XML)
+    fred = _FakeFred({date(2026, 8, 6): 0.09})
+    client = TreasuryCurveClient(cache_dir=str(tmp_path), fred=fred)
+    assert client.fetch_par_curve(date(2026, 8, 6))[1]['30Y'] == \
+        pytest.approx(0.0522)
+    assert fred.calls == 0
 
 
 # ---------------------------------------------------------------------------

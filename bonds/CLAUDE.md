@@ -58,7 +58,7 @@ same convention as the equity model.
 | Source | Gives us | Cadence / lag |
 |---|---|---|
 | **SEC Form N-PORT Data Sets** (DERA bulk quarterly TSV) | per-CUSIP marks from every registered fund's holdings, plus coupon, maturity, default/arrears/PIK flags | monthly period-end, ~60-day lag |
-| **home.treasury.gov** par yield curve XML | full-tenor daily par curve | daily, T+1, no key |
+| **home.treasury.gov** par yield curve XML | full-tenor daily par curve; when it and its CSV twin fail, the saved file at any age, then FRED `DGS*` for the days it lacks (`curve_source` in the run meta) | daily, T+1, no key |
 | **FRED** | `DGS*` constant-maturity yields; ICE BofA OAS by rating bucket; IG maturity slices for the spread term structure | daily, free key (keyless `fredgraph.csv` fallback) |
 | **TreasuryDirect** | exact coupon/maturity per Treasury CUSIP | weekly refresh, no key |
 | **SEC XBRL / equity snapshot** | issuer fundamentals for the credit scorecard | quarterly filings |
