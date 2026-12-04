@@ -99,6 +99,7 @@ def build_context(as_of, use_fred=True):
     ctx = {
         'curve': curve,
         'curve_date': curve_date,
+        'curve_source': tc.curve_source(curve_date),
         'curve_at': curve_at,
         'par': par,
         'regime': tc.regime(as_of) or {},
@@ -791,6 +792,7 @@ def write_snapshot(rows, ctx, settle, as_json=False, params=None):
     meta = {
         'run_date': stamp,
         'curve_date': ctx['curve_date'].isoformat(),
+        'curve_source': ctx['curve_source'],
         'front_end_yield': ctx['front_end_yield'],
         'regime': {k: (v.isoformat() if isinstance(v, date) else v)
                    for k, v in (ctx['regime'] or {}).items()},

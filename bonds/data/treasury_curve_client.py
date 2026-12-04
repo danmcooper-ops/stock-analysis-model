@@ -8,6 +8,13 @@ an error.
 
 The feed is per calendar year, so one fetch covers a whole year and gets
 cached; only the current year is ever refetched.
+
+When the XML feed and its CSV twin both fail, the saved file is used however
+old it is, and FRED's constant-maturity series (the same yields, republished
+about a day later, without the 1.5M, 2M and 4M points) fill the days it lacks.
+Both feeds went 404 between 2026-12-01 and 12-02, and that night's bond run
+died with a curve through 11-30 sitting on disk. `fetch_par_curve`'s lookback
+limit still decides whether what they hold is recent enough.
 """
 
 import os
@@ -132,19 +139,21 @@ def _year_still_open(year, today):
 class TreasuryCurveClient:
     """Fetches and caches daily par yield curves, one JSON file per year."""
 
-    def __init__(self, cache_dir=None, max_age_days=1):
+    def __init__(self, cache_dir=None, max_age_days=1, fred=None):
         self.cache_dir = cache_dir or os.path.join(
             os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
             'data', 'cache', 'treasury')
         self.max_age_days = max_age_days
         self._memo = {}
+        self._fred = fred
+        self._fred_days = set()
 
     # -- fetching -----------------------------------------------------------
 
     def _cache_path(self, year):
         return os.path.join(self.cache_dir, f'par_curve_{year}.json')
 
-    def _load_cache(self, year):
+    def _load_cache(self, year, any_age=False):
         path = self._cache_path(year)
         if not os.path.exists(path):
             return None
@@ -152,7 +161,7 @@ class TreasuryCurveClient:
         # year is not closed on Jan 1: the daily run fires before that day's
         # curve is published, so the Dec 31 curve lands AFTER the year rolls.
         # Treating last year as closed from Jan 1 lost Dec 31 permanently.
-        if _year_still_open(year, date.today()):
+        if not any_age and _year_still_open(year, date.today()):
             age_days = (date.today() - date.fromtimestamp(
                 os.path.getmtime(path))).days
             if age_days >= self.max_age_days:
@@ -176,6 +185,48 @@ class TreasuryCurveClient:
             os.replace(tmp, path)
         except OSError:
             pass
+
+    def _fetch_fred_year(self, year):
+        """{date: curve} from FRED's CMT series, complete days only.
+
+        A day missing a tenor is dropped whole: the series update one by one,
+        and a curve without its 10Y or 30Y would bootstrap without complaint.
+        """
+        from data.fred_client import CMT_SERIES, FREDClient
+        if self._fred is None:
+            self._fred = FREDClient()
+        start, end = date(year, 1, 1), date(year, 12, 31)
+        days = {}
+        for tenor, series_id in CMT_SERIES.items():
+            obs = self._fred.fetch_series(series_id, start=start, end=end)
+            if not obs:
+                return {}                # no day can be complete without it
+            for d, value in obs.items():
+                if SANE_MIN <= value <= SANE_MAX:
+                    days.setdefault(d, {})[tenor] = value
+        return {d: c for d, c in days.items() if len(c) == len(CMT_SERIES)}
+
+    def _fallback_year(self, year):
+        """The saved file at any age, with FRED filling the days it lacks.
+
+        Never written back to the cache: that file stays Treasury's own data,
+        and its age is what makes the next run try Treasury again.
+        """
+        saved = self._load_cache(year, any_age=True) or {}
+        fred = {d: c for d, c in self._fetch_fred_year(year).items()
+                if d not in saved}
+        self._fred_days.update(fred)
+        curves = {**fred, **saved}
+        if curves:
+            log.warning('Treasury feeds down for %s: using %d saved day(s) '
+                        '(through %s) and %d from FRED (through %s)', year,
+                        len(saved), max(saved, default=None),
+                        len(fred), max(fred, default=None))
+        return curves
+
+    def curve_source(self, curve_date):
+        """'fred' when that day's curve came from the FRED fallback."""
+        return 'fred' if curve_date in self._fred_days else 'treasury'
 
     def fetch_year(self, year, force=False):
         """Return {date: {tenor: yield}} for a calendar year."""
@@ -203,8 +254,13 @@ class TreasuryCurveClient:
             self._memo[year] = curves
             self._save_cache(year, curves)
             log.info('Treasury curve %s: %d business days', year, len(curves))
+            return curves
+
+        curves = self._fallback_year(year)
+        if curves:
+            self._memo[year] = curves
         else:
-            log.error('No Treasury curve data for %s from either source', year)
+            log.error('No Treasury curve data for %s from any source', year)
         return curves
 
     # -- lookups ------------------------------------------------------------
