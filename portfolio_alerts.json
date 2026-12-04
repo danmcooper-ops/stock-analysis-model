@@ -1,12 +1,12 @@
 {
  "version": 1,
- "date": "2026-12-02",
- "prev_date": "2026-12-01",
+ "date": "2026-12-03",
+ "prev_date": "2026-12-02",
  "systemic": {
-  "n": 3920,
+  "n": 3919,
   "prev_n": 3917,
-  "changed": 17,
-  "changed_share": 0.0043,
+  "changed": 34,
+  "changed_share": 0.0087,
   "missing_data": 0,
   "missing_share": 0.0,
   "shrink_share": 0.0,
@@ -36,9 +36,9 @@
      "HOLD": 0,
      "PASS": 0
     },
-    "median_mos": -1.3680379300570509,
+    "median_mos": -1.395455296457548,
     "median_score": 49.5,
-    "median_spread": 0.22517169403720352,
+    "median_spread": 0.22502087773258925,
     "sector_weights": {
      "Technology": 1.0
     },
@@ -69,13 +69,13 @@
     "n": 53,
     "ratings": {
      "BUY": 12,
-     "LEAN BUY": 30,
-     "HOLD": 6,
+     "LEAN BUY": 29,
+     "HOLD": 7,
      "PASS": 5
     },
-    "median_mos": -0.49785725113959745,
-    "median_score": 50.4,
-    "median_spread": 0.25433491441474,
+    "median_mos": -0.49990633855671596,
+    "median_score": 50.1,
+    "median_spread": 0.2551724128988619,
     "sector_weights": {
      "Technology": 0.2641509433962264,
      "Financial Services": 0.11320754716981131,
@@ -90,8 +90,8 @@
     "hhi": 0.17906728373086506,
     "concentrated": false,
     "no_sector": 0,
-    "upgrades": 1,
-    "downgrades": 0
+    "upgrades": 0,
+    "downgrades": 1
    },
    "alerts": [
     {
@@ -107,6 +107,18 @@
      "message": "AVGO reports earnings on 2026-12-09"
     },
     {
+     "ticker": "COST",
+     "kind": "earnings_soon",
+     "level": "watch",
+     "message": "COST reports earnings on 2026-12-10"
+    },
+    {
+     "ticker": "FIZZ",
+     "kind": "earnings_soon",
+     "level": "watch",
+     "message": "FIZZ reports earnings on 2026-12-10"
+    },
+    {
      "ticker": "KR",
      "kind": "earnings_soon",
      "level": "watch",
@@ -114,29 +126,29 @@
     },
     {
      "ticker": "UL",
-     "from": "HOLD",
-     "to": "LEAN BUY",
-     "score_from": 38.2,
-     "score_to": 39.4,
+     "from": "LEAN BUY",
+     "to": "HOLD",
+     "score_from": 39.4,
+     "score_to": 38.0,
      "kind": "reversal",
      "level": "watch",
-     "reversal_of": "2026-11-25",
-     "message": "UL crossed above 39 (38.2 → 39.4) (reverses the 2026-11-25 move)",
-     "display": "UL crossed above 39 (38.2 → 39.4) (reverses the 2026-11-25 move)",
+     "reversal_of": "2026-12-02",
+     "message": "UL fell below 39 (39.4 → 38.0) (reverses the 2026-12-02 move)",
+     "display": "UL fell below 39 (39.4 → 38.0) (reverses the 2026-12-02 move)",
      "why": [
-      "Composite score moved 38 → 39, crossing above the 39 line.",
-      "Biggest category moves: Valuation 31 → 37 (+6).",
-      "Largest metric swings: MoS -8.2% → 3.0% (score 4 → 26)."
+      "Composite score moved 39 → 38, crossing below the 39 line.",
+      "Biggest category moves: Valuation 37 → 30 (-7).",
+      "Largest metric swings: MoS 3.0% → -9.3% (score 26 → 1)."
      ]
     },
     {
      "ticker": "BKNG",
      "kind": "buy_below",
-     "mos0": 0.1523,
-     "mos1": 0.1411,
+     "mos0": 0.1411,
+     "mos1": 0.1576,
      "level": "fyi",
-     "into": false,
-     "message": "BKNG's margin of safety fell back under 15% (MoS 14% at $151.40)"
+     "into": true,
+     "message": "BKNG's margin of safety rose to 15% or more (MoS 16% at $147.92 against a $175.58 fair value); it becomes Notable if it holds"
     }
    ]
   },
@@ -147,31 +159,31 @@
    "mode": "buy_line",
    "missing": [],
    "stats": {
-    "n": 135,
+    "n": 137,
     "ratings": {
-     "BUY": 135,
+     "BUY": 137,
      "LEAN BUY": 0,
      "HOLD": 0,
      "PASS": 0
     },
-    "median_mos": 0.24706326944489293,
-    "median_score": 60.5,
-    "median_spread": 0.19681701967212717,
+    "median_mos": 0.2511052224516111,
+    "median_score": 60.4,
+    "median_spread": 0.19376746530665473,
     "sector_weights": {
-     "Technology": 0.2740740740740742,
-     "Consumer Defensive": 0.1481481481481481,
-     "Healthcare": 0.1481481481481481,
-     "Industrials": 0.1481481481481481,
-     "Consumer Cyclical": 0.16296296296296295,
-     "Communication Services": 0.059259259259259234,
-     "Basic Materials": 0.059259259259259234
+     "Technology": 0.27737226277372257,
+     "Consumer Defensive": 0.13868613138686137,
+     "Healthcare": 0.14598540145985406,
+     "Industrials": 0.15328467153284675,
+     "Consumer Cyclical": 0.16788321167883213,
+     "Communication Services": 0.058394160583941604,
+     "Basic Materials": 0.058394160583941604
     },
     "top_sector": "Technology",
-    "top_sector_weight": 0.2740740740740742,
-    "hhi": 0.17454046639231827,
+    "top_sector_weight": 0.27737226277372257,
+    "hhi": 0.17598167190580213,
     "concentrated": false,
     "no_sector": 0,
-    "upgrades": 0,
+    "upgrades": 4,
     "downgrades": 0
    },
    "alerts": [
@@ -194,10 +206,26 @@
      "message": "BBW reports earnings on 2026-12-03"
     },
     {
-     "ticker": "BLBD",
+     "ticker": "BKE",
+     "portfolio": "paper",
+     "kind": "joined",
+     "level": "watch",
+     "message": "BKE joined Paper book (score 56.8 → 57.2 (rule: score ≥ 57))",
+     "display": "BKE joined Paper book (score 56.8 → 57.2 (rule: score ≥ 57))"
+    },
+    {
+     "ticker": "COST",
      "kind": "earnings_soon",
      "level": "watch",
-     "message": "BLBD reports earnings on 2026-12-02"
+     "message": "COST reports earnings on 2026-12-10"
+    },
+    {
+     "ticker": "CSL",
+     "portfolio": "paper",
+     "kind": "joined",
+     "level": "watch",
+     "message": "CSL joined Paper book (score 56.2 → 57.3 (rule: score ≥ 57))",
+     "display": "CSL joined Paper book (score 56.2 → 57.3 (rule: score ≥ 57))"
     },
     {
      "ticker": "DAKT",
@@ -206,20 +234,18 @@
      "message": "DAKT reports earnings on 2026-12-09"
     },
     {
-     "ticker": "FTDR",
-     "portfolio": "paper",
-     "kind": "left",
+     "ticker": "FIZZ",
+     "kind": "earnings_soon",
      "level": "watch",
-     "message": "FTDR left Paper book (score 57.1 → 56.8 (rule: score ≥ 57))",
-     "display": "FTDR left Paper book (score 57.1 → 56.8 (rule: score ≥ 57))"
+     "message": "FIZZ reports earnings on 2026-12-10"
     },
     {
-     "ticker": "HMY",
+     "ticker": "GDDY",
      "portfolio": "paper",
-     "kind": "left",
+     "kind": "joined",
      "level": "watch",
-     "message": "HMY left Paper book (score 57.1 → 56.9 (rule: score ≥ 57))",
-     "display": "HMY left Paper book (score 57.1 → 56.9 (rule: score ≥ 57))"
+     "message": "GDDY joined Paper book (score 56.8 → 57 (rule: score ≥ 57))",
+     "display": "GDDY joined Paper book (score 56.8 → 57 (rule: score ≥ 57))"
     },
     {
      "ticker": "IDT",
@@ -240,10 +266,20 @@
      "message": "LULU reports earnings on 2026-12-08"
     },
     {
-     "ticker": "MAMA",
-     "kind": "earnings_soon",
+     "ticker": "LZB",
+     "portfolio": "paper",
+     "kind": "joined",
      "level": "watch",
-     "message": "MAMA reports earnings on 2026-12-08"
+     "message": "LZB joined Paper book (score 56.9 → 57.2 (rule: score ≥ 57))",
+     "display": "LZB joined Paper book (score 56.9 → 57.2 (rule: score ≥ 57))"
+    },
+    {
+     "ticker": "MAMA",
+     "portfolio": "paper",
+     "kind": "left",
+     "level": "watch",
+     "message": "MAMA left Paper book (score 57 → 56.9 (rule: score ≥ 57))",
+     "display": "MAMA left Paper book (score 57 → 56.9 (rule: score ≥ 57))"
     },
     {
      "ticker": "ODC",
@@ -258,19 +294,94 @@
      "message": "PLAB reports earnings on 2026-12-09"
     },
     {
+     "ticker": "TXRH",
+     "portfolio": "paper",
+     "kind": "left",
+     "level": "watch",
+     "message": "TXRH left Paper book (score 57.1 → 56.9 (rule: score ≥ 57))",
+     "display": "TXRH left Paper book (score 57.1 → 56.9 (rule: score ≥ 57))"
+    },
+    {
      "ticker": "ULTA",
      "kind": "earnings_soon",
      "level": "watch",
      "message": "ULTA reports earnings on 2026-12-03"
     },
     {
+     "ticker": "BKE",
+     "from": "LEAN BUY",
+     "to": "BUY",
+     "score_from": 56.8,
+     "score_to": 57.2,
+     "kind": "same_side",
+     "level": "fyi",
+     "message": "BKE crossed above 57 (56.8 → 57.2)",
+     "display": "BKE crossed above 57 (56.8 → 57.2)",
+     "why": [
+      "Composite score moved 56.8 → 57.2, crossing above the 57 line."
+     ]
+    },
+    {
+     "ticker": "CSL",
+     "kind": "buy_below",
+     "mos0": 0.1272,
+     "mos1": 0.2248,
+     "level": "fyi",
+     "into": true,
+     "message": "CSL's margin of safety rose to 15% or more (MoS 22% at $420.47 against a $542.37 fair value); it becomes Notable if it holds"
+    },
+    {
+     "ticker": "CSL",
+     "from": "LEAN BUY",
+     "to": "BUY",
+     "score_from": 56.2,
+     "score_to": 57.3,
+     "kind": "same_side",
+     "level": "fyi",
+     "message": "CSL crossed above 57 (56.2 → 57.3)",
+     "display": "CSL crossed above 57 (56.2 → 57.3)",
+     "why": [
+      "Composite score moved 56 → 57, crossing above the 57 line.",
+      "Biggest category moves: Valuation 35 → 40 (+5).",
+      "Largest metric swings: MoS 12.7% → 22.5% (score 45 → 65)."
+     ]
+    },
+    {
+     "ticker": "GDDY",
+     "from": "LEAN BUY",
+     "to": "BUY",
+     "score_from": 56.8,
+     "score_to": 57.0,
+     "kind": "same_side",
+     "level": "fyi",
+     "message": "GDDY crossed above 57 (56.8 → 57.0)",
+     "display": "GDDY crossed above 57 (56.8 → 57.0)",
+     "why": [
+      "Composite score moved 56.8 → 57.0, crossing above the 57 line."
+     ]
+    },
+    {
+     "ticker": "LZB",
+     "from": "LEAN BUY",
+     "to": "BUY",
+     "score_from": 56.9,
+     "score_to": 57.2,
+     "kind": "same_side",
+     "level": "fyi",
+     "message": "LZB crossed above 57 (56.9 → 57.2)",
+     "display": "LZB crossed above 57 (56.9 → 57.2)",
+     "why": [
+      "Composite score moved 56.9 → 57.2, crossing above the 57 line."
+     ]
+    },
+    {
      "ticker": "PAYX",
      "kind": "buy_below",
-     "mos0": 0.1563,
-     "mos1": 0.1476,
+     "mos0": 0.1476,
+     "mos1": 0.1558,
      "level": "fyi",
-     "into": false,
-     "message": "PAYX's margin of safety fell back under 15% (MoS 15% at $116.02)"
+     "into": true,
+     "message": "PAYX's margin of safety rose to 15% or more (MoS 16% at $115.30 against a $136.58 fair value); it becomes Notable if it holds"
     }
    ]
   }
