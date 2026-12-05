@@ -1,12 +1,12 @@
 {
  "version": 1,
- "date": "2026-12-03",
- "prev_date": "2026-12-02",
+ "date": "2026-12-04",
+ "prev_date": "2026-12-03",
  "systemic": {
-  "n": 3919,
-  "prev_n": 3917,
-  "changed": 34,
-  "changed_share": 0.0087,
+  "n": 3924,
+  "prev_n": 3919,
+  "changed": 25,
+  "changed_share": 0.0064,
   "missing_data": 0,
   "missing_share": 0.0,
   "shrink_share": 0.0,
@@ -36,9 +36,9 @@
      "HOLD": 0,
      "PASS": 0
     },
-    "median_mos": -1.395455296457548,
-    "median_score": 49.5,
-    "median_spread": 0.22502087773258925,
+    "median_mos": -1.2212700915879449,
+    "median_score": 49.55,
+    "median_spread": 0.22521692667680054,
     "sector_weights": {
      "Technology": 1.0
     },
@@ -69,13 +69,13 @@
     "n": 53,
     "ratings": {
      "BUY": 12,
-     "LEAN BUY": 29,
-     "HOLD": 7,
+     "LEAN BUY": 30,
+     "HOLD": 6,
      "PASS": 5
     },
-    "median_mos": -0.49990633855671596,
-    "median_score": 50.1,
-    "median_spread": 0.2551724128988619,
+    "median_mos": -0.4886399329746033,
+    "median_score": 50.2,
+    "median_spread": 0.2552934809449144,
     "sector_weights": {
      "Technology": 0.2641509433962264,
      "Financial Services": 0.11320754716981131,
@@ -90,21 +90,25 @@
     "hhi": 0.17906728373086506,
     "concentrated": false,
     "no_sector": 0,
-    "upgrades": 0,
-    "downgrades": 1
+    "upgrades": 1,
+    "downgrades": 0
    },
    "alerts": [
-    {
-     "ticker": "AGX",
-     "kind": "earnings_soon",
-     "level": "watch",
-     "message": "AGX reports earnings on 2026-12-03"
-    },
     {
      "ticker": "AVGO",
      "kind": "earnings_soon",
      "level": "watch",
      "message": "AVGO reports earnings on 2026-12-09"
+    },
+    {
+     "ticker": "BKNG",
+     "kind": "buy_below",
+     "mos0": 0.1576,
+     "mos1": 0.2669,
+     "level": "watch",
+     "into": true,
+     "confirmed": true,
+     "message": "BKNG has held a margin of safety of 15% or more for two runs (MoS 27% at $150.50 against a $205.29 fair value)"
     },
     {
      "ticker": "COST",
@@ -119,36 +123,21 @@
      "message": "FIZZ reports earnings on 2026-12-10"
     },
     {
-     "ticker": "KR",
-     "kind": "earnings_soon",
-     "level": "watch",
-     "message": "KR reports earnings on 2026-12-03"
-    },
-    {
      "ticker": "UL",
-     "from": "LEAN BUY",
-     "to": "HOLD",
-     "score_from": 39.4,
-     "score_to": 38.0,
+     "from": "HOLD",
+     "to": "LEAN BUY",
+     "score_from": 38.0,
+     "score_to": 39.4,
      "kind": "reversal",
      "level": "watch",
-     "reversal_of": "2026-12-02",
-     "message": "UL fell below 39 (39.4 → 38.0) (reverses the 2026-12-02 move)",
-     "display": "UL fell below 39 (39.4 → 38.0) (reverses the 2026-12-02 move)",
+     "reversal_of": "2026-12-03",
+     "message": "UL crossed above 39 (38.0 → 39.4) (reverses the 2026-12-03 move)",
+     "display": "UL crossed above 39 (38.0 → 39.4) (reverses the 2026-12-03 move)",
      "why": [
-      "Composite score moved 39 → 38, crossing below the 39 line.",
-      "Biggest category moves: Valuation 37 → 30 (-7).",
-      "Largest metric swings: MoS 3.0% → -9.3% (score 26 → 1)."
+      "Composite score moved 38 → 39, crossing above the 39 line.",
+      "Biggest category moves: Valuation 30 → 37 (+7).",
+      "Largest metric swings: MoS -9.3% → 2.7% (score 1 → 25)."
      ]
-    },
-    {
-     "ticker": "BKNG",
-     "kind": "buy_below",
-     "mos0": 0.1411,
-     "mos1": 0.1576,
-     "level": "fyi",
-     "into": true,
-     "message": "BKNG's margin of safety rose to 15% or more (MoS 16% at $147.92 against a $175.58 fair value); it becomes Notable if it holds"
     }
    ]
   },
@@ -159,31 +148,31 @@
    "mode": "buy_line",
    "missing": [],
    "stats": {
-    "n": 137,
+    "n": 139,
     "ratings": {
-     "BUY": 137,
+     "BUY": 139,
      "LEAN BUY": 0,
      "HOLD": 0,
      "PASS": 0
     },
-    "median_mos": 0.2511052224516111,
-    "median_score": 60.4,
-    "median_spread": 0.19376746530665473,
+    "median_mos": 0.25590039866861997,
+    "median_score": 60.5,
+    "median_spread": 0.19685317539400135,
     "sector_weights": {
-     "Technology": 0.27737226277372257,
-     "Consumer Defensive": 0.13868613138686137,
-     "Healthcare": 0.14598540145985406,
-     "Industrials": 0.15328467153284675,
-     "Consumer Cyclical": 0.16788321167883213,
-     "Communication Services": 0.058394160583941604,
-     "Basic Materials": 0.058394160583941604
+     "Technology": 0.28057553956834547,
+     "Consumer Defensive": 0.1438848920863309,
+     "Healthcare": 0.1438848920863309,
+     "Industrials": 0.1438848920863309,
+     "Consumer Cyclical": 0.17266187050359713,
+     "Communication Services": 0.05755395683453235,
+     "Basic Materials": 0.05755395683453235
     },
     "top_sector": "Technology",
-    "top_sector_weight": 0.27737226277372257,
-    "hhi": 0.17598167190580213,
+    "top_sector_weight": 0.28057553956834547,
+    "hhi": 0.17726825733657683,
     "concentrated": false,
     "no_sector": 0,
-    "upgrades": 4,
+    "upgrades": 3,
     "downgrades": 0
    },
    "alerts": [
@@ -200,18 +189,10 @@
      "message": "AZO reports earnings on 2026-12-08"
     },
     {
-     "ticker": "BBW",
+     "ticker": "BUKS",
      "kind": "earnings_soon",
      "level": "watch",
-     "message": "BBW reports earnings on 2026-12-03"
-    },
-    {
-     "ticker": "BKE",
-     "portfolio": "paper",
-     "kind": "joined",
-     "level": "watch",
-     "message": "BKE joined Paper book (score 56.8 → 57.2 (rule: score ≥ 57))",
-     "display": "BKE joined Paper book (score 56.8 → 57.2 (rule: score ≥ 57))"
+     "message": "BUKS reports earnings on 2026-12-11"
     },
     {
      "ticker": "COST",
@@ -222,10 +203,10 @@
     {
      "ticker": "CSL",
      "portfolio": "paper",
-     "kind": "joined",
+     "kind": "left",
      "level": "watch",
-     "message": "CSL joined Paper book (score 56.2 → 57.3 (rule: score ≥ 57))",
-     "display": "CSL joined Paper book (score 56.2 → 57.3 (rule: score ≥ 57))"
+     "message": "CSL left Paper book (score 57.3 → 55.9 (rule: score ≥ 57))",
+     "display": "CSL left Paper book (score 57.3 → 55.9 (rule: score ≥ 57))"
     },
     {
      "ticker": "DAKT",
@@ -240,20 +221,6 @@
      "message": "FIZZ reports earnings on 2026-12-10"
     },
     {
-     "ticker": "GDDY",
-     "portfolio": "paper",
-     "kind": "joined",
-     "level": "watch",
-     "message": "GDDY joined Paper book (score 56.8 → 57 (rule: score ≥ 57))",
-     "display": "GDDY joined Paper book (score 56.8 → 57 (rule: score ≥ 57))"
-    },
-    {
-     "ticker": "IDT",
-     "kind": "earnings_soon",
-     "level": "watch",
-     "message": "IDT reports earnings on 2026-12-03"
-    },
-    {
      "ticker": "KFY",
      "kind": "earnings_soon",
      "level": "watch",
@@ -266,20 +233,34 @@
      "message": "LULU reports earnings on 2026-12-08"
     },
     {
-     "ticker": "LZB",
-     "portfolio": "paper",
-     "kind": "joined",
+     "ticker": "MAMA",
+     "kind": "earnings_soon",
      "level": "watch",
-     "message": "LZB joined Paper book (score 56.9 → 57.2 (rule: score ≥ 57))",
-     "display": "LZB joined Paper book (score 56.9 → 57.2 (rule: score ≥ 57))"
+     "message": "MAMA reports earnings on 2026-12-08"
     },
     {
      "ticker": "MAMA",
      "portfolio": "paper",
-     "kind": "left",
+     "kind": "joined",
      "level": "watch",
-     "message": "MAMA left Paper book (score 57 → 56.9 (rule: score ≥ 57))",
-     "display": "MAMA left Paper book (score 57 → 56.9 (rule: score ≥ 57))"
+     "message": "MAMA joined Paper book (score 56.9 → 57 (rule: score ≥ 57))",
+     "display": "MAMA joined Paper book (score 56.9 → 57 (rule: score ≥ 57))"
+    },
+    {
+     "ticker": "MNSO",
+     "portfolio": "paper",
+     "kind": "joined",
+     "level": "watch",
+     "message": "MNSO joined Paper book (score 56.9 → 57.1 (rule: score ≥ 57))",
+     "display": "MNSO joined Paper book (score 56.9 → 57.1 (rule: score ≥ 57))"
+    },
+    {
+     "ticker": "NXT",
+     "portfolio": "paper",
+     "kind": "joined",
+     "level": "watch",
+     "message": "NXT joined Paper book (score 56.8 → 57.2 (rule: score ≥ 57))",
+     "display": "NXT joined Paper book (score 56.8 → 57.2 (rule: score ≥ 57))"
     },
     {
      "ticker": "ODC",
@@ -288,100 +269,71 @@
      "message": "ODC reports earnings on 2026-12-07"
     },
     {
+     "ticker": "PAYX",
+     "kind": "buy_below",
+     "mos0": 0.1558,
+     "mos1": 0.1528,
+     "level": "watch",
+     "into": true,
+     "confirmed": true,
+     "message": "PAYX has held a margin of safety of 15% or more for two runs (MoS 15% at $116.29 against a $137.26 fair value)"
+    },
+    {
      "ticker": "PLAB",
      "kind": "earnings_soon",
      "level": "watch",
      "message": "PLAB reports earnings on 2026-12-09"
     },
     {
-     "ticker": "TXRH",
-     "portfolio": "paper",
-     "kind": "left",
-     "level": "watch",
-     "message": "TXRH left Paper book (score 57.1 → 56.9 (rule: score ≥ 57))",
-     "display": "TXRH left Paper book (score 57.1 → 56.9 (rule: score ≥ 57))"
-    },
-    {
-     "ticker": "ULTA",
-     "kind": "earnings_soon",
-     "level": "watch",
-     "message": "ULTA reports earnings on 2026-12-03"
-    },
-    {
-     "ticker": "BKE",
-     "from": "LEAN BUY",
-     "to": "BUY",
-     "score_from": 56.8,
-     "score_to": 57.2,
-     "kind": "same_side",
-     "level": "fyi",
-     "message": "BKE crossed above 57 (56.8 → 57.2)",
-     "display": "BKE crossed above 57 (56.8 → 57.2)",
-     "why": [
-      "Composite score moved 56.8 → 57.2, crossing above the 57 line."
-     ]
-    },
-    {
-     "ticker": "CSL",
+     "ticker": "IESC",
      "kind": "buy_below",
-     "mos0": 0.1272,
-     "mos1": 0.2248,
+     "mos0": 0.1638,
+     "mos1": 0.0425,
      "level": "fyi",
-     "into": true,
-     "message": "CSL's margin of safety rose to 15% or more (MoS 22% at $420.47 against a $542.37 fair value); it becomes Notable if it holds"
+     "into": false,
+     "message": "IESC's margin of safety fell back under 15% (MoS 4% at $193.52)"
     },
     {
-     "ticker": "CSL",
-     "from": "LEAN BUY",
-     "to": "BUY",
-     "score_from": 56.2,
-     "score_to": 57.3,
-     "kind": "same_side",
-     "level": "fyi",
-     "message": "CSL crossed above 57 (56.2 → 57.3)",
-     "display": "CSL crossed above 57 (56.2 → 57.3)",
-     "why": [
-      "Composite score moved 56 → 57, crossing above the 57 line.",
-      "Biggest category moves: Valuation 35 → 40 (+5).",
-      "Largest metric swings: MoS 12.7% → 22.5% (score 45 → 65)."
-     ]
-    },
-    {
-     "ticker": "GDDY",
-     "from": "LEAN BUY",
-     "to": "BUY",
-     "score_from": 56.8,
-     "score_to": 57.0,
-     "kind": "same_side",
-     "level": "fyi",
-     "message": "GDDY crossed above 57 (56.8 → 57.0)",
-     "display": "GDDY crossed above 57 (56.8 → 57.0)",
-     "why": [
-      "Composite score moved 56.8 → 57.0, crossing above the 57 line."
-     ]
-    },
-    {
-     "ticker": "LZB",
+     "ticker": "MAMA",
      "from": "LEAN BUY",
      "to": "BUY",
      "score_from": 56.9,
-     "score_to": 57.2,
+     "score_to": 57.0,
      "kind": "same_side",
      "level": "fyi",
-     "message": "LZB crossed above 57 (56.9 → 57.2)",
-     "display": "LZB crossed above 57 (56.9 → 57.2)",
+     "message": "MAMA crossed above 57 (56.9 → 57.0)",
+     "display": "MAMA crossed above 57 (56.9 → 57.0)",
      "why": [
-      "Composite score moved 56.9 → 57.2, crossing above the 57 line."
+      "Composite score moved 56.9 → 57.0, crossing above the 57 line."
      ]
     },
     {
-     "ticker": "PAYX",
-     "kind": "buy_below",
-     "mos0": 0.1476,
-     "mos1": 0.1558,
+     "ticker": "MNSO",
+     "from": "LEAN BUY",
+     "to": "BUY",
+     "score_from": 56.9,
+     "score_to": 57.1,
+     "kind": "same_side",
      "level": "fyi",
-     "into": true,
-     "message": "PAYX's margin of safety rose to 15% or more (MoS 16% at $115.30 against a $136.58 fair value); it becomes Notable if it holds"
+     "message": "MNSO crossed above 57 (56.9 → 57.1)",
+     "display": "MNSO crossed above 57 (56.9 → 57.1)",
+     "why": [
+      "Composite score moved 56.9 → 57.1, crossing above the 57 line."
+     ]
+    },
+    {
+     "ticker": "NXT",
+     "from": "LEAN BUY",
+     "to": "BUY",
+     "score_from": 56.8,
+     "score_to": 57.2,
+     "kind": "same_side",
+     "level": "fyi",
+     "message": "NXT crossed above 57 (56.8 → 57.2)",
+     "display": "NXT crossed above 57 (56.8 → 57.2)",
+     "why": [
+      "Composite score moved 56.8 → 57.2, crossing above the 57 line."
+     ]
     }
    ]
   }
