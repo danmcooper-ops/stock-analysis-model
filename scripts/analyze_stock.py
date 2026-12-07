@@ -4784,6 +4784,9 @@ def _run_phase2_analysis(qualifying, screen_cache, prices_dir,
             div_yield = (_div_rate / _div_price
                          if (_div_rate and _div_price and _div_price > 0) else None)
             payout_ratio = info.get('payoutRatio')
+            # Dividend per share: yfinance's forward annual rate (last declared
+            # payment × frequency), in the listing's currency, as price is.
+            dps = _div_rate if (_div_rate and _div_rate > 0) else None
 
             # Balance sheet risk flags (goodwill, R&D, SGA)
             goodwill_pct = None
@@ -4904,6 +4907,7 @@ def _run_phase2_analysis(qualifying, screen_cache, prices_dir,
                 'gross_margin': gross_margin,
                 'shareholder_yield': shareholder_yield,
                 'div_yield': div_yield,
+                'dps': dps,
                 'payout_ratio': payout_ratio,
                 # Core screen — trailing five-year median of per-year ROIC
                 'roic': roic_data.get('roic_median_5y'),
