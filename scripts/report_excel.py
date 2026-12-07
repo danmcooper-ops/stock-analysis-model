@@ -175,6 +175,7 @@ def build_excel(rows, filename):
             ('Buyback Rate',      'share_buyback_rate',      '0.00%'),
             ('Shrhldr Yield',     'shareholder_yield',       '0.00%'),
             ('Div Yield',         'div_yield',               '0.00%'),
+            ('DPS',               'dps',                     '#,##0.00'),
             ('Payout Ratio',      'payout_ratio',            '0.0%'),
             ('Ins Buy Ratio',     'insider_buy_ratio',       '0%'),
             ('Ins Buys 90d',      'insider_buy_count_90d',   '0'),
