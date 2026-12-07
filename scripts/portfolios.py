@@ -527,11 +527,23 @@ def build_digest(portfolios, rows, prev_rows, day, prev_day, history=None, expla
     *prices_dir*, stopped-trading names are left out first (``drop_stopped``)."""
     rows, prev_rows, stopped = drop_stopped(rows, prev_rows, day, prev_day, prices_dir)
     by_tk, prev_by_tk = pg.rows_by_ticker(rows), pg.rows_by_ticker(prev_rows)
-    by_id, stats = ({p['id']: [] for p in portfolios},
-                    pg.universe_stats(by_tk, prev_by_tk)) if not prev_day else \
-        pg.portfolio_alerts(portfolios, by_tk, prev_by_tk, run_date=day,
-                            history=history, explain=explain, stopped=stopped,
-                            prev2_by_tk=pg.rows_by_ticker(prev2_rows or []))
+    stocks = {}
+    if not prev_day:
+        by_id, stats = {p['id']: [] for p in portfolios}, pg.universe_stats(by_tk, prev_by_tk)
+    else:
+        # One universe-wide classification, shared by the published
+        # portfolios and the per-stock map the app's own portfolios read.
+        sd, fj = pg.alert_floors(portfolios)
+        changes = pg.classify_changes(by_tk, prev_by_tk, day, history, explain, score_drop=sd,
+                                      fv_jump=fj, prev2_by_tk=pg.rows_by_ticker(prev2_rows or []))
+        by_id, stats = pg.portfolio_alerts(portfolios, by_tk, prev_by_tk, run_date=day,
+                                           history=history, explain=explain, stopped=stopped,
+                                           changes=changes)
+        # Default thresholds; each entry keeps its default-mode level and the
+        # app applies its portfolio's alert mode (level_for).
+        for e in changes[0]:
+            if pg.passes(e, None):
+                stocks.setdefault(e['ticker'], []).append(e)
     systemic = dict(stats, message=pg.systemic_message(stats),
                     display=pg.systemic_display(stats)) if prev_day else None
     out = []
@@ -543,8 +555,10 @@ def build_digest(portfolios, rows, prev_rows, day, prev_day, history=None, expla
                     'alerts': by_id.get(p['id'], [])})
     # score_lines lets scripts/portfolio_digest.py label score bands without
     # importing the project (it runs on a bare runner).
+    # stocks: every ticker's change entries, universe-wide, so the app can
+    # alert on portfolios kept on the reader's phone (never sent here).
     return {'version': 1, 'date': day, 'prev_date': prev_day, 'systemic': systemic,
-            'score_lines': pg.rating_lines(), 'portfolios': out}
+            'score_lines': pg.rating_lines(), 'portfolios': out, 'stocks': stocks}
 
 
 def _write(path, text):

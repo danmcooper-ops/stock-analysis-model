@@ -257,6 +257,17 @@ class TestCli:
         assert d['date'] == DAY and d['prev_date'] == '2026-09-24' and not d['systemic']['flood']
         assert [(a['ticker'], a['level']) for a in d['portfolios'][0]['alerts']] == [('AAA', 'action')]
         assert '**AAA** crossed above' in (tmp_path / 'a.md').read_text(encoding='utf-8')
+        # Universe-wide per-stock entries for the app's own portfolios,
+        # whatever the published ones hold.
+        assert [e['kind'] for e in d['stocks']['AAA']] == [d['portfolios'][0]['alerts'][0]['kind']]
+        assert set(d['stocks']) <= {r['ticker'] for r in [row('AAA', 'BUY'), row('BBB', 'BUY'), *BG]}
+
+    def test_stocks_cover_tickers_outside_every_portfolio(self, tmp_path):
+        prior = [row('AAA', 'HOLD'), row('BBB', 'BUY'), *BG]
+        today = [row('AAA', 'BUY'), row('BBB', 'BUY'), *BG]
+        d = cli.build_digest([], today, prior, DAY, '2026-09-24')
+        assert 'AAA' in d['stocks'] and d['portfolios'] == []
+        assert cli.build_digest([], today, prior, DAY, None)['stocks'] == {}
 
     def test_replay(self, tmp_path, capsys):
         res = self._days(tmp_path)
