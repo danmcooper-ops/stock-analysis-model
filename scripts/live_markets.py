@@ -44,7 +44,8 @@ The same quotes also build the day so far for every chart's 1D view
 (``intraday``, served as ``live/intraday.json``): each tick's price for
 every company, every ETF in ``app/etfs.json`` (the funds, the base and the
 sector funds), every currency in ``currencies.json`` (``<CODE>USD=X``) and
-every coin in ``crypto.json`` (``<SYMBOL>-USD``), as basis points from the
+every coin in ``crypto.json`` (``<SYMBOL>-USD``) and the index funds in
+``prices_meta.json``, as basis points from the
 previous close. The day is kept in ``output/live/intraday.json`` between
 ticks, so a restarted loop carries on where it left off.
 
@@ -235,15 +236,19 @@ def build_live_prices(quotes, today, updated, night):
     return {'as_of': today.isoformat(), 'updated': updated, 'live': True, 'night': night, 'q': q}
 
 
-def intraday_keys(tickers, etfs=None, currencies=None, crypto=None):
+def intraday_keys(tickers, etfs=None, currencies=None, crypto=None, indices=None):
     """{Yahoo symbol: (section, key)} for the day file. Pure.
 
     Companies and funds go in ``q`` under their tickers; currencies in
     ``fx`` under their codes (``EURUSD=X`` is USD per euro, as the
-    currency screener reads it); coins in ``cx`` under their symbols."""
+    currency screener reads it); coins in ``cx`` under their symbols.
+    ``indices`` is ``prices_meta.json``'s list ({ticker, label}): the
+    index funds the charts offer (SPY, QQQ, IWM, DIA), also in ``q``."""
     out = {t: ('q', t) for t in tickers or []}
     e = etfs or {}
-    for t in [e.get('base'), *(e.get('funds') or {}), *((e.get('sector_fund') or {}).values())]:
+    funds = [e.get('base'), *(e.get('funds') or {}), *((e.get('sector_fund') or {}).values()),
+             *((i or {}).get('ticker') for i in (indices or {}).get('indices') or [])]
+    for t in funds:
         if isinstance(t, str) and t:
             out.setdefault(t, ('q', t))
     for r in (currencies or {}).get('rows') or []:
@@ -502,7 +507,7 @@ def prices_tick(dry_run=False):
         print(f'{now:%H:%M} prices failed: no app manifest')
         return False
     keys = intraday_keys(tickers, load_published('app/etfs.json'), load_published('currencies.json'),
-                         load_published('crypto.json'))
+                         load_published('crypto.json'), load_published('prices_meta.json'))
     try:
         quotes = fetch_quotes(list(keys))
     except Exception as e:

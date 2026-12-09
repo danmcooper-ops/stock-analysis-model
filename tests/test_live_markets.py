@@ -199,8 +199,9 @@ def test_intraday_keys_cover_companies_funds_currencies_and_coins():
     from scripts.live_markets import intraday_keys
     keys = intraday_keys(['AAPL', 'SPY'], {'base': 'SPY', 'funds': {'QQQ': {}, 'AAPL': {}}, 'sector_fund': {'Tech': 'XLK'}},
                          {'rows': [{'code': 'EUR'}, {'code': 'USD'}, {'code': None}]},
-                         {'rows': [{'symbol': 'BTC'}]})
+                         {'rows': [{'symbol': 'BTC'}]}, {'indices': [{'ticker': 'IWM'}, {'ticker': 'SPY'}]})
     assert keys == {'AAPL': ('q', 'AAPL'), 'SPY': ('q', 'SPY'), 'QQQ': ('q', 'QQQ'), 'XLK': ('q', 'XLK'),
+                    'IWM': ('q', 'IWM'),
                     'EURUSD=X': ('fx', 'EUR'), 'BTC-USD': ('cx', 'BTC')}
 
 
