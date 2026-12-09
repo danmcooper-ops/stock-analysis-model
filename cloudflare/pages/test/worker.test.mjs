@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import worker, {
   verifyAccessJwt, accessConfig, privateCacheControl, _resetJwksCache,
   quoteResponse, announceQuotes, finnhubSymbol, parseFinnhubQuote, inQuoteWindow, _resetQuotes,
-  liveMarketsResponse, LIVE_MARKETS_PATH, LIVE_PRICES_PATH,
+  liveMarketsResponse, LIVE_MARKETS_PATH, LIVE_PRICES_PATH, LIVE_INTRADAY_PATH,
 } from '../_worker.js';
 
 const TEAM = 'example.cloudflareaccess.com';
@@ -264,4 +264,17 @@ test('live prices sit behind the login and come from the LIVE KV key prices', as
   assert.deepEqual(asked, ['prices']);
   assert.equal(r.headers.get('cache-control'), 'private, no-store');
   assert.deepEqual(await r.json(), { q: { AAPL: [1, 0.01, 2] } });
+});
+
+test('the day so far sits behind the login and comes from the LIVE KV key intraday', async () => {
+  assert.equal((await get(LIVE_INTRADAY_PATH)).status, 403);
+  const t = await sign(good, goodClaims());
+  assert.equal((await get(LIVE_INTRADAY_PATH, t)).status, 404);           // no binding
+  const asked = [];
+  const kv = { async get(k) { asked.push(k); return '{"t":[0],"q":{"AAPL":[100,12]}}'; } };
+  const r = await get(LIVE_INTRADAY_PATH, t, env({ LIVE: kv }));
+  assert.equal(r.status, 200);
+  assert.deepEqual(asked, ['intraday']);
+  assert.equal(r.headers.get('cache-control'), 'private, no-store');
+  assert.deepEqual(await r.json(), { t: [0], q: { AAPL: [100, 12] } });
 });
