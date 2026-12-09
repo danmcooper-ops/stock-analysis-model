@@ -188,3 +188,52 @@ def test_board_attaches_intraday_to_live_rows():
     # FX's day is London's, drawn in New York time like the rest of the board.
     assert panels['fx']['eur']['intra'] == dict(spx, tz='America/New_York')
     assert all('intra' not in r for r in panels['rt'].values())
+
+
+def _q(sym, px, hh=10, mm=0, prev=100.0, day=TODAY):
+    return {'symbol': sym, 'regularMarketPrice': px, 'regularMarketTime': _ts(day, hh, mm),
+            'regularMarketPreviousClose': prev}
+
+
+def test_intraday_keys_cover_companies_funds_currencies_and_coins():
+    from scripts.live_markets import intraday_keys
+    keys = intraday_keys(['AAPL', 'SPY'], {'base': 'SPY', 'funds': {'QQQ': {}, 'AAPL': {}}, 'sector_fund': {'Tech': 'XLK'}},
+                         {'rows': [{'code': 'EUR'}, {'code': 'USD'}, {'code': None}]},
+                         {'rows': [{'symbol': 'BTC'}]})
+    assert keys == {'AAPL': ('q', 'AAPL'), 'SPY': ('q', 'SPY'), 'QQQ': ('q', 'QQQ'), 'XLK': ('q', 'XLK'),
+                    'EURUSD=X': ('fx', 'EUR'), 'BTC-USD': ('cx', 'BTC')}
+
+
+def test_intraday_day_grows_one_tick_at_a_time_in_basis_points():
+    from scripts.live_markets import intraday_keys, session_bounds, update_intraday
+    keys = intraday_keys(['AAPL', 'MSFT'], None, {'rows': [{'code': 'EUR'}]}, None)
+    open_, close = session_bounds(TODAY)
+    assert close - open_ == 23_400
+    d1 = update_intraday(None, [_q('AAPL', 101.0), _q('EURUSD=X', 1.1011, prev=1.1)], keys,
+                         _ts(TODAY, 9, 45), TODAY, 'u1', '2026-11-19')
+    assert d1['as_of'] == '2026-11-20' and d1['open'] == open_ and d1['close'] == close and d1['t'] == [900]
+    assert d1['q'] == {'AAPL': [100.0, 100]} and d1['fx'] == {'EUR': [1.1, 10]} and d1['cx'] == {}
+    # MSFT first trades at the next tick: the tick it missed is null; AAPL
+    # missed this one (no trade today in the quote) and stays null too.
+    d2 = update_intraday(d1, [_q('MSFT', 49.5, prev=50.0), _q('AAPL', 99.0, day=TODAY - timedelta(days=1))], keys,
+                         _ts(TODAY, 10, 0), TODAY, 'u2', '2026-11-19')
+    assert d2['t'] == [900, 1800]
+    assert d2['q'] == {'AAPL': [100.0, 100, None], 'MSFT': [50.0, None, -100]}
+    assert d2['fx'] == {'EUR': [1.1, 10, None]}
+    assert d1['t'] == [900]                          # the input is not changed
+    # The after-close tick sits at the close and replaces one already there.
+    d3 = update_intraday(d2, [_q('AAPL', 102.0)], keys, _ts(TODAY, 16, 0), TODAY, 'u3', None)
+    d4 = update_intraday(d3, [_q('AAPL', 103.0)], keys, _ts(TODAY, 16, 15), TODAY, 'u4', None)
+    assert d4['t'] == [900, 1800, 23_400] and d4['q']['AAPL'] == [100.0, 100, None, 300]
+    assert d4['q']['MSFT'] == [50.0, None, -100, None]
+
+
+def test_intraday_starts_afresh_each_day_and_needs_a_trade_from_today():
+    from scripts.live_markets import update_intraday
+    keys = {'AAPL': ('q', 'AAPL')}
+    old = {'as_of': '2026-11-19', 't': [0, 900], 'q': {'AAPL': [1.0, 5, 6]}}
+    d = update_intraday(old, [_q('AAPL', 110.0)], keys, _ts(TODAY, 9, 30), TODAY, 'u', None)
+    assert d['t'] == [0] and d['q'] == {'AAPL': [100.0, 1000]}
+    stale = [_q('AAPL', 110.0, day=TODAY - timedelta(days=1))]
+    assert update_intraday(None, stale, keys, _ts(TODAY, 9, 30), TODAY, 'u', None) is None
+    assert update_intraday(None, [_q('AAPL', 110.0, prev=None)], keys, _ts(TODAY, 9, 30), TODAY, 'u', None) is None

@@ -40,6 +40,14 @@ symbols a call, about 20 calls for the whole universe). The app shows them on
 ticker and portfolio pages beside the close; scores and filters keep the
 close. A price failure never costs the board, nor the board the prices.
 
+The same quotes also build the day so far for every chart's 1D view
+(``intraday``, served as ``live/intraday.json``): each tick's price for
+every company, every ETF in ``app/etfs.json`` (the funds, the base and the
+sector funds), every currency in ``currencies.json`` (``<CODE>USD=X``) and
+every coin in ``crypto.json`` (``<SYMBOL>-USD``), as basis points from the
+previous close. The day is kept in ``output/live/intraday.json`` between
+ticks, so a restarted loop carries on where it left off.
+
 Run by the Claude desktop-app task ``the-live-markets-board`` (weekdays
 09:25 ET), which starts ``--loop`` detached. Needs CLOUDFLARE_API_TOKEN,
 CLOUDFLARE_ACCOUNT_ID and CF_LIVE_KV_NAMESPACE (environment or .env).
@@ -70,7 +78,11 @@ NIGHTLY_MANIFEST = (REPO / '.claude' / 'worktrees' / 'pages-live' / 'docs' / 'ap
                     REPO / 'output' / 'app' / 'manifest.json')
 QUOTE_URL = 'https://query1.finance.yahoo.com/v7/finance/quote'
 QUOTE_CHUNK = 200
-QUOTE_FIELDS = 'regularMarketPrice,regularMarketTime,regularMarketChangePercent'
+QUOTE_FIELDS = 'regularMarketPrice,regularMarketTime,regularMarketChangePercent,regularMarketPreviousClose'
+INTRADAY_KV_KEY = 'intraday'
+INTRADAY_FILE = OUT_DIR / 'intraday.json'
+NIGHTLY_DOCS = (REPO / '.claude' / 'worktrees' / 'pages-live' / 'docs', REPO / 'output')
+SESSION_CLOSE = (16, 0)
 KV_TTL_SECONDS = 36 * 3600          # a board left over from a dead loop expires
 INTERVAL_MINUTES = 15
 SESSION_START = (9, 30)
@@ -223,6 +235,86 @@ def build_live_prices(quotes, today, updated, night):
     return {'as_of': today.isoformat(), 'updated': updated, 'live': True, 'night': night, 'q': q}
 
 
+def intraday_keys(tickers, etfs=None, currencies=None, crypto=None):
+    """{Yahoo symbol: (section, key)} for the day file. Pure.
+
+    Companies and funds go in ``q`` under their tickers; currencies in
+    ``fx`` under their codes (``EURUSD=X`` is USD per euro, as the
+    currency screener reads it); coins in ``cx`` under their symbols."""
+    out = {t: ('q', t) for t in tickers or []}
+    e = etfs or {}
+    for t in [e.get('base'), *(e.get('funds') or {}), *((e.get('sector_fund') or {}).values())]:
+        if isinstance(t, str) and t:
+            out.setdefault(t, ('q', t))
+    for r in (currencies or {}).get('rows') or []:
+        c = r.get('code')
+        if isinstance(c, str) and len(c) == 3 and c != 'USD':
+            out[f'{c}USD=X'] = ('fx', c)
+    for r in (crypto or {}).get('rows') or []:
+        s = r.get('symbol')
+        if isinstance(s, str) and s:
+            out[f'{s}-USD'] = ('cx', s)
+    return out
+
+
+def session_bounds(today):
+    """The US session's open and close, epoch seconds."""
+    o = datetime(today.year, today.month, today.day, *SESSION_START, tzinfo=ET)
+    c = datetime(today.year, today.month, today.day, *SESSION_CLOSE, tzinfo=ET)
+    return int(o.timestamp()), int(c.timestamp())
+
+
+def update_intraday(day, quotes, keys, now, today, updated, night):
+    """Today's day file with one more tick laid on, or None when no quote is
+    from today. Pure.
+
+    {as_of, updated, night, live, tz, open, close (epoch s), t (seconds after
+    the open, one per tick), q/fx/cx: {key: [previous close, bp, bp, ...]}}
+    where each bp is the tick's price in basis points from the previous
+    close (null when the name had no trade from today then). ``day`` is the
+    file so far (another day's is started afresh); ``now`` is the tick's
+    time (epoch s), clamped to the session so the after-close tick sits at
+    the close; a tick at the same offset as the last replaces it."""
+    open_, close = session_bounds(today)
+    if not day or day.get('as_of') != today.isoformat():
+        day = {'t': [], 'q': {}, 'fx': {}, 'cx': {}}
+    day = dict(day, t=list(day.get('t') or []))
+    for sec in ('q', 'fx', 'cx'):
+        day[sec] = {k: list(v) for k, v in (day.get(sec) or {}).items()}
+    offset = max(0, min(int(now) - open_, close - open_))
+    t = day['t']
+    replace = bool(t) and t[-1] == offset
+    if not replace:
+        t.append(offset)
+    n = len(t)
+    seen = 0
+    for r in quotes or []:
+        key = keys.get(r.get('symbol'))
+        px, when, prev = r.get('regularMarketPrice'), r.get('regularMarketTime'), r.get('regularMarketPreviousClose')
+        if not key or not isinstance(px, (int, float)) or px <= 0 or not isinstance(when, (int, float)):
+            continue
+        if datetime.fromtimestamp(when, ET).date() != today:
+            continue
+        sec, k = key
+        row = day[sec].get(k)
+        if row is None:
+            if not isinstance(prev, (int, float)) or prev <= 0:
+                continue
+            row = [float(f'{prev:.7g}')]
+            day[sec][k] = row
+        row.extend([None] * (n + 1 - len(row)))      # ticks it missed, then this one
+        row[n] = round((px / row[0] - 1) * 10_000)
+        seen += 1
+    if not seen:
+        return None
+    for sec in ('q', 'fx', 'cx'):                    # every row as long as t
+        for row in day[sec].values():
+            row.extend([None] * (n + 1 - len(row)))
+    day.update({'as_of': today.isoformat(), 'updated': updated, 'live': True, 'night': night,
+                'tz': 'America/New_York', 'open': open_, 'close': close})
+    return day
+
+
 # ---------------------------------------------------------------- I/O
 
 def load_env():
@@ -322,6 +414,25 @@ def load_universe():
     return [], None
 
 
+def load_published(name):
+    """A published nightly file (``app/etfs.json``, ``currencies.json``,
+    ``crypto.json``) as a dict, or {} when there is none."""
+    for root in NIGHTLY_DOCS:
+        try:
+            return json.loads((root / name).read_text(encoding='utf-8'))
+        except (OSError, ValueError):
+            continue
+    return {}
+
+
+def load_intraday():
+    """The day file so far, or None."""
+    try:
+        return json.loads(INTRADAY_FILE.read_text(encoding='utf-8'))
+    except (OSError, ValueError):
+        return None
+
+
 def fetch_quotes(symbols):
     """Yahoo's batch quotes for ``symbols``, QUOTE_CHUNK a call. A chunk that
     fails is skipped (its names keep the close); all failing raises."""
@@ -390,11 +501,19 @@ def prices_tick(dry_run=False):
     if not tickers:
         print(f'{now:%H:%M} prices failed: no app manifest')
         return False
+    keys = intraday_keys(tickers, load_published('app/etfs.json'), load_published('currencies.json'),
+                         load_published('crypto.json'))
     try:
-        quotes = fetch_quotes(tickers)
+        quotes = fetch_quotes(list(keys))
     except Exception as e:
         print(f'{now:%H:%M} prices failed: Yahoo quotes: {e}')
         return False
+    try:
+        intraday_tick(quotes, keys, night, dry_run)
+    except Exception as e:               # the day file never costs the prices
+        print(f'{now:%H:%M} intraday failed: {type(e).__name__}: {e}')
+    universe = set(tickers)
+    quotes = [q for q in quotes if q.get('symbol') in universe]
     prices = build_live_prices(quotes, now.date(), datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'), night)
     if not prices:
         print(f'{now:%H:%M} prices: no quote from today ({len(quotes)} returned)')
@@ -411,6 +530,26 @@ def prices_tick(dry_run=False):
         print(f'{now:%H:%M} prices upload failed: {e}')
         return False
     print(f'{now:%H:%M} prices: uploaded {len(body)} bytes, {n}/{len(tickers)} tickers')
+    return True
+
+
+def intraday_tick(quotes, keys, night, dry_run=False):
+    """Lay this tick's quotes on the day file, write it and (unless dry_run)
+    upload it. True on success."""
+    now = datetime.now(ET)
+    day = update_intraday(load_intraday(), quotes, keys, time.time(), now.date(),
+                          datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'), night)
+    if not day:
+        print(f'{now:%H:%M} intraday: no quote from today')
+        return False
+    body = json.dumps(day, separators=(',', ':'))
+    write_atomic(INTRADAY_FILE, body)
+    n = sum(len(day[s]) for s in ('q', 'fx', 'cx'))
+    if dry_run:
+        print(f'{now:%H:%M} intraday: wrote {INTRADAY_FILE} ({len(body)} bytes, {n} names, {len(day["t"])} ticks)')
+        return True
+    upload(body, INTRADAY_KV_KEY)
+    print(f'{now:%H:%M} intraday: uploaded {len(body)} bytes, {n} names, {len(day["t"])} ticks')
     return True
 
 

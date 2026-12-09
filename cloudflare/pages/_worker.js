@@ -52,6 +52,7 @@ export default {
     if (/(^|\/)api\/quote$/.test(url.pathname)) return quoteResponse(url, env);
     if (url.pathname === LIVE_MARKETS_PATH) return liveMarketsResponse(env);
     if (url.pathname === LIVE_PRICES_PATH) return liveKvResponse(env, LIVE_PRICES_KEY);
+    if (url.pathname === LIVE_INTRADAY_PATH) return liveKvResponse(env, LIVE_INTRADAY_KEY);
 
     const resp = await env.ASSETS.fetch(request);
     const out = new Response(resp.body, resp);
@@ -260,6 +261,10 @@ export const LIVE_MARKETS_KEY = 'markets';
 // Every company's latest price, uploaded by the same loop (key `prices`).
 export const LIVE_PRICES_PATH = '/live/prices.json';
 export const LIVE_PRICES_KEY = 'prices';
+// The day so far for every company, fund, currency and coin, one point a
+// tick (key `intraday`): the app's 1D charts.
+export const LIVE_INTRADAY_PATH = '/live/intraday.json';
+export const LIVE_INTRADAY_KEY = 'intraday';
 
 export async function liveMarketsResponse(env) {
   return liveKvResponse(env, LIVE_MARKETS_KEY);
