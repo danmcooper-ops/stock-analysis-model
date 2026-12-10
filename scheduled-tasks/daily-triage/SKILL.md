@@ -137,6 +137,12 @@ durations; omit for a clean OK night>
 For a clean OK night the file is the first line, a blank line and
 `Health: all clear` plus one line with the run's total and analyze duration.
 
+The email is HTML built from this text, so in the details: an ALL-CAPS line
+becomes a section heading (a trailing `(…)` is shown as a note beside it),
+`- ` lines a bulleted list, lines indented two spaces a command/log block,
+and `` `x` `` inline code. A bare `none`, `nothing` or `all clear` shows green;
+a non-`nothing` "You need to" is repeated in a callout at the top.
+
 ## Step 7 — Email (always)
 ```
 cd "$R" && $PY scripts/email_triage.py "output/triage_<RUNDATE>.md"
