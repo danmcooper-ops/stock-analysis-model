@@ -271,3 +271,50 @@ def test_run_daily_emails_after_writing_the_summary():
     body = src[src.index('finish() {'):]
     body = body[:body.index('\n}\n')]
     assert body.index('write_summary') < body.index('email_summary')
+
+
+def test_html_body_has_sections_tables_and_status():
+    page = es.build_html(SUMMARY, LOG)
+    for h in ('Failed steps', 'Notes', 'Flags', 'Your portfolios', 'Checks', 'Momentum check',
+              'Gate N/A coverage', 'Steps'):
+        assert f'>{h}' in page
+    assert 'DEGRADED' in page and '<table' in page and '<pre' not in page.split('Failed steps')[0]
+    # Gate rows become table cells, with the JUMP flag as a badge.
+    assert '>MoS</td>' in page and '>JUMP</span>' in page
+    # Portfolio items keep their tag; earnings fold into one line.
+    assert '>Paper book <' in page and 'earnings within 7 days (2): ANET 11-03, CF 11-04' in page
+
+
+def test_html_momentum_names_score_bands_not_ratings():
+    page = es.build_html(SUMMARY, LOG)
+    momentum = page.split('Momentum check')[1].split('Gate N/A coverage')[0]
+    assert '57+' in momentum and 'under 25' in momentum
+    assert 'LEAN BUY' not in momentum and 'PASS' not in momentum
+
+
+def test_html_escapes_log_text_and_links_publish_urls():
+    log = LOG.replace('publish: https://example.github.io/ -> 200', 'publish: https://example.github.io/ -> <b>200')
+    page = es.build_html(SUMMARY, log)
+    assert '&lt;b&gt;200' in page and '<a href="https://example.github.io/"' in page
+
+
+def test_html_skipped_run_is_short():
+    s = {'rundate': '2026-11-27', 'status': 'skipped', 'finished_at': '2026-11-27T17:00:01',
+         'total_seconds': 0, 'steps': [], 'notes': ['market closed — run skipped']}
+    page = es.build_html(s, '')
+    assert 'Market closed — run skipped.' in page and '>Flags' not in page
+
+
+def test_message_uses_the_rich_html_part_when_given():
+    msg = es.message('s', 'plain\n', 'me@x', 'you@x', '<p>rich</p>')
+    assert msg.get_body(('html',)).get_content().strip() == '<p>rich</p>'
+    assert msg.get_body(('plain',)).get_content() == 'plain\n'
+
+
+def test_html_follows_light_and_dark_mode():
+    page = es.build_html(SUMMARY, LOG)
+    assert '<meta name="color-scheme" content="light dark">' in page
+    assert '@media (prefers-color-scheme: dark)' in page
+    # Light colours stay inline; each styled tag carries the class the dark block remaps.
+    assert '<body class="bg"' in page and 'class="mu' in page and 'class="sf bd"' in page
+    assert 'class="bxr"' in page  # failed-step callout
