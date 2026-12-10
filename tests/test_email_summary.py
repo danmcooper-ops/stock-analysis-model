@@ -245,6 +245,8 @@ def test_main_sends_to_email_to(run_files, monkeypatch):
     assert (host, port) == ('smtp.mail.me.com', 587)
     assert msg['To'] == 'inbox@example.com' and msg['From'] == 'me@icloud.example'
     assert msg['Subject'].startswith('Stock model 2026-11-02: DEGRADED')
+    # One HTML part, no plain-text alternative.
+    assert msg.get_content_type() == 'text/html' and 'prefers-color-scheme' in msg.get_content()
 
 
 def test_main_reports_a_send_failure_with_rc_1(run_files, monkeypatch):
@@ -305,10 +307,10 @@ def test_html_skipped_run_is_short():
     assert 'Market closed — run skipped.' in page and '>Flags' not in page
 
 
-def test_message_uses_the_rich_html_part_when_given():
-    msg = es.message('s', 'plain\n', 'me@x', 'you@x', '<p>rich</p>')
-    assert msg.get_body(('html',)).get_content().strip() == '<p>rich</p>'
-    assert msg.get_body(('plain',)).get_content() == 'plain\n'
+def test_summary_email_is_html_only():
+    msg = es.html_message('s', '<p>rich</p>', 'me@x', 'you@x')
+    assert msg.get_content_type() == 'text/html' and not msg.is_multipart()
+    assert msg.get_content().strip() == '<p>rich</p>'
 
 
 def test_html_follows_light_and_dark_mode():

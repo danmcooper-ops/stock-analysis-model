@@ -17,11 +17,10 @@ the store and database checks, coverage, run quality and the publish result.
 The log is appended to by every ``--from`` resume of a date, so each section
 is taken from its last occurrence.
 
-The message carries two parts: the plain-text digest (the fallback, and what
-``--print`` shows) and a rich HTML body built from the same parsed pieces —
-a status header, section headings, and real tables for the checks, momentum
-by score band, gate N/A coverage and the steps. Inline styles only, since
-mail clients strip ``<style>`` blocks unevenly.
+The email is HTML only (no plain-text part): a status header, section
+headings, and real tables for the checks, momentum by score band, gate N/A
+coverage and the steps, in light or dark mode to match the reader's system.
+``--print`` shows the same digest as plain text in a terminal.
 
 Mail goes through SMTP with STARTTLS (or implicit TLS on port 465). The
 defaults fit iCloud Mail, which needs an app-specific password, never the
@@ -651,16 +650,22 @@ def _wrap(title, inner):
         '</div></body></html>')
 
 
-def message(subject, body, sender, to, html_body=None):
-    """Plain text first (the fallback), then the HTML part a mail client shows."""
+def message(subject, body, sender, to):
+    """Plain text plus a monospace HTML copy (the triage, backtest and watchdog emails)."""
     msg = EmailMessage()
     msg['Subject'], msg['From'], msg['To'] = subject, sender, to
     msg.set_content(body)
-    if html_body is None:
-        # Monospace, so the tables line up in a mail client.
-        html_body = ('<pre style="font-family:Menlo,Consolas,monospace;font-size:12px">'
-                     f'{html.escape(body)}</pre>')
-    msg.add_alternative(html_body, subtype='html')
+    # Monospace, so the tables line up in a mail client.
+    msg.add_alternative('<pre style="font-family:Menlo,Consolas,monospace;font-size:12px">'
+                        f'{html.escape(body)}</pre>', subtype='html')
+    return msg
+
+
+def html_message(subject, html_body, sender, to):
+    """The summary email: a single text/html part, no plain-text alternative."""
+    msg = EmailMessage()
+    msg['Subject'], msg['From'], msg['To'] = subject, sender, to
+    msg.set_content(html_body, subtype='html')
     return msg
 
 
@@ -734,7 +739,7 @@ def main(argv=None):
     host = os.environ.get('SMTP_HOST', '').strip() or DEFAULT_HOST
     port = int(os.environ.get('SMTP_PORT', '').strip() or DEFAULT_PORT)
     try:
-        send(message(subject, body, user, to, html_body), host, port, user, password)
+        send(html_message(subject, html_body, user, to), host, port, user, password)
     except smtplib.SMTPAuthenticationError as exc:
         print(f'email: {host} rejected the login for {user} ({exc.smtp_code}) — '
               'check SMTP_APP_PASSWORD (an app-specific password, not the Apple ID one)', file=sys.stderr)
