@@ -610,15 +610,45 @@ def build_html(summary, log_text):
     return _wrap(d['subject'], ''.join(p))
 
 
+# Dark mode: every styled tag gets classes from the light colours in its inline
+# style, and a prefers-color-scheme block remaps those classes. Clients that
+# drop <style> (Gmail web) keep the inline light look; Apple Mail follows the
+# system appearance.
+_THEME = [  # (class, pattern on the inline style, dark-mode rule)
+    ('bg', r'background:#ffffff', 'background:#0d1117'),
+    ('tx', rf'(?<![-\w])color:{_INK}', 'color:#e6edf3'),
+    ('mu', rf'(?<![-\w])color:{_MUTED}', 'color:#9198a1'),
+    ('g', rf'(?<![-\w])color:{_GREEN}', 'color:#3fb950'),
+    ('r', rf'(?<![-\w])color:{_RED}', 'color:#ff7b72'),
+    ('lk', r'(?<![-\w])color:#0969da', 'color:#4493f8'),
+    ('sf', rf'background:{_SOFT}', 'background:#161b22'),
+    ('bd', _LINE, 'border-color:#30363d'),
+    ('bxr', r'background:#ffebe9', 'background:#3a1d22'),
+    ('bxa', r'background:#fff8c5', 'background:#362b0c'),
+]
+_STYLED = re.compile(r'<(\w+)( style="([^"]*)")')
+_DARK_CSS = (':root{color-scheme:light dark;supported-color-schemes:light dark}'
+             '@media (prefers-color-scheme: dark){'
+             + ''.join(f'.{c}{{{rule} !important}}' for c, _, rule in _THEME) + '}')
+
+
+def _themed(page):
+    def tag(m):
+        cls = [c for c, pat, _ in _THEME if re.search(pat, m.group(3))]
+        return f'<{m.group(1)} class="{" ".join(cls)}"{m.group(2)}' if cls else m.group(0)
+    return _STYLED.sub(tag, page)
+
+
 def _wrap(title, inner):
-    return ('<!DOCTYPE html><html><head><meta charset="utf-8">'
-            '<meta name="color-scheme" content="light"><meta name="supported-color-schemes" content="light">'
-            f'<title>{_e(title)}</title></head>'
-            f'<body style="margin:0;padding:0;background:#ffffff">'
-            f'<div style="max-width:760px;margin:0 auto;padding:20px 16px;font-family:{_FONT};color:{_INK};'
-            f'font-size:14px;line-height:1.45">{inner}'
-            f'<p style="margin:28px 0 0;color:{_MUTED};font-size:11px">Sent by scripts/email_summary.py</p>'
-            '</div></body></html>')
+    return _themed(
+        '<!DOCTYPE html><html><head><meta charset="utf-8">'
+        '<meta name="color-scheme" content="light dark"><meta name="supported-color-schemes" content="light dark">'
+        f'<style>{_DARK_CSS}</style><title>{_e(title)}</title></head>'
+        f'<body style="margin:0;padding:0;background:#ffffff">'
+        f'<div style="max-width:760px;margin:0 auto;padding:20px 16px;font-family:{_FONT};color:{_INK};'
+        f'font-size:14px;line-height:1.45;background:#ffffff">{inner}'
+        f'<p style="margin:28px 0 0;color:{_MUTED};font-size:11px">Sent by scripts/email_summary.py</p>'
+        '</div></body></html>')
 
 
 def message(subject, body, sender, to, html_body=None):

@@ -309,3 +309,12 @@ def test_message_uses_the_rich_html_part_when_given():
     msg = es.message('s', 'plain\n', 'me@x', 'you@x', '<p>rich</p>')
     assert msg.get_body(('html',)).get_content().strip() == '<p>rich</p>'
     assert msg.get_body(('plain',)).get_content() == 'plain\n'
+
+
+def test_html_follows_light_and_dark_mode():
+    page = es.build_html(SUMMARY, LOG)
+    assert '<meta name="color-scheme" content="light dark">' in page
+    assert '@media (prefers-color-scheme: dark)' in page
+    # Light colours stay inline; each styled tag carries the class the dark block remaps.
+    assert '<body class="bg"' in page and 'class="mu' in page and 'class="sf bd"' in page
+    assert 'class="bxr"' in page  # failed-step callout
