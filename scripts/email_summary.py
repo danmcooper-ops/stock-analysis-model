@@ -384,11 +384,11 @@ def _box(inner, color, bg):
 def _table(head, rows, align=None, mono=False):
     """head: column titles; rows: lists of cell HTML (already escaped); align: 'l'/'r' per column."""
     align = align or ['l'] * len(head)
-    style = f'border-collapse:collapse;width:100%;font-size:12px' + (f';font-family:{_MONO}' if mono else '')
+    style = 'border-collapse:collapse;width:100%;font-size:12px' + (f';font-family:{_MONO}' if mono else '')
     th = ''.join(f'<th style="{_TH};text-align:{"right" if a == "r" else "left"}">{_e(h)}</th>'
-                 for h, a in zip(head, align))
+                 for h, a in zip(head, align, strict=True))
     body = ''.join('<tr>' + ''.join(f'<td style="{_TD};text-align:{"right" if a == "r" else "left"}">{c}</td>'
-                                    for c, a in zip(r, align)) + '</tr>' for r in rows)
+                                    for c, a in zip(r, align, strict=True)) + '</tr>' for r in rows)
     return f'<table role="presentation" style="{style}"><tr>{th}</tr>{body}</table>'
 
 
