@@ -66,3 +66,53 @@ def test_missing_credentials_is_an_error(tmp_path, monkeypatch):
     monkeypatch.delenv('SMTP_APP_PASSWORD', raising=False)
     monkeypatch.delenv('EMAIL_TRIAGE', raising=False)
     assert et.main([str(rpt)]) == 1
+
+
+REPORT = """TRIAGE 2026-12-02: DEGRADED
+
+Cause: Treasury moved the yield-curve address (sidemodel_bonds, rc=1).
+Action taken: none. No allowed retry applies.
+You need to: change one URL in `bonds/data/treasury_curve_client.py`.
+Health: all clear
+
+THE FIX (one URL)
+In the client, request:
+  https://home.treasury.gov/par-yield-curve-rates-{year}.xml
+- Tested for 2026 <only>.
+"""
+
+
+def test_html_has_verdict_keys_and_details():
+    page = et.build_html(REPORT)
+    assert '2026-12-02' in page and '>DEGRADED</span>' in page
+    assert '<b>You need to:</b>' in page and page.count('change one URL') == 1  # callout, not repeated in the table
+    assert '>Cause</td>' in page and '>Health</td>' in page
+    assert '>The fix <span' in page and '(one URL)' in page            # ALL-CAPS line -> heading
+    assert '<pre' in page and 'par-yield-curve-rates-{year}.xml' in page  # indented -> code block
+    assert '<li' in page and 'Tested for 2026 &lt;only&gt;.' in page     # list item, escaped
+    assert '<code' in page and 'prefers-color-scheme' in page
+
+
+def test_html_green_only_for_a_bare_quiet_value():
+    page = et.build_html(REPORT)
+    health = page.split('>Health</td>')[1].split('</tr>')[0]
+    action = page.split('>Action taken</td>')[1].split('</tr>')[0]
+    assert 'class="g"' in health and 'class="g"' not in action
+
+
+def test_clean_ok_night_has_no_callout():
+    page = et.build_html('TRIAGE 2026-12-08: OK\n\nHealth: all clear\nRun total 4h41m.\n')
+    assert '>OK</span>' in page and 'You need to' not in page and 'Run total 4h41m.' in page
+
+
+def test_sent_email_is_html_only(tmp_path, monkeypatch):
+    rpt = tmp_path / 'triage.md'
+    rpt.write_text(REPORT)
+    monkeypatch.setattr(et, 'load_env', lambda p: None)
+    monkeypatch.setenv('SMTP_USER', 'me@example.com')
+    monkeypatch.setenv('SMTP_APP_PASSWORD', 'pw')
+    monkeypatch.delenv('EMAIL_TRIAGE', raising=False)
+    sent = []
+    monkeypatch.setattr(et, 'send', lambda msg, *a: sent.append(msg))
+    assert et.main([str(rpt)]) == 0
+    assert sent[0].get_content_type() == 'text/html' and not sent[0].is_multipart()

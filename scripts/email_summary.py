@@ -638,7 +638,7 @@ def _themed(page):
     return _STYLED.sub(tag, page)
 
 
-def _wrap(title, inner):
+def _wrap(title, inner, source='scripts/email_summary.py'):
     return _themed(
         '<!DOCTYPE html><html><head><meta charset="utf-8">'
         '<meta name="color-scheme" content="light dark"><meta name="supported-color-schemes" content="light dark">'
@@ -646,7 +646,7 @@ def _wrap(title, inner):
         f'<body style="margin:0;padding:0;background:#ffffff">'
         f'<div style="max-width:760px;margin:0 auto;padding:20px 16px;font-family:{_FONT};color:{_INK};'
         f'font-size:14px;line-height:1.45;background:#ffffff">{inner}'
-        f'<p style="margin:28px 0 0;color:{_MUTED};font-size:11px">Sent by scripts/email_summary.py</p>'
+        f'<p style="margin:28px 0 0;color:{_MUTED};font-size:11px">Sent by {_e(source)}</p>'
         '</div></body></html>')
 
 
