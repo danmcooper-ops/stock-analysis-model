@@ -50,6 +50,7 @@ populations. Measuring across a single population does not.
 import argparse
 import json
 import os
+import re
 import statistics
 import sys
 from collections import defaultdict
@@ -112,6 +113,12 @@ TIERS = (
 BUCKET_TIER = {'AAA': 'tight', 'AA': 'tight', 'A': 'tight',
                'BBB': 'mid', 'BB': 'wide', 'B': 'wide', 'CCC': 'wide'}
 
+# First N-PORT quarter the fit reads. The cache also holds quarters back to
+# 2019q4 for the price history; those span 2020's blowout and the 2022 rate
+# shock, so letting them in would change the shape without anyone deciding to.
+# Newer quarters join as they are ingested. --since overrides it.
+FIRST_QUARTER = '2025q3'
+
 MIN_PER_BUCKET = 50
 MIN_MONTH_SIZE = 2000
 
@@ -127,8 +134,18 @@ def _bucket_for(years):
     return None, None
 
 
-def collect_spreads(min_funds=5, bucket_by_cusip=None):
-    """Observed Z-spreads by maturity bucket, across every ingested month.
+def quarters_to_fit(cache_dir, since=FIRST_QUARTER):
+    """Ingested quarters from `since` on, oldest first."""
+    if not os.path.isdir(cache_dir):
+        return []
+    quarters = sorted(n[:-len('_marks.parquet')] for n in os.listdir(cache_dir)
+                      if n.endswith('_marks.parquet'))
+    return [q for q in quarters if q >= since]
+
+
+def collect_spreads(min_funds=5, bucket_by_cusip=None, since=FIRST_QUARTER):
+    """Observed Z-spreads by maturity bucket, across every month ingested
+    from quarter `since` on.
 
     With `bucket_by_cusip`, each bond with a known implied bucket is ALSO
     recorded under 'bucket:<tier>|<label>', its tier taken from BUCKET_TIER
@@ -137,13 +154,15 @@ def collect_spreads(min_funds=5, bucket_by_cusip=None):
     import pandas as pd
 
     client = NPORTClient()
-    names = sorted(p for p in os.listdir(client.cache_dir)
-                   if p.endswith('_marks.parquet')) \
-        if os.path.isdir(client.cache_dir) else []
-    if not names:
-        raise SystemExit('[fatal] no marks — run scripts/ingest_nport.py first')
+    quarters = quarters_to_fit(client.cache_dir, since)
+    if not quarters:
+        raise SystemExit(f'[fatal] no marks from {since} on — run '
+                         'scripts/ingest_nport.py first')
+    log.info('Fitting on quarters %s to %s', quarters[0], quarters[-1])
 
-    frames = [pd.read_parquet(os.path.join(client.cache_dir, n)) for n in names]
+    frames = [pd.read_parquet(os.path.join(client.cache_dir,
+                                           f'{q}_marks.parquet'))
+              for q in quarters]
     panel = pd.concat(frames, ignore_index=True)
     panel = panel[(panel['issuer_type'] == 'CORP')
                   & (panel['n_funds'] >= min_funds)
@@ -331,10 +350,11 @@ def load_bucket_map(snapshot):
     return dict(zip(frame.cusip, frame.implied_bucket))
 
 
-def diagnose_tiers(min_funds, snapshot):
+def diagnose_tiers(min_funds, snapshot, since=FIRST_QUARTER):
     """Print both tier assignments side by side and whether they disagree."""
     buckets = collect_spreads(min_funds=min_funds,
-                              bucket_by_cusip=load_bucket_map(snapshot))
+                              bucket_by_cusip=load_bucket_map(snapshot),
+                              since=since)
     rows, worst = compare_tier_assignment(buckets)
     print(f"\n  TIER ASSIGNMENT: by observed spread vs by implied bucket "
           f"({os.path.basename(snapshot)})")
@@ -417,11 +437,21 @@ def report(fitted):
     print()
 
 
+def _quarter(text):
+    if not re.fullmatch(r'\d{4}q[1-4]', text):
+        raise argparse.ArgumentTypeError(f'{text!r} is not like 2025q3')
+    return text
+
+
 def main():
     ap = argparse.ArgumentParser(
         description=__doc__,
         formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--min-funds', type=int, default=5)
+    ap.add_argument('--since', metavar='QUARTER', type=_quarter,
+                    default=FIRST_QUARTER,
+                    help='first N-PORT quarter to fit on (default: '
+                         '%(default)s); older cached quarters are ignored')
     ap.add_argument('--apply', action='store_true',
                     help='write output/term_structure.json for the model to use')
     ap.add_argument('--buckets-from', metavar='SNAPSHOT', default=None,
@@ -433,7 +463,7 @@ def main():
     args = ap.parse_args()
 
     if args.diagnose_tiers:
-        diagnose_tiers(args.min_funds, args.diagnose_tiers)
+        diagnose_tiers(args.min_funds, args.diagnose_tiers, args.since)
         return 0
 
     snapshot = args.buckets_from or newest_snapshot()
@@ -442,7 +472,9 @@ def main():
         log.warning('No implied buckets available; tiers fall back to observed '
                     'spread, which flattens their long ends')
     fitted = fit(collect_spreads(min_funds=args.min_funds,
-                                 bucket_by_cusip=bucket_by_cusip))
+                                 bucket_by_cusip=bucket_by_cusip,
+                                 since=args.since))
+    fitted['since_quarter'] = args.since
     fitted['buckets_from'] = os.path.basename(snapshot) if snapshot else None
     fitted['fitted_at'] = date.today().isoformat()
     report(fitted)

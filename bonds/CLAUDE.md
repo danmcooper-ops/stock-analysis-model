@@ -256,12 +256,12 @@ month-end two ways (2025-05-30 vs -31), and the odd date often comes from 1-3
 funds. The row with the most funds wins. `--show CUSIP` prints all three
 series for one bond.
 
-**Older quarters are not inert.** `fit_term_structure.py` and `backtest.py`
-read *every* cached marks file. Once 2019q4-2025q2 are ingested for history,
-a refit or backtest spans those years too. That suits the backtest (more
-periods), but the term-structure fit would no longer match the window it was
-calibrated on. Review its diff before `--apply`. The daily run reads only the
-newest quarter, so it is unaffected.
+**Older quarters are not inert.** `backtest.py` reads *every* cached marks
+file, so once 2019q4-2025q2 are in the cache a backtest spans those years too
+(more periods, but no longer comparable with the validation table above).
+`fit_term_structure.py` starts at `FIRST_QUARTER` (2025q3), the window it was
+calibrated on; `--since` overrides it and the fitted file records it. The
+daily run reads only the newest quarter, so it is unaffected.
 
 ## New N-PORT quarter
 
