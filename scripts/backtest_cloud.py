@@ -596,6 +596,11 @@ _SECTOR_IC_NOTICE = (
 )
 
 
+_FACTOR_IC_NOTICE = (
+    ('factor_neutral', 'IC net of beta, size, volatility and momentum'),
+)
+
+
 def sector_ic_notices(cur, prior):
     """NOTICE lines when a ``sector_ic`` component changed verdict since last week.
 
@@ -604,12 +609,22 @@ def sector_ic_notices(cur, prior):
     positive would say the sector tilt earns its place; a positive
     neutral-minus-total would say removing it pays.
     """
+    return _component_notices(cur, prior, 'sector_ic', _SECTOR_IC_NOTICE)
+
+
+def factor_ic_notices(cur, prior):
+    """NOTICE when the factor-neutral IC (``models.factor_ic``) changed verdict:
+    whether the score ranks returns beyond its common-factor tilts."""
+    return _component_notices(cur, prior, 'factor_ic', _FACTOR_IC_NOTICE)
+
+
+def _component_notices(cur, prior, block, labels):
     out = []
-    prior_sic = (prior or {}).get('sector_ic') or {}
-    for h, entry in sorted((cur.get('sector_ic') or {}).items(), key=lambda kv: int(kv[0])):
+    prior_sic = (prior or {}).get(block) or {}
+    for h, entry in sorted((cur.get(block) or {}).items(), key=lambda kv: int(kv[0])):
         comps = entry.get('components') or {}
         then_comps = (prior_sic.get(h) or {}).get('components') or {}
-        for key, label in _SECTOR_IC_NOTICE:
+        for key, label in labels:
             b = comps.get(key)
             now = _ic_verdict({'bootstrap': b})
             then = _ic_verdict({'bootstrap': then_comps.get(key)})
@@ -736,7 +751,7 @@ def main(argv=None):
         print(f'snapshots measured: {len(prior.get("snapshots", []))} -> '
               f'{len(cur.get("snapshots", []))}')
     for line in (model_notices(cur, prior) + significance_notices(cur, prior)
-                 + sector_ic_notices(cur, prior)):
+                 + sector_ic_notices(cur, prior) + factor_ic_notices(cur, prior)):
         print(f'NOTICE: {line}')
     problems = compare_summaries(cur, prior)
     for line in problems:

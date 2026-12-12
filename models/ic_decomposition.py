@@ -129,14 +129,15 @@ def _as_date(d):
     return d if isinstance(d, date) else date.fromisoformat(str(d)[:10])
 
 
-def decompose(snapshots, horizon_days):
+def decompose(snapshots, horizon_days, components=COMPONENTS):
     """Bootstrap and per-period summary of every component for one horizon.
 
     ``snapshots`` is ``[(run_date, {component: value, 'per_sector': {...}}), ...]``
     (``snapshot_components`` results; None entries are skipped). Returns
     ``{'components': {name: bootstrap + n_snapshots}, 'by_period': [...],
     'per_sector': {sector: bootstrap + n_snapshots}, 'min_group_rows': n}``,
-    or None when no snapshot qualifies.
+    or None when no snapshot qualifies. ``components`` names the series to
+    summarise, so ``models.factor_ic`` shares the bootstrap and the periods.
     """
     snaps = sorted(((_as_date(d), c) for d, c in snapshots if c), key=lambda t: t[0])
     if not snaps:
@@ -153,11 +154,11 @@ def decompose(snapshots, horizon_days):
             res['n_snapshots'] = len(pairs)
         return res
 
-    components = {}
-    for name in COMPONENTS:
+    summary = {}
+    for name in components:
         b = boot([(d, c.get(name)) for d, c in snaps])
         if b:
-            components[name] = b
+            summary[name] = b
 
     d0 = snaps[0][0]
     periods = defaultdict(list)
@@ -168,7 +169,7 @@ def decompose(snapshots, horizon_days):
         rows = periods[k]
         entry = {'period': k, 'first': rows[0][0].isoformat(),
                  'last': rows[-1][0].isoformat(), 'n_snapshots': len(rows)}
-        for name in COMPONENTS:
+        for name in components:
             vals = [c[name] for _, c in rows if c.get(name) is not None]
             entry[name] = float(np.mean(vals)) if vals else None
         by_period.append(entry)
@@ -178,7 +179,7 @@ def decompose(snapshots, horizon_days):
         b = boot([(d, c['per_sector'].get(g)) for d, c in snaps])
         if b:
             per_sector[g] = b
-    return {'components': components, 'by_period': by_period,
+    return {'components': summary, 'by_period': by_period,
             'per_sector': per_sector, 'min_group_rows': MIN_GROUP_ROWS}
 
 

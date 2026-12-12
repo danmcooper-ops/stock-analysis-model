@@ -814,6 +814,21 @@ ruff check .
   handed Healthcare 47-83 of ~90-127 BUYs (biotech drags its centre down) while
   Energy, Real Estate and Utilities still had none; industry neutralisation
   leaned worse (−0.019). Display only. Tests: `tests/test_ic_decomposition.py`.
+  **Net of common factors (`models/factor_ic.py`, 2026-12-12):** the score
+  leans to low volatility (rank correlation −0.21), which pays in a falling
+  market whatever the valuation says, and the headline IC cannot tell the two
+  apart. `factor_ic_breakdown` (summary key `factor_ic`, as-recorded and in
+  `rescored_current`) reports the partial rank IC given volatility, given
+  beta + size + volatility + 12-1 momentum (`factor_neutral`), and given
+  sector too, beside the raw IC on the same rows, with each factor's own IC
+  and its correlation with the score. Controls are the snapshot's own fields
+  (`FACTORS`); value and quality are not controls, since the composite is
+  built from them. `compare` NOTICEs a verdict change in `factor_neutral`,
+  and the weekly email shows it. Over 07-06..11-04 (as recorded, 81
+  snapshots, 5 periods, 30d, 91% of rows): raw +0.085, net of volatility
+  +0.056, net of all four +0.054 (CI +0.025..+0.082; periods +0.03, +0.01,
+  +0.10, +0.08, +0.02), and of sector +0.046. Display only. Tests:
+  `tests/test_factor_ic.py`.
 - **Sector page pool history (`models/sector_pool.py`):** the sector page's
   Pool History and Share Shifts sections (`renderPoolHistory`,
   `renderPoolShifts`) read `SECTOR_POOL[sec].history`, built at render time
