@@ -477,6 +477,16 @@ ruff check .
   evict it again — the watermark has already moved past the day its filer
   filed. That delete is gated on the same 80% floor as the price cache, so a
   half-failed run cannot gut the bucket.
+- **Form 4s about other companies (`data/sec_insider_client.py`,
+  2026-12-12):** a CIK's submissions feed holds the Form 4s filed about it and
+  the ones it filed as an owner of someone else's stock. The parser never read
+  `<issuer>`, so the 2026-12-11 snapshot gave Genmab $7.6B of insider buying
+  (its tender for another company) and Fluor $474M of selling (really $2.7M),
+  feeding the Insider Buying gate and `insider_net_value`. A filing whose
+  `issuerCik` is not the company's is now dropped, left out of
+  `form4_total_365d`, and its file budget refilled once from older filings.
+  A company with no Form 4 of its own reads as no data, not a failure. Rows
+  before the fix keep the old numbers. Tests: `tests/test_insider_client.py`.
 - **Run timings:** `_PhaseClock` in `analyze_stock.py` records wall clock per
   `_run_*` phase and prints an "Elapsed by phase" table at the end;
   `_run_phase1_screen` additionally times each leg (yf_fetch, xbrl, fx, roic,
@@ -804,6 +814,21 @@ ruff check .
   handed Healthcare 47-83 of ~90-127 BUYs (biotech drags its centre down) while
   Energy, Real Estate and Utilities still had none; industry neutralisation
   leaned worse (−0.019). Display only. Tests: `tests/test_ic_decomposition.py`.
+  **Net of common factors (`models/factor_ic.py`, 2026-12-12):** the score
+  leans to low volatility (rank correlation −0.21), which pays in a falling
+  market whatever the valuation says, and the headline IC cannot tell the two
+  apart. `factor_ic_breakdown` (summary key `factor_ic`, as-recorded and in
+  `rescored_current`) reports the partial rank IC given volatility, given
+  beta + size + volatility + 12-1 momentum (`factor_neutral`), and given
+  sector too, beside the raw IC on the same rows, with each factor's own IC
+  and its correlation with the score. Controls are the snapshot's own fields
+  (`FACTORS`); value and quality are not controls, since the composite is
+  built from them. `compare` NOTICEs a verdict change in `factor_neutral`,
+  and the weekly email shows it. Over 07-06..11-04 (as recorded, 81
+  snapshots, 5 periods, 30d, 91% of rows): raw +0.085, net of volatility
+  +0.056, net of all four +0.054 (CI +0.025..+0.082; periods +0.03, +0.01,
+  +0.10, +0.08, +0.02), and of sector +0.046. Display only. Tests:
+  `tests/test_factor_ic.py`.
 - **Sector page pool history (`models/sector_pool.py`):** the sector page's
   Pool History and Share Shifts sections (`renderPoolHistory`,
   `renderPoolShifts`) read `SECTOR_POOL[sec].history`, built at render time

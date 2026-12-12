@@ -113,6 +113,10 @@ and the summary JSON:
     weights change it pools models. The re-scored view holds today's model
     fixed. It is in-sample for weights that were calibrated on this corpus;
     say so if a weight PR landed since the corpus began.
+2b. **Net of common factors** (`factor_ic`): the 30d "Net of all factors" IC
+    and its CI next to the raw one on the same rows. Net is the part that
+    beta, size, volatility and momentum do not explain; if its CI includes
+    zero, say the score's edge is not distinguishable from a factor tilt.
 3. **Rating buckets**: the aggregated table. They should stay ordered
    BUY > LEAN BUY > HOLD > PASS on mean excess return. A reversal that
    persists three weeks running is worth a note; a single week is noise.

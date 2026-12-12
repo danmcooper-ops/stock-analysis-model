@@ -125,6 +125,24 @@ def ic_lines(ic):
     return out
 
 
+FACTOR_IC_ROWS = (('raw', 'Raw, same stocks'), ('factor_neutral', 'Net of factors'),
+                  ('factor_sector_neutral', 'Net of factors and sector'))
+
+
+def factor_ic_lines(fic):
+    """The IC with beta, size, volatility and momentum taken out (factor_ic)."""
+    out = []
+    for h in sorted(fic or {}, key=int):
+        comps = fic[h].get('components') or {}
+        for key, label in FACTOR_IC_ROWS:
+            b = comps.get(key)
+            if b:
+                ci = (f"90% CI [{_num(b.get('ci_low'))}, {_num(b.get('ci_high'))}]"
+                      if b.get('ci_low') is not None else 'no CI (under 3 independent periods)')
+                out.append(f"  {h:>3}d  {label:<26} {_num(b.get('mean'))}  {ci}")
+    return out
+
+
 def ic_verdict(ic):
     """The runbook's headline: t(eff) against |t| = 2."""
     e = (ic or {}).get('30') or {}
@@ -291,6 +309,8 @@ def build(date, status_text, logs, summary=None, prior=None, run_log=''):
     b += ['HEADLINE', f'  {ic_verdict(s.get("composite_ic"))}', '']
     b += ['FLAGS'] + ([f'  ! {f}' for f in flags] or ['  none']) + ['']
     b += ['COMPOSITE-SCORE RANK IC (as recorded)'] + ic_lines(s.get('composite_ic')) + ['']
+    if s.get('factor_ic'):
+        b += ['IC NET OF BETA, SIZE, VOLATILITY AND MOMENTUM'] + factor_ic_lines(s['factor_ic']) + ['']
     b += ['RATING BUCKETS (excess return vs SPY, as recorded)'] + bucket_lines(
         s.get('rating_buckets'), s.get('rating_bucket_inference')) + ['']
     rl = regime_lines(s.get('regimes'), s.get('rescored_current'))
@@ -401,6 +421,17 @@ def _ic_table(ic):
                   rows, ['l', 'r', 'r', 'r', 'r', 'r', 'r'])
 
 
+def _factor_ic_table(fic):
+    rows = []
+    for h in sorted(fic or {}, key=int):
+        comps = fic[h].get('components') or {}
+        for key, label in FACTOR_IC_ROWS:
+            b = comps.get(key)
+            if b:
+                rows.append([f'{h}d', label, _signed(_num(b.get('mean'))), _range(b, _num)])
+    return _table(['Horizon', 'Measure', 'Mean IC', '90% range'], rows, ['l', 'l', 'r', 'r'])
+
+
 def _bucket_table(buckets, inference):
     out = ''
     for h in sorted(buckets or {}, key=int):
@@ -485,6 +516,11 @@ def build_html(date, status_text, logs, summary=None, prior=None, run_log=''):
     p += [_h2('Does the score rank returns?', 'rank correlation (IC), scores as recorded'),
           _ic_table(s.get('composite_ic')), _note('A t of 2 or more, in bold, is the bar for a real signal. '
                                                   'Under 3 independent periods it proves nothing, so it is not bold and has no range.')]
+    if s.get('factor_ic'):
+        p += [_h2('Is it more than a factor tilt?', 'IC net of beta, size, volatility and momentum'),
+              _factor_ic_table(s['factor_ic']),
+              _note('Raw uses only the stocks with every factor, so it can differ from the table above. '
+                    'The gap between raw and net is what those factors explain.')]
     p += [_h2('Returns by score band', 'against SPY, as recorded'),
           _bucket_table(s.get('rating_buckets'), s.get('rating_bucket_inference')),
           _note('Grouped by the rating recorded that day. Until 2026-10-18 caps could hold a stock '

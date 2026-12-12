@@ -155,6 +155,24 @@ def test_html_has_findings_tables_and_bands_not_ratings():
     assert '30d buckets out of order: 57+ &lt; 39–56' in page
 
 
+def test_factor_neutral_ic_is_reported_when_measured():
+    def comp(mean, lo=None, hi=None):
+        return {'mean': mean, 'ci_low': lo, 'ci_high': hi}
+    fic = {'30': {'components': {'raw': comp(0.100, 0.049, 0.154),
+                                 'factor_neutral': comp(0.061, 0.034, 0.090)}},
+           '90': {'components': {'raw': comp(0.15)}}}
+    s = dict(SUMMARY, factor_ic=fic)
+    args = ('2026-11-15', STATUS_OK, LOGS, s, None, '')
+    _, body = eb.build(*args)
+    assert 'IC NET OF BETA' in body and '+0.061  90% CI [+0.034, +0.090]' in body
+    assert '+0.150  no CI' in body
+    assert 'more than a factor tilt' in eb.build_html(*args)
+    # A summary from before the block existed has no section.
+    old = ('2026-11-15', STATUS_OK, LOGS, SUMMARY, None, '')
+    assert 'IC NET OF' not in eb.build(*old)[1]
+    assert 'more than a factor tilt' not in eb.build_html(*old)
+
+
 def test_findings_follow_the_interval_and_the_t_bar():
     def said(t, lo, hi):
         return ' '.join(eb.findings({
