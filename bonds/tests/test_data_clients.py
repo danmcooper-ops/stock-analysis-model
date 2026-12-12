@@ -184,7 +184,7 @@ def test_stale_saved_curve_is_used_when_both_feeds_fail(monkeypatch, tmp_path):
     day, curve = client.fetch_par_curve(date(2026, 12, 2))
     assert day == date(2026, 11, 30)
     assert curve['10Y'] == 0.05
-    assert len(calls) == 2                  # Treasury was still asked first
+    assert len(calls) == 4                  # Treasury was still asked first
     assert client.curve_source(day) == 'treasury'
 
 
@@ -203,6 +203,7 @@ def test_fred_fills_only_the_days_the_saved_file_lacks(monkeypatch, tmp_path):
     assert day == date(2026, 12, 1)
     assert set(curve) == set(CMT_SERIES)
     assert client.curve_source(day) == 'fred'
+    assert client.stale_years == {2026}
 
 
 def test_fred_day_missing_a_tenor_is_dropped(monkeypatch, tmp_path):
@@ -222,7 +223,7 @@ def test_fallback_is_fetched_once_and_never_saved(monkeypatch, tmp_path):
     client.fetch_year(2026)
     n = fred.calls
     client.fetch_year(2026)
-    assert (len(calls), fred.calls) == (2, n)
+    assert (len(calls), fred.calls) == (4, n)
     assert (tmp_path / 'par_curve_2026.json').read_bytes() == before
     assert client._load_cache(2026) is None
 
@@ -609,6 +610,129 @@ def test_year_end_curve_cache_stays_open_into_january():
     assert _year_still_open(2026, date(2027, 1, 2))
     assert not _year_still_open(2026, date(2027, 2, 1))
     assert not _year_still_open(2025, date(2027, 1, 2))
+
+
+# --- Treasury curve sources ------------------------------------------------
+
+@pytest.mark.parametrize('dead, expected_calls', [
+    ((), 1),                                          # archive file answers
+    (('daily-treasury-rate-archives',), 3),           # falls back to the query feed
+])
+def test_curve_falls_through_dead_treasury_addresses(tmp_path, monkeypatch,
+                                                     dead, expected_calls):
+    import data.treasury_curve_client as tcc
+    requested = []
+
+    def fake_get(url, params=None, **kw):
+        requested.append(url)
+        return None if any(d in url for d in dead) else TREASURY_XML
+    monkeypatch.setattr(tcc, 'get', fake_get)
+
+    curves = tcc.TreasuryCurveClient(cache_dir=str(tmp_path)).fetch_year(2026)
+    assert max(curves) == date(2026, 8, 6)
+    assert len(requested) == expected_calls
+    assert 'par-yield-curve-rates-2026.xml' in requested[0]
+
+
+def test_curve_with_every_address_dead_is_empty_and_not_cached(tmp_path, monkeypatch):
+    import data.treasury_curve_client as tcc
+    monkeypatch.setattr(tcc, 'get', lambda url, **kw: None)
+    assert tcc.TreasuryCurveClient(cache_dir=str(tmp_path),
+                                   fred=_FakeFred()).fetch_year(2026) == {}
+    assert not list(tmp_path.iterdir())
+
+
+# --- Treasury curve fetching -----------------------------------------------
+
+def _curve_client(tmp_path, monkeypatch, responses, today=date(2026, 8, 6)):
+    """Client whose network is `responses` ({url suffix: text}); any other URL
+    is a 404, which data.http.get reports as None. Returns (client, urls)."""
+    from data import treasury_curve_client as mod
+
+    class FixedDate(date):
+        @classmethod
+        def today(cls):
+            return today
+
+    urls = []
+
+    def fake_get(url, **kwargs):
+        urls.append(url)
+        return next((t for end, t in responses.items() if url.endswith(end)),
+                    None)
+
+    monkeypatch.setattr(mod, 'date', FixedDate)
+    monkeypatch.setattr(mod, 'get', fake_get)
+    return mod.TreasuryCurveClient(cache_dir=str(tmp_path),
+                                   fred=_FakeFred()), urls
+
+
+def _write_expired_curve_cache(client, day):
+    import os
+    client._save_cache(day.year, {day: {'10Y': 0.0463}})
+    path = client._cache_path(day.year)
+    os.utime(path, (0, 0))
+    return path
+
+
+def test_curve_fetch_falls_back_to_the_csv_archive_file(tmp_path, monkeypatch):
+    client, urls = _curve_client(tmp_path, monkeypatch, {
+        'daily-treasury-rate-archives/par-yield-curve-rates-2026.csv':
+            TREASURY_CSV})
+    assert date(2026, 8, 5) in client.fetch_year(2026)
+    assert [u[-8:] for u in urls] == ['2026.xml', '2026.csv']
+
+
+def test_new_year_file_missing_falls_back_to_december(tmp_path, monkeypatch):
+    december = TREASURY_XML.replace('2026-08-05', '2026-12-31')
+    client, _ = _curve_client(tmp_path, monkeypatch, {'2026.xml': december},
+                              today=date(2027, 1, 4))
+    day, curve = client.fetch_par_curve(date(2027, 1, 4))
+    assert day == date(2026, 12, 31) and curve
+    assert not client.stale_years
+
+
+def test_failed_fetch_uses_the_expired_cache_and_says_so(tmp_path, monkeypatch):
+    import os
+    client, urls = _curve_client(tmp_path, monkeypatch, {},
+                                 today=date(2026, 12, 2))
+    path = _write_expired_curve_cache(client, date(2026, 11, 30))
+    assert client.fetch_par_curve(date(2026, 12, 2))[0] == date(2026, 11, 30)
+    assert client.stale_years == {2026}
+    # Tried first, not retried per lookup, and not re-saved as if fresh.
+    tried = len(urls)
+    assert tried
+    client.fetch_par_curve(date(2026, 12, 2))
+    assert len(urls) == tried
+    assert os.path.getmtime(path) == 0
+
+
+def test_expired_cache_beyond_the_lookback_is_still_refused(tmp_path, monkeypatch):
+    client, _ = _curve_client(tmp_path, monkeypatch, {},
+                              today=date(2026, 12, 2))
+    _write_expired_curve_cache(client, date(2026, 11, 20))
+    assert client.fetch_par_curve(date(2026, 12, 2)) == (None, None)
+
+
+def test_working_fetch_replaces_the_expired_cache(tmp_path, monkeypatch):
+    client, _ = _curve_client(tmp_path, monkeypatch, {'2026.xml': TREASURY_XML})
+    _write_expired_curve_cache(client, date(2026, 7, 31))
+    assert client.fetch_par_curve(date(2026, 8, 5))[0] == date(2026, 8, 5)
+    assert not client.stale_years
+
+
+def test_daily_checks_alert_on_an_old_curve():
+    from scripts.daily_checks import curve_alerts
+    # Monday's curve on a Wednesday: normal after a holiday, not after a failure.
+    assert curve_alerts({'curve_date': '2026-11-30'}, '2026-12-02') == []
+    assert len(curve_alerts({'curve_date': '2026-11-30',
+                             'curve_from_stale_cache': True}, '2026-12-02')) == 1
+    # A source that stops updating alerts even though every fetch succeeded.
+    assert len(curve_alerts({'curve_date': '2026-11-30'}, '2026-12-03')) == 1
+    # FRED standing in for Treasury is said out loud too.
+    assert 'FRED' in curve_alerts({'curve_date': '2026-12-01',
+                                   'curve_source': 'fred'}, '2026-12-02')[0]
+    assert curve_alerts({}, '2026-12-02') == []
 
 
 # --- TreasuryDirect cache keys ---------------------------------------------

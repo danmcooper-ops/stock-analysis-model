@@ -100,6 +100,8 @@ def build_context(as_of, use_fred=True):
         'curve': curve,
         'curve_date': curve_date,
         'curve_source': tc.curve_source(curve_date),
+        'curve_from_stale_cache': (curve_date.year in tc.stale_years
+                                   and tc.curve_source(curve_date) != 'fred'),
         'curve_at': curve_at,
         'par': par,
         'regime': tc.regime(as_of) or {},
@@ -793,6 +795,9 @@ def write_snapshot(rows, ctx, settle, as_json=False, params=None):
         'run_date': stamp,
         'curve_date': ctx['curve_date'].isoformat(),
         'curve_source': ctx['curve_source'],
+        # True when every Treasury address failed and the curve came from an
+        # expired saved file rather than FRED.
+        'curve_from_stale_cache': ctx.get('curve_from_stale_cache', False),
         'front_end_yield': ctx['front_end_yield'],
         'regime': {k: (v.isoformat() if isinstance(v, date) else v)
                    for k, v in (ctx['regime'] or {}).items()},
