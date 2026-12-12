@@ -2177,6 +2177,9 @@ by analyze_stock and gitignored):
   the step logs: the IC against the |t| ≥ 2 bar, rating buckets with an
   out-of-order flag (and whether last week's was too), scoring models,
   coverage, deferred pairs, `REGRESSION:`/`NOTICE:` lines and `PUBLISHED`.
+  It is HTML only, on `email_summary.py`'s helpers (light/dark), opens with
+  the 30-day findings in plain words (`findings`) and names score bands, not
+  ratings; `--print` shows plain text, `--html PATH` writes a preview.
   A run with no `RESULT` reads "DID NOT FINISH"; SMOKE, DRY_RUN and a killed
   run send nothing. Tests: `tests/test_email_backtest.py`.
 - yfinance requires no authentication

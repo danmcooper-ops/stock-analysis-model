@@ -651,7 +651,7 @@ def _wrap(title, inner, source='scripts/email_summary.py'):
 
 
 def message(subject, body, sender, to):
-    """Plain text plus a monospace HTML copy (the triage, backtest and watchdog emails)."""
+    """Plain text plus a monospace HTML copy (the watchdog email)."""
     msg = EmailMessage()
     msg['Subject'], msg['From'], msg['To'] = subject, sender, to
     msg.set_content(body)
@@ -662,7 +662,7 @@ def message(subject, body, sender, to):
 
 
 def html_message(subject, html_body, sender, to):
-    """The summary email: a single text/html part, no plain-text alternative."""
+    """The summary, triage and backtest emails: a single text/html part, no plain-text alternative."""
     msg = EmailMessage()
     msg['Subject'], msg['From'], msg['To'] = subject, sender, to
     msg.set_content(html_body, subtype='html')
