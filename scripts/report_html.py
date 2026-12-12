@@ -909,6 +909,9 @@ def _row_context(r, gate_meta_obj, _r2000, _prev_ratings, _rating_hist,
         'ticker': r['ticker'],
         'roic': r.get('roic'), 'wacc': r.get('wacc'), 'spread': r.get('spread'),
         'dcf_fv': r.get('dcf_fv'), 'price': r.get('price'), 'mos': r.get('mos'),
+        # The DCF with an EBITDA exit-multiple terminal value: the app's
+        # fair-value list shows it beside the others (StockDetail).
+        'exit_mult_fv': r.get('exit_mult_fv'),
         # Pre-blend DCF: the Summary PDF's model-convergence check compares it
         # with EPV/RIM/DDM, as scoring's fv_dispersion does.
         '_dcf_fv_preblend': r.get('_dcf_fv_preblend'),

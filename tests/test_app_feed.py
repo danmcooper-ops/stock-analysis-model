@@ -625,3 +625,15 @@ def test_pool_companies_are_the_top_25_and_the_rest_pooled():
 def test_a_small_sector_has_no_others():
     out = _app_pool_companies([{'ticker': 'A', 'pp_revenue_share': 1.0}])
     assert len(out['shown']) == 1 and 'others' not in out
+
+
+def test_row_payload_carries_every_model_fair_value_the_app_lists():
+    """The app's fair-value list (StockDetail.modelFairValues) reads these
+    keys from the detail shard, which holds only what _row_context ships:
+    exit_mult_fv was computed but left out, so the app never showed it."""
+    from scripts.scoring import gate_metadata
+    keys = ('dcf_fv', 'exit_mult_fv', 'mc_p10_fv', 'mc_p90_fv', 'ddm_fv',
+            'epv_fv', 'rim_fv', 'nav_fv')
+    row = {'ticker': 'AAA', **{k: 10.0 + i for i, k in enumerate(keys)}}
+    ctx = rh._row_context(row, gate_metadata(), set(), {}, {})
+    assert {k: ctx.get(k) for k in keys} == {k: row[k] for k in keys}
