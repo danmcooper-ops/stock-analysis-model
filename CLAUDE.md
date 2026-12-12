@@ -477,6 +477,16 @@ ruff check .
   evict it again — the watermark has already moved past the day its filer
   filed. That delete is gated on the same 80% floor as the price cache, so a
   half-failed run cannot gut the bucket.
+- **Form 4s about other companies (`data/sec_insider_client.py`,
+  2026-12-12):** a CIK's submissions feed holds the Form 4s filed about it and
+  the ones it filed as an owner of someone else's stock. The parser never read
+  `<issuer>`, so the 2026-12-11 snapshot gave Genmab $7.6B of insider buying
+  (its tender for another company) and Fluor $474M of selling (really $2.7M),
+  feeding the Insider Buying gate and `insider_net_value`. A filing whose
+  `issuerCik` is not the company's is now dropped, left out of
+  `form4_total_365d`, and its file budget refilled once from older filings.
+  A company with no Form 4 of its own reads as no data, not a failure. Rows
+  before the fix keep the old numbers. Tests: `tests/test_insider_client.py`.
 - **Run timings:** `_PhaseClock` in `analyze_stock.py` records wall clock per
   `_run_*` phase and prints an "Elapsed by phase" table at the end;
   `_run_phase1_screen` additionally times each leg (yf_fetch, xbrl, fx, roic,

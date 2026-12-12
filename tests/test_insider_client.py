@@ -89,6 +89,72 @@ class TestFilingWindow:
         assert c._find_form4_filings('0000000001') is None
 
 
+def _form4(issuer_cik, code='S', shares=100, price=50, date=None):
+    issuer = f'<issuer><issuerCik>{issuer_cik}</issuerCik></issuer>' if issuer_cik else ''
+    return f"""<ownershipDocument>{issuer}
+      <reportingOwner><reportingOwnerId><rptOwnerName>Doe Jane</rptOwnerName></reportingOwnerId>
+      </reportingOwner><nonDerivativeTable><nonDerivativeTransaction>
+      <transactionDate><value>{date or _days_ago(3)}</value></transactionDate>
+      <transactionCoding><transactionCode>{code}</transactionCode></transactionCoding>
+      <transactionAmounts><transactionShares><value>{shares}</value></transactionShares>
+      <transactionPricePerShare><value>{price}</value></transactionPricePerShare>
+      </transactionAmounts></nonDerivativeTransaction></nonDerivativeTable></ownershipDocument>"""
+
+
+class TestOtherIssuers:
+    """A CIK's feed also holds the Form 4s it filed as an owner of another
+    company's stock (Fluor selling NuScale): not its insiders trading."""
+
+    def _run(self, monkeypatch, dated, issuers):
+        """``issuers``: accession index -> issuer CIK, or '' for a failed fetch."""
+        c = _client()
+        subs, fetched = [], []
+
+        def text(url):
+            i = int(url.split('/')[-2][-6:])
+            fetched.append(i)
+            cik = issuers(i)
+            return _form4(cik, 'P' if cik == '1' else 'S') if cik else ''
+        monkeypatch.setattr(c, '_request_json',
+                            lambda url: subs.append(url) or _submissions(dated))
+        monkeypatch.setattr(c, '_request_text', text)
+        return c, c.fetch_insider_activity('TEST'), subs, fetched
+
+    def test_parse_reads_the_issuer(self, monkeypatch):
+        c = _client()
+        for issuer, skipped in (('0000000001', False), ('1', False),
+                                ('0000000002', True), (None, False)):
+            monkeypatch.setattr(c, '_request_text', lambda url, x=issuer: _form4(x))
+            r = c._parse_form4_xml('0000000001', 'a-b-c', 'x.xml')
+            assert (r is c._OTHER_ISSUER) is skipped
+
+    def test_other_issuers_are_dropped_and_their_budget_refilled(self, monkeypatch):
+        # Six filings about another company fill the budget of six; the
+        # company's own two are older and used to be never reached.
+        dated = [('4', _days_ago(10 * i)) for i in range(1, 9)]
+        _, r, subs, fetched = self._run(monkeypatch, dated, lambda i: '2' if i < 6 else '1')
+        assert r['buy_count_365d'] == 2 and r['sell_count_365d'] == 0
+        assert r['net_value_365d'] == 10000.0
+        assert r['form4_parsed'] == 2 and r['form4_total_365d'] == 2
+        assert len(subs) == 2 and len(fetched) == len(set(fetched))
+
+    def test_own_filings_only_costs_no_second_lookup(self, monkeypatch):
+        dated = [('4', _days_ago(10 * i)) for i in range(1, 4)]
+        _, r, subs, _ = self._run(monkeypatch, dated, lambda i: '1')
+        assert len(subs) == 1 and r['form4_total_365d'] == 3
+
+    def test_only_other_issuers_is_no_data_not_a_failure(self, monkeypatch):
+        dated = [('4', _days_ago(10 * i)) for i in range(1, 4)]
+        c, r, _, _ = self._run(monkeypatch, dated, lambda i: '2')
+        assert r['available'] is False and r['fetch_failed'] is False
+        assert r['insider_buy_ratio'] is None and 'TEST' in c._cache
+
+    def test_other_issuers_plus_unreadable_is_a_failure(self, monkeypatch):
+        dated = [('4', _days_ago(10 * i)) for i in range(1, 4)]
+        c, r, _, _ = self._run(monkeypatch, dated, lambda i: '2' if i else '')
+        assert r['fetch_failed'] is True and 'TEST' not in c._cache
+
+
 class TestAvailability:
     def test_awards_only_is_available_with_zero_counts(self, monkeypatch):
         c = _client()

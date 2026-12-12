@@ -44,6 +44,9 @@ class SECInsiderClient:
     # year, where open-market trades actually sit.
     _MAX_FILES_PER_DAY = 3
 
+    # _parse_form4_xml's answer for a filing about another company's stock.
+    _OTHER_ISSUER = object()
+
     # Human-readable transaction type mapping
     _CODE_LABELS = {
         'P': 'buy', 'S': 'sell', 'A': 'award', 'M': 'exercise',
@@ -112,8 +115,11 @@ class SECInsiderClient:
     # Filing discovery
     # ------------------------------------------------------------------
 
-    def _find_form4_filings(self, cik, days_back=365):
+    def _find_form4_filings(self, cik, days_back=365, exclude=frozenset()):
         """Find recent Form 4 filings from SEC submissions API.
+
+        ``exclude`` holds accession numbers already found to be about another
+        issuer: they take no budget and are not counted.
 
         Returns:
             (filings, total_in_window): filings is a list of
@@ -146,6 +152,8 @@ class SECInsiderClient:
                 continue
             if i >= len(accessions) or i >= len(primary_docs) or i >= len(filing_dates):
                 continue
+            if accessions[i] in exclude:
+                continue
             filing_date = filing_dates[i]
             if filing_date < cutoff:
                 break  # Filings are sorted newest-first
@@ -169,7 +177,11 @@ class SECInsiderClient:
 
         Returns:
             list of transaction dicts (empty when the filing reports none),
-            or None when the document could not be fetched or parsed.
+            None when the document could not be fetched or parsed, or
+            _OTHER_ISSUER when the filing is about another company's stock.
+            A CIK's submissions feed holds the Form 4s filed about it AND the
+            ones it filed as an owner of someone else's shares (Fluor selling
+            NuScale), which are not its insiders trading.
         """
         cik_num = cik.lstrip('0') or '0'
         accession_clean = accession.replace('-', '')
@@ -191,6 +203,13 @@ class SECInsiderClient:
         except ET.ParseError:
             logger.warning(f"SEC insider: unparseable Form 4 {accession} for CIK {cik}")
             return None
+
+        for issuer_el in self._find_elements(root, 'issuer'):
+            cik_el = self._find_element(issuer_el, 'issuerCik')
+            issuer_cik = (cik_el.text or '').strip() if cik_el is not None else ''
+            # No issuer CIK (never seen; the schema requires it) keeps the filing.
+            if issuer_cik and issuer_cik.lstrip('0') != cik.lstrip('0'):
+                return self._OTHER_ISSUER
 
         # Extract reporting owner info
         # Handle both namespaced and non-namespaced XML
@@ -395,12 +414,44 @@ class SECInsiderClient:
         # the whole thing is an outage, not a quiet insider set.
         all_transactions = []
         parsed = 0
-        for accession, primary_doc, _filing_date in filings:
-            txns = self._parse_form4_xml(cik, accession, primary_doc)
-            if txns is None:
-                continue
-            parsed += 1
-            all_transactions.extend(txns)
+        unreadable = 0
+        other_issuer = set()
+        read = set()
+
+        def _read_filings(batch):
+            nonlocal parsed, unreadable
+            for accession, primary_doc, _filing_date in batch:
+                read.add(accession)
+                txns = self._parse_form4_xml(cik, accession, primary_doc)
+                if txns is None:
+                    unreadable += 1
+                elif txns is self._OTHER_ISSUER:
+                    other_issuer.add(accession)
+                else:
+                    parsed += 1
+                    all_transactions.extend(txns)
+
+        _read_filings(filings)
+        if other_issuer:
+            # Filings about other companies spent the file and per-day budget
+            # that this company's own insiders needed: look once more without
+            # them. One refill only, so a holding company that files hundreds
+            # on its investees costs at most twice the budget.
+            refill = self._find_form4_filings(cik, days_back=days_back,
+                                              exclude=frozenset(other_issuer))
+            total_in_window -= len(other_issuer)
+            if refill is None:
+                unreadable += 1     # an outage, not proof of no insider filings
+            else:
+                _read_filings([f for f in refill[0] if f[0] not in read])
+                total_in_window = refill[1] - len(
+                    [a for a in other_issuer if a not in {f[0] for f in filings}])
+            logger.info(f"SEC insider: {ticker} — skipped {len(other_issuer)} "
+                        f"Form 4(s) it filed about other companies")
+            if parsed == 0 and not unreadable:
+                # Nothing about this company among the filings read.
+                self._cache[ticker] = empty
+                return empty
 
         if parsed == 0:
             logger.warning(f"SEC insider: none of {len(filings)} Form 4 documents "
