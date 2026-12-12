@@ -141,3 +141,47 @@ def test_main_prints_without_smtp(tmp_path, capsys, monkeypatch):
     # Not --print and no credentials: says so and sends nothing.
     assert eb.main(['--date', '2026-11-15', '--work', str(tmp_path), '--log', '/dev/null']) == 0
     assert 'not sent' in capsys.readouterr().out
+
+
+# ---------------------------------------------------------------- rich HTML
+def test_html_has_findings_tables_and_bands_not_ratings():
+    page = eb.build_html('2026-11-15', STATUS_OK, LOGS, SUMMARY)
+    assert 'What the results say' in page and 'has not been shown to rank' in page
+    assert '25: ahead, +2.36%' in page
+    assert '<table' in page and '57+' in page and 'prefers-color-scheme' in page
+    assert 'pushed 9369d65b' in page and 'NOTICE: model pooled' in page
+    assert '<b>2.47</b>' not in page  # one period: never shown as a real signal
+    assert 'BUY' not in page and 'PASS' not in page and 'HOLD' not in page
+    assert '30d buckets out of order: 57+ &lt; 39–56' in page
+
+
+def test_findings_follow_the_interval_and_the_t_bar():
+    def said(t, lo, hi):
+        return ' '.join(eb.findings({
+            'composite_ic': {'30': _ic(0.09, t)},
+            'rating_bucket_inference': {'30': {'PASS': {'mean': (lo + hi) / 2, 'ci_low': lo, 'ci_high': hi}}}}))
+    assert 'better than chance' in said(2.46, -0.02, -0.01) and 'SPY: behind' in said(2.46, -0.02, -0.01)
+    assert 'wrong way round' in said(-2.5, -0.02, 0.01)
+    assert 'no clear difference' in said(1.0, -0.02, 0.01)
+    assert eb.findings({}) == ['The 30-day ranking signal was not measured.']
+
+
+def test_html_failed_and_unfinished_runs():
+    status = 'RUNDATE 2026-11-15\nSOFT_FAILURES none\nRESULT FAILED at 04-prices\n'
+    page = eb.build_html('2026-11-15', status, {'04-prices': 'PROBLEM: <60% priced\n'}, None)
+    assert 'Failed at 04-prices' in page and 'PROBLEM: &lt;60% priced' in page
+    assert 'What the results say' not in page
+    page = eb.build_html('2026-11-15', '', {}, None, run_log='Killed\n')
+    assert 'DID NOT FINISH' in page and 'Killed' in page
+
+
+def test_send_is_one_html_part(tmp_path, monkeypatch):
+    (tmp_path / 'status.txt').write_text(STATUS_OK, encoding='utf-8')
+    sent = []
+    monkeypatch.setattr(eb, 'send', lambda msg, *a: sent.append(msg))
+    monkeypatch.setenv('SMTP_USER', 'me@example.com')
+    monkeypatch.setenv('SMTP_APP_PASSWORD', 'x')
+    monkeypatch.delenv('EMAIL_SUMMARY', raising=False)
+    monkeypatch.delenv('EMAIL_TO', raising=False)
+    assert eb.main(['--date', '2026-11-15', '--work', str(tmp_path), '--log', '/dev/null']) == 0
+    assert sent[0].get_content_type() == 'text/html' and not sent[0].is_multipart()
