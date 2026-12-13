@@ -434,6 +434,34 @@ def test_gates_default_to_the_reports_gate_metadata():
     assert set(out['pass']) == {g['gpKey'] for g in gate_metadata()['gates']}
 
 
+def test_every_gate_carries_its_numeric_cut():
+    """The app widens a figure that rounds onto its gate's cut (10.0%),
+    so each cut must be the number the pass rule compares against."""
+    from scripts.scoring import GATES, _gate_key, gate_metadata
+    rules = {_gate_key(g.name): g for g in GATES}
+    for g in gate_metadata()['gates']:
+        if g['key'] == '_gate_fcf_yield':
+            assert 'cut' not in g  # the run's risk-free rate, filled per feed
+            continue
+        cut = g['cut']
+        rule = rules[g['key']]
+        # One side of the cut passes and the other fails.
+        step = 1e-6 * max(1.0, abs(cut))
+        assert rule.test_fn(cut + step, {}) != rule.test_fn(cut - step, {}), g['key']
+
+
+def test_fcf_yield_cut_is_the_runs_risk_free_rate():
+    out = _build_app_gates([{'ticker': 'AAA', '_risk_free_rate': 0.0451}], '2026-12-12')
+    fcf = next(g for g in out['gate_meta']['gates'] if g['key'] == '_gate_fcf_yield')
+    assert fcf['cut'] == 0.0451
+
+
+def test_mult_vs_hist_label_matches_its_strict_rule():
+    from scripts.scoring import gate_metadata
+    g = next(g for g in gate_metadata()['gates'] if g['key'] == '_gate_mult_vs_hist')
+    assert g['target'].startswith('< ') and g['threshold'].startswith('>10%')
+
+
 def test_feed_writes_a_dated_gates_file(tmp_path):
     app = tmp_path / 'app'
     _write_app_feed(str(app), _records(), _details(), _rows(), '2026-11-05')
