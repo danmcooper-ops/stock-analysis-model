@@ -72,3 +72,17 @@ def test_fourth_quarter_dividend_comes_from_the_year():
     q = [('2020-01-01', '2020-03-31', .1, 'a'), ('2020-04-01', '2020-06-30', .1, 'b'),
          ('2020-07-01', '2020-09-30', .1, 'c'), ('2020-01-01', '2020-12-31', .5, 'd')]
     assert sp.filed_dividends(_facts(dividends=q)).iloc[-1] == pytest.approx(0.2)
+
+
+def test_an_annual_total_alone_is_spread_over_the_year():
+    d = sp.filed_dividends(_facts(dividends=[('2020-01-01', '2020-12-31', .8, 'a')]))
+    assert len(d) == 4 and d.sum() == pytest.approx(0.8)
+
+
+def test_cash_paid_stands_in_when_nothing_per_share_is_filed():
+    f = _facts()
+    year = {'start': '2020-01-01', 'end': '2020-12-31', 'filed': 'a'}
+    f['facts']['us-gaap'] = {
+        'PaymentsOfDividends': {'units': {'USD': [{**year, 'val': 200.0}]}},
+        'WeightedAverageNumberOfSharesOutstandingBasic': {'units': {'shares': [{**year, 'val': 100.0}]}}}
+    assert sp.filed_dividends(f).sum() == pytest.approx(2.0)

@@ -41,12 +41,19 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from scripts import delisted_identity as di  # noqa: E402
 from scripts import fetch_delisted as fd  # noqa: E402
 
-SPLIT_RATIOS = (1.25, 4 / 3, 1.5, 2, 2.5, 3, 4, 5, 6, 7, 8, 10, 12, 15, 16, 20, 25, 30, 35, 40, 50,
+SPLIT_RATIOS = (1.5, 2, 2.5, 3, 4, 5, 6, 7, 8, 10, 12, 15, 20, 25, 30, 35, 40, 50,
                 60, 75, 80, 100)
+# Ratios under 1.5 are left out: a bad day plus a share sale looks the same,
+# and on listed companies they were wrong some 300 times for every few right.
 PRICE_TOLERANCE = 0.12      # a split day also carries an ordinary move
-SHARE_TOLERANCE = 0.15      # and the count some issuance
+SHARE_TOLERANCE = 0.10      # and the count some issuance
+REVERSE_TOLERANCE = 0.20    # a reverse split day often a large one
+MAX_GAP_DAYS = 20           # between the prices either side of a split
 SPIKE = 3.0
-DIVIDEND_TAGS = ('CommonStockDividendsPerShareDeclared', 'CommonStockDividendsPerShareCashPaid')
+DIVIDEND_TAGS = ('CommonStockDividendsPerShareDeclared', 'CommonStockDividendsPerShareCashPaid',
+                 'DistributionMadeToLimitedPartnerDistributionsPaidPerUnit',
+                 'DistributionMadeToLimitedPartnerDistributionsDeclaredPerUnit')
+CASH_DIVIDEND_TAGS = ('PaymentsOfDividendsCommonStock', 'PaymentsOfDividends')
 SHARE_TAGS = (('dei', 'EntityCommonStockSharesOutstanding'),
               ('us-gaap', 'CommonStockSharesOutstanding'),
               ('us-gaap', 'WeightedAverageNumberOfSharesOutstandingBasic'))
@@ -168,53 +175,70 @@ def shares_moved(counts, before, after, factor):
 def find_splits(s, counts, new_cusip=()):
     """``{date: factor}``: 2.0 for a 2-for-1, 0.1 for a 1-for-10.
 
-    Needs the filed counts to agree. Without counts to ask, a jump is believed
-    only where the CUSIP changed too, which a reverse split forces."""
+    The filed counts must move too, with one exception: a price that at least
+    doubles as the CUSIP changes is a reverse split, which always brings a new
+    CUSIP. A price that falls with no count to explain it stays a loss."""
     out = {}
     idx, v = s.index, s.to_numpy()
     for i in range(1, len(v)):
         jump = v[i - 1] / v[i]
         big = max(jump, 1 / jump)
-        if big < 1.18 or (idx[i] - idx[i - 1]).days > 60:
+        if big < 1.35 or (idx[i] - idx[i - 1]).days > MAX_GAP_DAYS:
             continue
-        near = sorted((r for r in SPLIT_RATIOS if abs(big / r - 1) <= PRICE_TOLERANCE),
+        reverse = jump < .6 and any(abs((idx[i] - d).days) <= 10 for d in new_cusip)
+        near = sorted((r for r in SPLIT_RATIOS
+                       if abs(big / r - 1) <= (REVERSE_TOLERANCE if reverse else PRICE_TOLERANCE)),
                       key=lambda r: abs(big / r - 1))
-        reissued = any(abs((idx[i] - d).days) <= 10 for d in new_cusip)
-        for r in near:
-            factor = r if jump > 1 else 1 / r
-            moved = shares_moved(counts, idx[i - 1], idx[i], factor)
-            if moved or (moved is None and r >= 2 and reissued):
-                out[idx[i]] = factor
-                break
+        factors = [r if jump > 1 else 1 / r for r in near]
+        sure = [f for f in factors if shares_moved(counts, idx[i - 1], idx[i], f)]
+        if sure or (reverse and factors):
+            out[idx[i]] = (sure or factors)[0]
     return out
 
 
+def _by_period(facts, tag):
+    """``({quarter end: value}, {year end: value})``, first filed value each."""
+    q, y = {}, {}
+    units = ((facts.get('facts') or {}).get('us-gaap') or {}).get(tag, {}).get('units', {})
+    for es in units.values():
+        for e in sorted(es, key=lambda e: e.get('filed') or '', reverse=True):
+            if e.get('val') is None or e['val'] < 0 or not e.get('start'):
+                continue
+            end = pd.Timestamp(e['end'])
+            days = (end - pd.Timestamp(e['start'])).days
+            if 80 <= days <= 100:
+                q[end] = float(e['val'])
+            elif 350 <= days <= 380:
+                y[end] = float(e['val'])
+    return q, y
+
+
 def filed_dividends(facts):
-    """Dividends per share by quarter end. A fiscal year reported only as a
-    total (no Q4 figure) gives its fourth quarter by subtraction."""
+    """Dividends per share by quarter end.
+
+    Quarters come from the first tag that has them. A year's total less its
+    known quarters is spread over the missing ones: most filers never state a
+    fourth quarter. A year with no per-share figure at all uses the cash paid
+    over the average share count."""
+    q, y = {}, {}
     for tag in DIVIDEND_TAGS:
-        q, y = {}, {}
-        for es in (((facts.get('facts') or {}).get('us-gaap') or {}).get(tag, {})
-                   .get('units', {})).values():
-            for e in sorted(es, key=lambda e: e.get('filed') or '', reverse=True):
-                if e.get('val') is None or e['val'] < 0 or not e.get('start'):
-                    continue
-                days = (pd.Timestamp(e['end']) - pd.Timestamp(e['start'])).days
-                if 80 <= days <= 100:
-                    q[e['end']] = float(e['val'])       # earliest filed wins
-                elif 350 <= days <= 380:
-                    y[e['end']] = float(e['val'])
-        for end, total in y.items():
-            t = pd.Timestamp(end)
-            own = [v for k, v in q.items() if t - pd.Timedelta(days=300) < pd.Timestamp(k) < t]
-            if end not in q and len(own) == 3 and total > sum(own):
-                q[end] = total - sum(own)
-            elif end not in q and not own:
-                q[end] = total
-        if q:
-            s = pd.Series({pd.Timestamp(k): v for k, v in q.items() if v > 0}, dtype=float)
-            return s.sort_index()
-    return pd.Series(dtype=float)
+        a, b = _by_period(facts, tag)
+        q, y = {**a, **q}, {**b, **y}
+    shares = _by_period(facts, 'WeightedAverageNumberOfSharesOutstandingBasic')[1]
+    for tag in CASH_DIVIDEND_TAGS:
+        for end, cash in _by_period(facts, tag)[1].items():
+            if end not in y and shares.get(end) and not any(
+                    abs((end - k).days) < 300 for k in q):
+                y[end] = cash / shares[end]
+    for end, total in y.items():
+        slots = [end - pd.DateOffset(months=m) for m in (0, 3, 6, 9)]
+        known = [[k for k in q if abs((k - x).days) <= 20] for x in slots]
+        open_ = [x for x, k in zip(slots, known, strict=True) if not k]
+        rest = total - sum(q[k[0]] for k in known if k)
+        if open_ and rest > 0.02 * total:
+            q.update({pd.Timestamp(x): rest / len(open_) for x in open_})
+    paid = {k: v for k, v in q.items() if v > 0}
+    return pd.Series(list(paid.values()), dtype=float, index=pd.DatetimeIndex(list(paid))).sort_index()
 
 
 def build_series(raw, facts, sessions, new_cusip=()):
@@ -292,7 +316,11 @@ def cmd_validate(a):
         raw = raw[raw.index > y.index[0]]
         if len(raw) < 60:
             continue
-        df = build_series(raw, _facts(os.path.join(a.facts_dir, f'{cik[t]}.json.gz')), sessions,
+        facts = _facts(os.path.join(a.facts_dir, f'{cik[t]}.json.gz'))
+        if not any(e.get('form') == '10-K' for c in facts['facts'].get('us-gaap', {}).values()
+                   for es in c['units'].values() for e in es):
+            continue        # the backtest rebuilds 10-K filers only
+        df = build_series(raw, facts, sessions,
                           [daily[s['cusip'], t].index[0] for s in ss[1:]])
         for h in (30, 90, 365):
             for d in pd.date_range('2011-06-30', '2025-10-31', freq='6ME'):
