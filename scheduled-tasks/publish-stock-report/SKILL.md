@@ -19,7 +19,7 @@ Use the **run-START date** of the analysis, not `$(date)` — if the 3–6 h ana
 ## Paths
 - **Main repo:** `$HOME/Projects/Workspace Folder`
 - **Pages worktree:** `$HOME/Projects/Workspace Folder/.claude/worktrees/pages-live` (branch `pages-live`)
-- **GitHub Pages URL:** https://danmcooper-ops.github.io/stock-analysis-model/
+- **Live site:** https://stock-analysis-model.pages.dev/ (Cloudflare Pages, behind a login)
 
 If the worktree is missing, recreate it: `git worktree add .claude/worktrees/pages-live pages-live`
 
@@ -86,17 +86,19 @@ Wait for the workflow run on branch `pages-live` to complete:
 ```
 gh run list --repo danmcooper-ops/stock-analysis-model --branch pages-live --limit 1
 ```
-Then confirm the site serves:
+That workflow only serves GitHub Pages, which is being retired (`cloudflare/README.md`); skip this check once it is disabled.
+
+The site readers use is Cloudflare's, and these manual steps do not deploy it: only `run_daily.sh --from publish` does, and it signs in to check that the live page shows RUNDATE. Without the script, confirm only that the login still guards the site:
 ```
-curl -sS -o /dev/null -w "%{http_code}" -L "https://danmcooper-ops.github.io/stock-analysis-model/"
+curl -sS -o /dev/null -w "%{http_code}" "https://stock-analysis-model.pages.dev/"
 ```
-Expect `200`. A `404` previously meant Pages had been disabled repo-side; the workflow's `enablement: true` re-enables it automatically, so retry once after a minute before reporting failure.
+Expect `302`. A `200` means the report is readable without a login: report it.
 
 ## Success criteria
 - All seven artifacts copied and committed to `pages-live` (single amended commit) — `index.html`, the three required sidecars (`prices_meta.json`, `hist_index.json`, `details_index.json`), `macro.json` when the run produced one (see Step 2), **and all four shard directories (`vol/`, `px/`, `hist/`, `details/`)**
 - `scripts/publish_vol_shards.py` exited 0 (`docs/vol` and `docs/px` each match their `prices_meta.json` manifest exactly). Do **not** substitute a raw `ls output/vol | wc -l` comparison — those directories contain iCloud conflict copies and will not match by design
 - Force-push succeeded and the deploy workflow completed green
-- Live URL returns HTTP 200
+- The Cloudflare deploy succeeded (the script's `publish_cloudflare` step exited 0)
 
 ## Notes
 - **main is not touched by this routine.** `docs/` is gitignored on main; the report is served exclusively from `pages-live`. The old sweet-gauss copy→merge→fast-forward flow is retired (as is its merge-order snag).

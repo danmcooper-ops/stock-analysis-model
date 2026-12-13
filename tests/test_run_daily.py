@@ -193,7 +193,7 @@ def test_archive_sync_fast_forwards_a_behind_worktree(tmp_path):
     assert log[:2] == ['Snapshot: 2026-09-25', 'Weekly backtest: 2026-09-27']
 
 
-def _publish_gate(tmp_path, coverage_rc, force=0):
+def _publish_gate(tmp_path, coverage_rc, force=0, project='p'):
     """Run the publish section with check_coverage.py exiting coverage_rc;
     publish/publish_cloudflare only record that they were called."""
     m = re.search(r'^if wants publish; then\n.*?^fi\n', _src(), re.S | re.M)
@@ -206,7 +206,7 @@ def _publish_gate(tmp_path, coverage_rc, force=0):
               f'VPY={fake}; SNAPSHOT=x.json; RUNDATE=2026-09-30; FORCE={force}\n'
               f'DRY_RUN=0; BLOCKED=0; SOFT_FAIL=0; STEPLOG={tmp_path}/steps; NOTES={tmp_path}/notes\n'
               ': > "$STEPLOG"; : > "$NOTES"\n'
-              'CLOUDFLARE_API_TOKEN=t; CLOUDFLARE_ACCOUNT_ID=a; CF_PAGES_PROJECT=p\n'
+              f'CLOUDFLARE_API_TOKEN=t; CLOUDFLARE_ACCOUNT_ID=a; CF_PAGES_PROJECT={project}\n'
               'wants() { true; }\n'
               'note() { printf \'%s\\n\' "$*" >>"$NOTES"; }\n'
               'publish() { echo CALLED publish; }\n'
@@ -239,6 +239,32 @@ def test_coverage_ok_publishes_both_sites(tmp_path):
     out, notes = _publish_gate(tmp_path, 0)
     assert 'CALLED publish' in out and 'CALLED cloudflare' in out
     assert 'SOFT_FAIL=0' in out and notes == ''
+
+
+def test_publish_without_cloudflare_is_degraded(tmp_path):
+    """Nothing else checks that the report is live, so it must not pass as ok."""
+    out, notes = _publish_gate(tmp_path, 0, project='')
+    assert 'CALLED publish' in out and 'CALLED cloudflare' not in out
+    assert 'SOFT_FAIL=1' in out
+    assert 'Cloudflare publish is not configured' in notes
+
+
+def test_nothing_in_the_run_depends_on_github_pages():
+    assert 'github.io' not in _src()
+    assert 'PAGES_URL="https' not in _src()
+
+
+@pytest.mark.parametrize('env, want', [
+    ('', 'https://stock-analysis-model.pages.dev/'),
+    ('CF_PAGES_PROJECT=p; CF_PAGES_URL=', 'https://p.pages.dev/'),
+    ('CF_PAGES_PROJECT=p; CF_PAGES_URL=https://x.example/', 'https://x.example/'),
+])
+def test_site_url(env, want):
+    line = re.search(r'^SITE_URL=.*$', _src(), re.M).group(0)
+    base = {k: v for k, v in os.environ.items() if not k.startswith('CF_')}
+    r = subprocess.run(['bash', '-c', f'set -u\n{env}\n{line}\nprintf %s "$SITE_URL"'], env=base,
+                       capture_output=True, text=True, timeout=30)
+    assert r.stdout == want, r.stderr
 
 
 def test_a_broken_coverage_check_does_not_block_the_publish(tmp_path):
