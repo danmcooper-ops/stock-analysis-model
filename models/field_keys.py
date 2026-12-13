@@ -58,6 +58,25 @@ def get_total_debt(financials):
     return None, None
 
 
+def get_valuation_debt(financials):
+    """Latest total debt for net debt and WACC, or None when unknown.
+
+    get_total_debt's figure, except for a Financial Services company whose
+    statement has neither a debt nor a cash line (WTFC). Its cash is never
+    filled from info (largely deposits), so filling only the debt subtracted
+    borrowings with nothing against them: WTFC's DCF read $269 -> $184. Half a
+    net debt is not a net debt; WACC reads the same answer so the two cannot
+    disagree about whether the company is levered.
+    """
+    debt, source = get_total_debt(financials)
+    info = financials.get('info') or {}
+    if source not in (None, 'statements') and info.get('sector') == 'Financial Services':
+        bs = financials.get('balance_sheet')
+        if bs is None or bs.empty or _get(bs.iloc[:, 0], CASH_KEYS) is None:
+            return None
+    return debt
+
+
 # --- Canonical field-key lists (DRY across all functions) ---
 EQUITY_KEYS = ['Stockholders Equity', 'Total Stockholder Equity', 'Common Stock Equity']
 DEBT_KEYS = ['Total Debt', 'Long Term Debt']

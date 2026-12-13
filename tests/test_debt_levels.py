@@ -153,6 +153,26 @@ class TestMissingDebtLine:
     def test_missing_cash_comes_from_info(self):
         assert get_net_debt(self._no_cash('Energy')) == pytest.approx(380.0)
 
+    def test_lender_missing_both_lines_has_unknown_net_debt(self):
+        """WTFC: its debt was subtracted with no cash against it."""
+        fin = self._no_cash('Financial Services')
+        fin['balance_sheet'].loc['Total Debt'] = float('nan')
+        fin['info'].update(totalDebt=450.0, marketCap=600.0)
+        assert get_net_debt(fin) is None
+        assert get_ev_to_equity_bridge(fin) is None
+        unlevered = _levered({'marketCap': 600.0}, debt=0.0)
+        assert calculate_wacc(fin, 0.10, risk_free_rate=0.04) == pytest.approx(
+            calculate_wacc(unlevered, 0.10, risk_free_rate=0.04))
+        # the row still reports the levels it knows
+        assert _debt_levels(fin)[0] == 450.0
+        # elsewhere both sides are filled
+        fin['info']['sector'] = 'Energy'
+        assert get_net_debt(fin) == pytest.approx(330.0)
+
+    def test_lender_with_cash_still_gets_the_debt(self):
+        fin = _levered({'totalDebt': 450.0, 'sector': 'Financial Services'})
+        assert get_net_debt(fin) == pytest.approx(400.0)
+
     def test_lender_is_not_credited_with_info_cash(self):
         """A lender's info.totalCash is largely deposits (COF, AXP, FITB)."""
         fin = self._no_cash('Financial Services')
