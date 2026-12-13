@@ -462,6 +462,22 @@ def test_mult_vs_hist_label_matches_its_strict_rule():
     assert g['target'].startswith('< ') and g['threshold'].startswith('>10%')
 
 
+def test_tips_say_which_gates_skip_financials():
+    """A gate masked for Financial Services says so in its column tip."""
+    import re
+    from pathlib import Path
+    from scripts.scoring import GATES, _gate_applicable, _gate_short
+    html = (Path(__file__).resolve().parent.parent / 'templates' / 'report.html').read_text(encoding='utf-8')
+    # Every other applicability input satisfied, so only the sector decides.
+    row = {'tangible_book_ps': 1.0, 'insider_buy_count_365d': 4, 'op_margin_hist_years': 10,
+           'mult_hist_years': 10}
+    for g in GATES:
+        assert _gate_applicable(g, {**row, 'sector': 'Technology'}), g.name
+        tip = re.search(rf"^{_gate_short(g.name)}:'(.*)',?$", html, re.M).group(1)
+        masked = not _gate_applicable(g, {**row, 'sector': 'Financial Services'})
+        assert masked == ('financials' in tip), g.name
+
+
 def test_feed_writes_a_dated_gates_file(tmp_path):
     app = tmp_path / 'app'
     _write_app_feed(str(app), _records(), _details(), _rows(), '2026-11-05')
