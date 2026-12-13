@@ -86,3 +86,34 @@ def test_cash_paid_stands_in_when_nothing_per_share_is_filed():
         'PaymentsOfDividends': {'units': {'USD': [{**year, 'val': 200.0}]}},
         'WeightedAverageNumberOfSharesOutstandingBasic': {'units': {'shares': [{**year, 'val': 100.0}]}}}
     assert sp.filed_dividends(f).sum() == pytest.approx(2.0)
+
+
+def test_a_jump_up_without_a_new_cusip_is_not_a_reverse_split():
+    """Whiting in 2020: the price jumped, and the exchange of shares in
+    bankruptcy moved the count by a split-like ratio."""
+    counts = [('2020-01-15', 100, '2020-02-01'), ('2020-04-15', 40, '2020-05-01')]
+    df = sp.build_series(_raw([1.0] * 50 + [2.5] * 50), _facts(counts), DAYS)
+    assert df['Stock Splits'].sum() == 0
+
+
+def test_chain_stops_at_an_earlier_departure():
+    def sec(cusip, first, last):
+        return {'cusip': cusip, 'symbol': 'CHK', 'months': 9, 'first_day': pd.Timestamp(first),
+                'last_day': pd.Timestamp(last)}
+    old, mid, new = (sec('a', '2009-07-01', '2020-04-15'), sec('b', '2020-04-30', '2020-07-01'),
+                     sec('c', '2020-07-20', '2024-10-02'))
+    cands = [(1, s) for s in (old, mid, new)]
+    assert [s['cusip'] for s in sp.chain(mid, cands)] == ['a', 'b']
+    assert [s['cusip'] for s in sp.chain(new, cands, pd.Timestamp('2020-07-13'))] == ['c']
+
+
+def test_gaps_are_filled_for_a_week_and_no_longer():
+    df = sp.build_series(_raw([10.0] * 5), _facts(), DAYS)
+    out = sp.fill_sessions(df, DAYS, DAYS[40])
+    assert len(out) == 5 + sp.FILL_SESSIONS
+
+
+def test_delisting_return_uses_the_first_price_off_the_exchange():
+    raw = pd.Series([2.0, 1.0], index=DAYS[:2])
+    assert sp.delisting_return(raw, pd.Series([.4, .1], index=DAYS[5:7])) == pytest.approx(-.6)
+    assert sp.delisting_return(raw, pd.Series([.4], index=DAYS[90:91])) is None

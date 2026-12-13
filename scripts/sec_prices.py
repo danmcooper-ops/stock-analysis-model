@@ -19,12 +19,16 @@ backtest reads it unchanged. No volume: the files have none.
 Steps:
   fetch     every priced row of every file -> <dir>/fails_daily/
   validate  build listed companies the same way and compare with Yahoo
+  build     one parquet per departure in identity.csv -> <dir>/prices/, and
+            departures.csv for historical_backtest.py --departures
 
 Usage:
   python scripts/sec_prices.py fetch
   python scripts/sec_prices.py validate --sample 300
+  python scripts/sec_prices.py build
 """
 import argparse
+import csv
 import gzip
 import io
 import json
@@ -42,7 +46,7 @@ from scripts import delisted_identity as di  # noqa: E402
 from scripts import fetch_delisted as fd  # noqa: E402
 
 SPLIT_RATIOS = (1.5, 2, 2.5, 3, 4, 5, 6, 7, 8, 10, 12, 15, 20, 25, 30, 35, 40, 50,
-                60, 75, 80, 100)
+                60, 75, 80, 100, 125, 150, 200, 250, 300, 500)
 # Ratios under 1.5 are left out: a bad day plus a share sale looks the same,
 # and on listed companies they were wrong some 300 times for every few right.
 PRICE_TOLERANCE = 0.12      # a split day also carries an ordinary move
@@ -175,9 +179,10 @@ def shares_moved(counts, before, after, factor):
 def find_splits(s, counts, new_cusip=()):
     """``{date: factor}``: 2.0 for a 2-for-1, 0.1 for a 1-for-10.
 
-    The filed counts must move too, with one exception: a price that at least
-    doubles as the CUSIP changes is a reverse split, which always brings a new
-    CUSIP. A price that falls with no count to explain it stays a loss."""
+    A forward split needs the filed counts to move too: a price that falls with
+    no count to explain it stays a loss. A reverse split always brings a new
+    CUSIP, so without one a jump up is a jump, whatever the counts did (an
+    exchange of shares in bankruptcy moves them as well)."""
     out = {}
     idx, v = s.index, s.to_numpy()
     for i in range(1, len(v)):
@@ -186,6 +191,8 @@ def find_splits(s, counts, new_cusip=()):
         if big < 1.35 or (idx[i] - idx[i - 1]).days > MAX_GAP_DAYS:
             continue
         reverse = jump < .6 and any(abs((idx[i] - d).days) <= 10 for d in new_cusip)
+        if jump < 1 and not reverse:
+            continue
         near = sorted((r for r in SPLIT_RATIOS
                        if abs(big / r - 1) <= (REVERSE_TOLERANCE if reverse else PRICE_TOLERANCE)),
                       key=lambda r: abs(big / r - 1))
@@ -274,6 +281,140 @@ def build_series(raw, facts, sessions, new_cusip=()):
 
 
 # ---------------------------------------------------------------------------
+# Departures
+# ---------------------------------------------------------------------------
+
+FILL_SESSIONS = 5           # a price stands in for this many sessions without one
+MIN_PRICES = 60
+OTC_DAYS = 60               # how soon after the last exchange price the stub must trade
+HALTED_PRICE = 10.0         # a bankrupt stock last seen this high never reopened on the exchange
+MAX_NAME_GAP = 120          # days a match on the name alone may have gone without a price
+
+
+def chain(last, cands, floor=None, slack=45):
+    """The securities *last* followed on from, oldest first: a reverse split or
+    a rename issues a new CUSIP, which starts as the old one stops. *floor* is
+    the day an earlier departure ended, when the old shares were wiped out."""
+    out, pool = [last], [s for _r, s in cands if s is not last]
+    while True:
+        cur = out[0]
+        prev = [s for s in pool if s['first_day'] < cur['first_day'] and s not in out
+                and abs((s['last_day'] - cur['first_day']).days) <= slack
+                and (floor is None or s['last_day'] > floor + pd.Timedelta(days=10))]
+        if not prev:
+            return out
+        out.insert(0, max(prev, key=lambda s: (s['symbol'] == cur['symbol'], s['months'])))
+
+
+def fill_sessions(df, sessions, until):
+    """*df* on every session, a price standing for up to FILL_SESSIONS after it.
+
+    Volatility is measured close to close; with the gaps left in, a week's move
+    would count as a day's."""
+    span = sessions[(sessions >= df.index[0]) & (sessions <= until)]
+    out = df.reindex(span)
+    out['Close'] = out['Close'].ffill(limit=FILL_SESSIONS)
+    out[['Dividends', 'Stock Splits']] = out[['Dividends', 'Stock Splits']].fillna(0.0)
+    return out[out['Close'].notna()].rename_axis('Date')
+
+
+def delisting_return(raw, after):
+    """What the first price off the exchange was worth against the last on it,
+    or None. *after* is the same CUSIP's later prices, whatever the symbol."""
+    late = after[(after.index > raw.index[-1])
+                 & (after.index <= raw.index[-1] + pd.Timedelta(days=OTC_DAYS))]
+    return float(late.iloc[0] / raw.iloc[-1] - 1) if len(late) else None
+
+
+def cmd_build(a):
+    sessions = _sessions(a.prices_dir)
+    out = os.path.join(a.dir, 'prices')
+    os.makedirs(out, exist_ok=True)
+    with open(os.path.join(a.dir, 'identity.csv'), encoding='utf-8') as f:
+        rows = [r for r in csv.DictReader(f) if r['cusip'] and r['sic'] not in di.NOT_COMPANIES
+                and r['exit_date'] >= '2011-06-30']
+    by_cik = {}
+    for r in sorted(rows, key=lambda r: r['exit_date']):
+        by_cik.setdefault(r['cik'], []).append(r)
+    secs = di.securities(pd.read_parquet(os.path.join(a.dir, 'fails.parquet')))
+    by_word, by_symbol = di.index_securities(secs)
+    key_of = {(s['cusip'], s['symbol']): s for s in secs}
+    by_cusip = {}
+    for s in secs:
+        by_cusip.setdefault(s['cusip'], []).append(s)
+    plans, pairs = [], set()
+    for cik, rs in by_cik.items():
+        folder = 'submissions_listed' if rs[0]['relisted'] == '1' else 'submissions'
+        with gzip.open(os.path.join(a.dir, folder, f'{cik}.json.gz'), 'rt', encoding='utf-8') as f:
+            cands = di.candidates(json.load(f), by_word, by_symbol)
+        floor = None
+        for r in rs:
+            last = key_of[r['cusip'], r['ticker']]
+            links = chain(last, cands, floor)
+            plans.append((r, links, floor))
+            pairs |= {(s['cusip'], s['symbol']) for s in links}
+            pairs |= {(s['cusip'], s['symbol']) for s in by_cusip[r['cusip']]}
+            floor = di._day(r['exit_date'])
+    print(f'{len(plans)} departures, {len(pairs)} securities', flush=True)
+    daily = load_daily(os.path.join(a.dir, 'fails_daily'), pairs)
+    done, why = [], {}
+    for r, links, floor in plans:
+        left = pd.Timestamp(r['exit_date'])
+        parts = [daily[s['cusip'], s['symbol']] for s in links if (s['cusip'], s['symbol']) in daily]
+        facts = os.path.join(a.dir, 'sec_facts', f"{r['cik']}.json.gz")
+        if not parts or not os.path.exists(facts):
+            why['no prices' if not parts else 'no XBRL facts'] = why.get(
+                'no prices' if not parts else 'no XBRL facts', 0) + 1
+            continue
+        raw = pd.concat(parts).sort_index()
+        raw = raw[~raw.index.duplicated(keep='last')]
+        # A settlement day prices the session before it; two days of grace.
+        raw = raw[raw.index <= left + pd.Timedelta(days=4)]
+        if floor is not None:
+            raw = raw[raw.index > pd.Timestamp(floor)]
+        df = build_series(raw, _facts(facts), sessions, [p.index[0] for p in parts[1:]]) \
+            if len(raw) >= MIN_PRICES else None
+        if r['match'] == 'name' and (left - raw.index[-1]).days > MAX_NAME_GAP:
+            why['last price too old for a name match'] = why.get(
+                'last price too old for a name match', 0) + 1
+            continue
+        if df is None or len(df) < MIN_PRICES:
+            why['under 60 prices'] = why.get('under 60 prices', 0) + 1
+            continue
+        stub = [daily[s['cusip'], s['symbol']] for s in by_cusip[r['cusip']]
+                if s['symbol'] != r['ticker'] and (s['cusip'], s['symbol']) in daily]
+        otc = delisting_return(raw, pd.concat(stub).sort_index()) if stub else None
+        if otc is None and raw.iloc[-1] >= HALTED_PRICE:
+            otc = -1.0          # SVB: last priced at $106, never again
+        key = f"CIK{r['cik']}-{r['exit_date'].replace('-', '')}"
+        df = fill_sessions(df, sessions, min(left, df.index[-1] + pd.Timedelta(days=7)))
+        df.to_parquet(os.path.join(out, f'{key}.parquet'))
+        done.append({'key': key, **{k: r[k] for k in (
+            'cik', 'ticker', 'name', 'sector', 'sic', 'reason', 'relisted', 'exit_date')},
+            'last_date': df.index[-1].date().isoformat(), 'last_close': round(float(raw.iloc[-1]), 4),
+            'delist_return': '' if otc is None or r['reason'] != 'bankrupt' else round(otc, 4)})
+    # The benchmark sits beside them: a departure's proceeds ride it.
+    pd.read_parquet(os.path.join(a.prices_dir, 'SPY.parquet')).to_parquet(os.path.join(out, 'SPY.parquet'))
+    path = os.path.join(a.dir, 'departures.csv')
+    with open(path + '.tmp', 'w', newline='', encoding='utf-8') as f:
+        w = csv.DictWriter(f, list(done[0]))
+        w.writeheader()
+        w.writerows(done)
+    os.replace(path + '.tmp', path)
+    d = pd.DataFrame(done)
+    print(f'{len(d)} priced, {why}; by reason {d.reason.value_counts().to_dict()}')
+    x = pd.to_numeric(d.delist_return, errors='coerce').dropna()
+    x = x[x > -1]
+    print(f'bankruptcies with a price after delisting: {len(x)}, return quartiles '
+          f'{x.quantile([.25, .5, .75]).round(2).tolist()}')
+
+
+def _sessions(prices_dir):
+    spy = pd.read_parquet(os.path.join(prices_dir, 'SPY.parquet'), columns=['Close'])
+    return pd.DatetimeIndex(pd.to_datetime(spy.index).tz_localize(None)).sort_values()
+
+
+# ---------------------------------------------------------------------------
 # Validation against Yahoo
 # ---------------------------------------------------------------------------
 
@@ -284,11 +425,9 @@ def _facts(path):
 
 def cmd_validate(a):
     """The same build for companies still listed, where Yahoo has the answer."""
-    import csv
     with open(a.issuers, encoding='utf-8') as f:
         cik = {r['ticker']: r['cik'].zfill(10) for r in csv.DictReader(f)}
-    sessions = pd.DatetimeIndex(pd.to_datetime(pd.read_parquet(
-        os.path.join(a.prices_dir, 'SPY.parquet'), columns=['Close']).index).tz_localize(None))
+    sessions = _sessions(a.prices_dir)
     month = pd.read_parquet(os.path.join(a.dir, 'fails.parquet'))
     secs = di.securities(month)
     by = {}
@@ -361,7 +500,7 @@ def _ret(close, d, h, gap=10):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
-    ap.add_argument('command', choices=('fetch', 'validate'))
+    ap.add_argument('command', choices=('fetch', 'validate', 'build'))
     ap.add_argument('--dir', default=os.path.join(fd.ROOT, 'output', 'delisted'))
     ap.add_argument('--issuers', default=fd.ISSUERS)
     ap.add_argument('--prices-dir', default='output/prices')
@@ -369,7 +508,7 @@ def main(argv=None):
     ap.add_argument('--sample', type=int, default=300)
     ap.add_argument('--seed', type=int, default=0)
     a = ap.parse_args(argv)
-    {'fetch': cmd_fetch, 'validate': cmd_validate}[a.command](a)
+    {'fetch': cmd_fetch, 'validate': cmd_validate, 'build': cmd_build}[a.command](a)
 
 
 if __name__ == '__main__':
