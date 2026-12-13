@@ -405,6 +405,9 @@ def _analyze(batch):
     from data.culture_client import CultureClient
     from scripts.enrich_xbrl import _compute_one
     mod = _as_of_module()
+    # Phase 2 ends with a full collection, meant for once a run. Here it is
+    # called per ticker, and that was 45% of a month's build.
+    mod.gc = _Offline()
     sec, culture = _sec_client(), CultureClient()
     culture.fetch_glassdoor = lambda *a, **k: {}
     live_history = sec.fetch_historical_financials
