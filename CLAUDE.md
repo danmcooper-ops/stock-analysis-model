@@ -1786,6 +1786,24 @@ ruff check .
   BUY. ParamSet key `na_gates_score_zero` (False restores the renormalised
   average); part of `scoring_params_hash`. `_data_coverage_score` and
   `_gates_passed` still count applicable gates only.
+- **Figures a filer stopped reporting (`STALE_LAG_YEARS`=2, 2026-12-13):** a
+  line a company stops tagging left its last value as the "latest" one, with no
+  age limit: INTU's gross-margin trend ended in 2017, ANET's interest coverage
+  in 2018. `derive_edgar_metrics` and `enrich_xbrl._compute_one` now leave a
+  figure blank when its newest year is 2+ fiscal years behind the filer's
+  latest (`scoring.latest_reported_year`) and name it in `stale_edgar_fields` /
+  `stale_xbrl_fields`. Newer data from another source wins first (weighted
+  average share counts, yfinance SBC, the debt-free interest pass). What is
+  left goes to the row's `_stale_inputs`, and those gates leave their
+  category's average instead of scoring 0 (`STALE_GATES_EXCLUDED`, ParamSet key
+  `stale_gates_excluded`). This is narrower than `NA_GATES_SCORE_ZERO`, which
+  still governs gates that cannot apply; a line never tagged is still missing
+  and scores 0. On 2026-12-11 345 rows had a stale input and 388 scores moved.
+  The same change made `dividend_cagr_5y` per share (it was total dollars),
+  annualized share-count gaps over their real span, counted dividend streaks
+  for loss-making payers, and dropped price history up to the last
+  non-positive close (`price_store.after_last_invalid`). ROIC has the same
+  staleness and is not covered. Tests: `tests/test_stale_figures.py`.
 - **DCF Monte Carlo is a guide, not a rating input (`MC_PENALTY_ENABLED`,
   2026-10-20):** the composite used to be multiplied by 0.93 when the DCF
   simulation's `mc_cv` exceeded 0.30 and 0.85 above 0.40. That reached only

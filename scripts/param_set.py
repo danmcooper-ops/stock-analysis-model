@@ -36,6 +36,7 @@ from scripts.config import (
     SCORE_WEIGHT_VALUATION, SCORE_WEIGHT_QUALITY,
     SCORE_WEIGHT_MOAT, SCORE_WEIGHT_GROWTH, SCORE_WEIGHT_OWNERSHIP,
     RATING_CAPS_ENABLED, NA_GATES_SCORE_ZERO, MC_PENALTY_ENABLED,
+    STALE_GATES_EXCLUDED,
     DCF_GROWTH_MODEL, MC_CONFIDENCE_CUTS,
 )
 
@@ -131,6 +132,10 @@ def default_params():
         # gates that apply.
         'na_gates_score_zero': NA_GATES_SCORE_ZERO,
 
+        # Whether a gate whose only input is stale leaves its category (see
+        # config.STALE_GATES_EXCLUDED); off = it scores 0.
+        'stale_gates_excluded': STALE_GATES_EXCLUDED,
+
         # Whether the DCF Monte Carlo spread discounts the composite (see
         # config.MC_PENALTY_ENABLED); off = the simulation is display only.
         'mc_penalty_enabled': MC_PENALTY_ENABLED,
@@ -221,6 +226,9 @@ def validate_params(params):
     nz = params.get('na_gates_score_zero', NA_GATES_SCORE_ZERO)
     if not isinstance(nz, bool):
         errors.append(f"na_gates_score_zero = {nz!r} must be true or false")
+    sg = params.get('stale_gates_excluded', STALE_GATES_EXCLUDED)
+    if not isinstance(sg, bool):
+        errors.append(f"stale_gates_excluded = {sg!r} must be true or false")
     mp = params.get('mc_penalty_enabled', MC_PENALTY_ENABLED)
     if not isinstance(mp, bool):
         errors.append(f"mc_penalty_enabled = {mp!r} must be true or false")

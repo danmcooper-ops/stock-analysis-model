@@ -9,7 +9,8 @@ from scripts.config import (SCORE_WEIGHT_VALUATION, SCORE_WEIGHT_QUALITY,
                              SCORE_WEIGHT_OWNERSHIP, MIN_SECTOR_STOCKS,
                              MIN_ADV_FOR_BUY, BLEND_CONFLICT_RATIO,
                              RATING_CAPS_ENABLED, NA_GATES_SCORE_ZERO,
-                             MC_PENALTY_ENABLED,
+                             MC_PENALTY_ENABLED, STALE_GATES_EXCLUDED,
+                             STALE_LAG_YEARS,
                             MC_CLIP_RATE_DOWNGRADE, MC_INVALID_RATE_DOWNGRADE,
                             MC_CONFIDENCE_CUTS, DCF_GROWTH_MODEL)
 from models.sector_pool import panel_pools, year_series
@@ -29,6 +30,9 @@ from models.sector_pool import panel_pools, year_series
 #     its full weight under NA_GATES_SCORE_ZERO (the default), as missing data
 #     always does; only with that off does it leave the category average.
 #     `applicable=None` means always applicable.
+#   A third kind of N/A, _gate_stale: the filer stopped reporting the line
+#     years ago. The gate leaves its category's average (config.
+#     STALE_GATES_EXCLUDED) and the gates-passed count.
 # The category is the gate name's prefix ("Valuation: MoS" → "Valuation").
 class Gate(namedtuple('Gate',
                       ['name', 'field', 'test_fn', 'score_fn',
@@ -45,6 +49,13 @@ class Gate(namedtuple('Gate',
 def _gate_applicable(gate, row):
     """True unless the gate declares an applicability predicate that fails."""
     return gate.applicable is None or gate.applicable(row)
+
+
+def _gate_stale(gate, row):
+    """True when the gate's value was blanked because the filer's newest
+    figure is old (see prepare_scoring_fields). Not the same as missing: a
+    line never tagged stays missing data."""
+    return row.get(gate.field) is None and gate.field in (row.get('_stale_inputs') or ())
 
 
 # ---------------------------------------------------------------------------
@@ -427,6 +438,11 @@ GATES = [
 ]
 
 
+_GATE_FIELDS = frozenset(g.field for g in GATES)
+# Stale source field -> the gate field it feeds, where the names differ.
+_STALE_GATE_FIELD = {'int_cov_edgar': 'int_cov', 'sbc_pct_rev_xbrl': 'sbc_pct_rev'}
+
+
 def _compute_pool_share_trajectory(results):
     """Cross-sectional pre-pass: 5-yr CAGR of each ticker's share of its
     sector's operating-profit pool (Moat: Pool Share gate).
@@ -452,6 +468,7 @@ def _compute_pool_share_trajectory(results):
         # _incr_roic_undefined — not scrubbed by _purge_stale_gate_fields).
         r['pool_share_cagr'] = None
         r['_pool_share_undefined'] = True
+        r['_pool_share_stale'] = False
         # int keys live, str after a JSON round trip (shared with the
         # Sector Analysis page's pool history, models/sector_pool.py)
         h = year_series((r.get('edgar_history') or {})
@@ -470,6 +487,13 @@ def _compute_pool_share_trajectory(results):
             y0 = y1 - 5 if (y1 - 5) in h else ys[0]
             span = y1 - y0
             if span < 3:
+                continue
+            latest = latest_reported_year(r['edgar_history'])
+            if latest is not None and latest - y1 >= STALE_LAG_YEARS:
+                # Operating income stopped years ago (BXP 2017): stale, not
+                # undefined. Still a peer in the other rows' panels.
+                r['_pool_share_undefined'] = False
+                r['_pool_share_stale'] = True
                 continue
             key = (y0, y1)
             if key not in pools:          # one sector pass per endpoint pair
@@ -698,7 +722,7 @@ def _year_of(key):
         return None
 
 
-def _latest_reported_year(eh):
+def latest_reported_year(eh):
     """The filer's newest fiscal year across its annual flow series, or None."""
     years = [y for k in _LATEST_YEAR_HISTORY_KEYS
              for y in (_year_of(key) for key in (eh.get(k) or {})) if y is not None]
@@ -725,7 +749,7 @@ def _is_debt_free(r):
     # other foreign listings on 2026-09-18), so it is not evidence.
     if not isinstance(debt, (int, float)) or debt != debt:   # None / NaN
         return False
-    latest_year, debt_y = _latest_reported_year(eh), _year_of(debt_year)
+    latest_year, debt_y = latest_reported_year(eh), _year_of(debt_year)
     if debt_y is None or (latest_year is not None
                           and debt_y < latest_year - INT_COV_DEBT_FREE_MAX_LAG_YEARS):
         return False
@@ -771,6 +795,13 @@ def prepare_scoring_fields(results):
         # they agree (HON: 6.05 either way). Financial Services stays excluded
         # — interest is a bank's cost of goods, not a fixed charge to cover,
         # which is why the gate masks the sector outright.
+        #
+        # On a rescore the row already carries the last fallback; drop it so a
+        # figure since found stale cannot survive.
+        if r.get('_int_cov_source') in ('edgar', 'debt_free'):
+            r['int_cov'] = None
+            del r['_int_cov_source']
+        stale = set(r.get('stale_edgar_fields') or ()) | set(r.get('stale_xbrl_fields') or ())
         if r.get('int_cov') is None and r.get('sector') != 'Financial Services':
             int_cov_edgar = r.get('int_cov_edgar')
             if int_cov_edgar is not None:
@@ -833,6 +864,13 @@ def prepare_scoring_fields(results):
             r['sbc_pct_rev'] = sbc_xbrl
         else:
             r['sbc_pct_rev'] = (sbc / rev) if (sbc is not None and rev and rev > 0) else None
+        # Gate fields left blank by a stale input, in the gates' own names. A
+        # field another source filled since is not None, so not stale.
+        if r.get('_pool_share_stale'):
+            stale.add('pool_share_cagr')
+        r['_stale_inputs'] = sorted(
+            f for f in (_STALE_GATE_FIELD.get(f, f) for f in stale)
+            if f in _GATE_FIELDS and r.get(f) is None)
         r['fcf_margin'] = (fcf / rev) if (fcf is not None and rev and rev > 0) else None
         # _price_fv is retained (= 1 − MoS) for the Excel export and raw
         # consumers, but it is no longer a scored gate or matrix column — MoS
@@ -962,8 +1000,9 @@ def apply_screening_matrix(results):
         for gate in GATES:
             gate_key = _gate_key(gate.name)
             gp_key = _gp_key(gate.name)
-            if not _gate_applicable(gate, r):
-                # Structurally inapplicable — renders N/A, counts nowhere.
+            if not _gate_applicable(gate, r) or _gate_stale(gate, r):
+                # Structurally inapplicable, or an input years out of date —
+                # renders N/A, counts nowhere.
                 r[gate_key] = None
                 r[gp_key] = None
                 inapplicable += 1
@@ -1133,6 +1172,7 @@ def compute_continuous_scores(results, params=None):
             all_categories.append(gate.category)
 
     na_zero = p.get('na_gates_score_zero', NA_GATES_SCORE_ZERO)
+    skip_stale = p.get('stale_gates_excluded', STALE_GATES_EXCLUDED)
     mc_penalty = p.get('mc_penalty_enabled', MC_PENALTY_ENABLED)
     for r in results:
         # Per-row weighted category averages:
@@ -1157,6 +1197,9 @@ def compute_continuous_scores(results, params=None):
                 r[_score_key(gate.name)] = None
                 if na_zero:
                     cat_weight_sums[gate.category] += gate.weight
+                continue
+            if skip_stale and _gate_stale(gate, r):
+                r[_score_key(gate.name)] = None
                 continue
             applicable_gates += 1
             val = r.get(gate.field)

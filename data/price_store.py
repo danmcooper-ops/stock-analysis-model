@@ -152,6 +152,27 @@ def trim_trailing_invalid(df):
     return df.iloc[:last + 1]
 
 
+def after_last_invalid(prices):
+    """*prices* from the bar after its last non-positive close, or None.
+
+    Yahoo's dividend-adjusted closes go to zero or below when the payments it
+    has on file exceed the price (54 of 3,933 files on 2026-12-11, nearly all
+    OTC ordinaries). Every such close sits in a block OLDER than the good
+    bars, and the positive closes between blocks are distorted by the same
+    adjustment, so the bars up to the last bad one are dropped, not just the
+    bad ones. Accepts a Close Series or a frame with a Close column; NaN
+    closes are left to the callers that already handle them.
+    """
+    if prices is None or len(prices) == 0:
+        return prices
+    close = prices['Close'] if hasattr(prices, 'columns') else prices
+    bad = (close <= 0).values.nonzero()[0]
+    if len(bad) == 0:
+        return prices
+    tail = prices.iloc[bad[-1] + 1:]
+    return tail if len(tail) else None
+
+
 def parquet_paths(prices_dir, tickers=None):
     """Existing ``{ticker}.parquet`` paths under *prices_dir*.
 

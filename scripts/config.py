@@ -223,6 +223,21 @@ RATING_CAPS_ENABLED = False
 # `na_gates_score_zero` is part of scoring_params_hash.
 NA_GATES_SCORE_ZERO = True
 
+# A filed figure counts as stale when its newest year is this many fiscal years
+# or more behind the filer's latest one (scoring.latest_reported_year).
+STALE_LAG_YEARS = 2
+# Longest gap the 5-year share-count change may be annualized over when no
+# count exists exactly five years back.
+SHARES_MAX_SPAN_YEARS = 10
+
+# Whether a gate whose only input is stale (the filer stopped tagging it, as
+# VZ did with gross profit after 2017) leaves its category's average instead
+# of scoring 0. A gate that cannot apply still follows NA_GATES_SCORE_ZERO, and
+# a line the filer never tagged is still missing data and scores 0. Off scores
+# stale inputs 0 too. ParamSet key `stale_gates_excluded`, part of
+# scoring_params_hash.
+STALE_GATES_EXCLUDED = True
+
 # Whether the DCF Monte Carlo spread (mc_cv) discounts the composite score
 # (x0.93 above 0.30, x0.85 above 0.40). Off since 2026-10-20: the simulation
 # is a guide (MC Confidence, P10/P90 on the Valuation tab and the Summary
