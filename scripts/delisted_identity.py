@@ -35,6 +35,7 @@ Usage:
   python scripts/delisted_identity.py submissions --years 2010 2026
   python scripts/delisted_identity.py fails
   python scripts/delisted_identity.py build
+  python scripts/delisted_identity.py facts      # companyfacts of the matched ones
 """
 import argparse
 import csv
@@ -470,6 +471,28 @@ def one_owner(rows):
     return rows
 
 
+def cmd_facts(a):
+    """Cache companyfacts for every departure that has a ticker."""
+    from data.sec_xbrl_client import SECXBRLClient
+    email, throttle = _sec()
+    with open(os.path.join(a.dir, 'identity.csv'), encoding='utf-8') as f:
+        rows = [r for r in csv.DictReader(f) if r['cusip'] and r['sic'] not in NOT_COMPANIES
+                and r['exit_date'] >= '2011-06-30']
+    ciks = {f"CIK{r['cik']}": r['cik'] for r in rows}
+    client = SECXBRLClient(ciks, {f"CIK{r['cik']}": r['name'] for r in rows}, email=email,
+                           throttle=throttle, facts_cache=os.path.join(a.dir, 'sec_facts'))
+    got = 0
+    for i, key in enumerate(ciks, 1):
+        try:
+            got += bool(client.fetch_company_facts(key))
+        except Exception as e:      # one bad filer never ends the sweep
+            print(f'  {key}: {type(e).__name__}: {e}', file=sys.stderr, flush=True)
+        client._cache.pop(key, None)
+        if i % 500 == 0:
+            print(f'  {i}/{len(ciks)}, {got} with XBRL', flush=True)
+    print(f'{len(ciks)} companies, {got} with XBRL facts')
+
+
 def _records(folder):
     for fn in sorted(os.listdir(folder)):
         if fn.endswith('.json.gz'):
@@ -516,14 +539,15 @@ def report(df):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
-    ap.add_argument('command', choices=('submissions', 'fails', 'build'))
+    ap.add_argument('command', choices=('submissions', 'fails', 'build', 'facts'))
     ap.add_argument('--dir', default=os.path.join(fd.ROOT, 'output', 'delisted'))
     ap.add_argument('--issuers', default=fd.ISSUERS)
     ap.add_argument('--years', type=int, nargs=2, default=[2010, date.today().year],
                     metavar=('FIRST', 'LAST'))
     a = ap.parse_args(argv)
     os.makedirs(a.dir, exist_ok=True)
-    {'submissions': cmd_submissions, 'fails': cmd_fails, 'build': cmd_build}[a.command](a)
+    {'submissions': cmd_submissions, 'fails': cmd_fails, 'build': cmd_build,
+     'facts': cmd_facts}[a.command](a)
 
 
 if __name__ == '__main__':
