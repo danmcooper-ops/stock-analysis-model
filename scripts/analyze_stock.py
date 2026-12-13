@@ -83,7 +83,7 @@ from data.sec_legal_client import SECLegalClient
 from data.finnhub_supply_client import FinnhubSupplyClient
 from data.sec_supply_client import SECSupplyClient
 from data.sec_xbrl_client import SECXBRLClient
-from data.splits import adjust_for_ticker
+from data.splits import adjust_for_ticker, pending_spin_off
 from data.fx_convert import (FLOW, STOCK, convert_statement_df, get_spot_fx_rate,
                              newest_period_end, rebase_statements,
                              spot_rebase_factors)
@@ -4484,7 +4484,16 @@ def _run_phase2_analysis(qualifying, screen_cache, prices_dir,
             # (GOOGL's 691M before FY21, 13.24B after); restate them from
             # the split events in the ticker's price parquet before anything
             # reads them (shares_cagr_5y -> Ownership: Share Shrink).
-            edgar_history = adjust_for_ticker(edgar_history, ticker, prices_dir)
+            edgar_history = adjust_for_ticker(edgar_history, ticker, prices_dir,
+                                              info.get('sharesOutstanding'))
+            # Statements that predate a large spin-off are not valued
+            # (scoring._hold_spin_off_valuation).
+            _spin_off = pending_spin_off(edgar_history, ticker, prices_dir,
+                                         info.get('sharesOutstanding'))
+            if _spin_off:
+                logger.warning("%s: spun off %.0f%% of its value on %s, after its last "
+                               "annual report; valuation held back", ticker,
+                               100 * _spin_off['gone'], _spin_off['date'])
             # A lender's EPV is taken at the equity level (models/epv.py,
             # basis='equity'): decided here, while the companyfacts blob is
             # still cached. Financial Services that tags net interest income
@@ -5101,6 +5110,7 @@ def _run_phase2_analysis(qualifying, screen_cache, prices_dir,
                 # Fields blanked because their newest year is old; scoring
                 # leaves those gates out (config.STALE_GATES_EXCLUDED).
                 'stale_edgar_fields': _edgar_metrics.get('stale_edgar_fields'),
+                'spin_off': _spin_off,
                 # Revenue-growth volatility (Quality: Rev Volatility gate) and
                 # the run's risk-free rate (Valuation: FCF Yield gate hurdle).
                 'rev_growth_vol': _edgar_metrics.get('rev_growth_vol'),

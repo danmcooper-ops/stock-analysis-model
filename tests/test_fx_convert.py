@@ -292,7 +292,7 @@ def test_value_at_spot_on_the_yfinance_path_and_switched_off(store, monkeypatch)
 
 def test_rescore_keeps_fcf_edgar_at_the_rebased_rate(monkeypatch):
     from scripts import rescore_and_render as rr
-    monkeypatch.setattr(rr, 'adjust_for_ticker', lambda eh, t, p: eh)
+    monkeypatch.setattr(rr, 'adjust_for_ticker', lambda eh, t, p, n=None: eh)
     monkeypatch.setattr(rr, 'derive_edgar_metrics', lambda eh: {'fcf_edgar': 100.0})
     monkeypatch.setattr(rr, 'edgar_years_available', lambda eh: 5)
     rows = [{'ticker': 'A', 'edgar_history': {'x': 1}, 'fx_rebase_flow': 1.1},

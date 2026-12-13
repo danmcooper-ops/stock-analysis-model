@@ -55,7 +55,7 @@ def _refresh_edgar_derived_metrics(results, prices_dir=None):
         # A snapshot written before split restatement (data/splits.py) holds
         # share counts and EPS on mixed bases; a restated one carries the
         # marker and is left alone.
-        eh = adjust_for_ticker(eh, r.get('ticker'), prices_dir)
+        eh = adjust_for_ticker(eh, r.get('ticker'), prices_dir, r.get('shares_out'))
         r['edgar_history'] = eh
         m = derive_edgar_metrics(eh)
         # fcf_edgar is a level, kept at the run date's rate like the

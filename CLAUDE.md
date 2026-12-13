@@ -397,6 +397,18 @@ ruff check .
   took WTFC's DCF from $269 to $184. The per-year
   reads (ROIC's invested capital, Piotroski, Beneish) still treat a blank year
   as 0. Tests: `tests/test_debt_levels.py`.
+- **Spin-offs after the last annual report (`data/splits.pending_spin_off`,
+  2026-12-13):** the price drops on the day and the statements do not, so CTVA,
+  which kept 15% of its value on 2026-10-01, read a 54% FCF yield, a 76% MoS
+  and LEAN BUY. yfinance logs a spin-off's price factor in `Stock Splits`. One
+  that is no split ratio is a spin-off; so is a near miss (CTVA's 6.665 passes
+  for 20:3, and had multiplied its share history) when the share count did not
+  move. A row whose spin-offs since the last fiscal year end took at least
+  `SPIN_OFF_MIN_GONE` (15%) carries `spin_off` {date, gone}; scoring blanks its
+  fair values and price ratios and marks those gates stale, so they leave their
+  category's average, and the flags say why. The next annual report clears it.
+  Quality, Moat and Growth still read the old company. Special dividends are
+  not covered. Tests: `tests/test_spin_offs.py`.
 - **Capital spending outside PP&E (`SECXBRLClient._resolve_capex_annual`,
   2026-12-13):** taking the first capex tag read ALK's 2025 as $216M without
   $1.06B of aircraft, HRI without its rental fleet and EOG without $6.1B of
