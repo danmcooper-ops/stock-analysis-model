@@ -1117,6 +1117,26 @@ ruff check .
   matching on fair values: on 10-30, 58 of 71 read and 13 were
   INSUFFICIENT (XBI 34% valued: loss-making biotechs have no fair value;
   the digital-asset and grid funds 60-74%).
+- **Historical gate backtest (`scripts/historical_backtest.py`, 2026-12-13):**
+  rebuilds each month-end's rows from 2011 by running Phase 2, post-processing
+  and scoring themselves on point-in-time inputs: companyfacts entries `filed`
+  by the date, the price parquet cut there with later splits and dividends
+  undone, and share counts scaled where companyfacts cannot see every class
+  (`share_scale`, confirmed on two snapshots). `build` resumes by month (186
+  months, ~1.5 h) into `output/hist_backtest/`, `validate` compares a rebuild
+  with a snapshot (score rank correlation 0.991, 12-11), `report` gives each
+  gate's rank IC, the IC net of size, beta, volatility and momentum, and the
+  top-bottom fifth. Both insider gates and analyst forecasts are not rebuilt;
+  survivors and 10-K filers only, so mean spreads are unreliable (the
+  lowest-scored names that survived include the big rebounds) and the rank IC
+  is the number to read. A gate is reported only in months where half its rows
+  have data; the full score from 2016-06-30. **Months from 2022 are a holdout**:
+  refused without `--holdout`, and each look is logged in `meta.json`.
+  First read (2016-06..2021, 90d): score IC +0.029 (+0.005..+0.051), without
+  the Growth gates +0.027, so dropping them gains nothing (-0.002,
+  -0.007..+0.004); Share Shrink, Rev Volatility, Incr ROIC and Spread hold up
+  net of factors, P/TBV and SBC Dilution run the wrong way. Not an input to any
+  weight. Tests: `tests/test_historical_backtest.py`.
 - **Subprojects `bonds/` and `currencies/` (2026-10-28):** the bond model and
   the currency screener came in by `git subtree add` with their full history
   (the two "Add '<dir>/'" commits; their old commits are that merge's second

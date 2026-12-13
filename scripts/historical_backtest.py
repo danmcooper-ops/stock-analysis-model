@@ -161,7 +161,11 @@ def prices_as_of(df, as_of):
 
 
 def _split_factor(splits, since):
+    """Share splits since a date. A spin-off's price factor is in the same
+    column and moves no share count."""
+    from data.splits import is_split_ratio
     s = splits[(splits.index > pd.Timestamp(since)) & (splits > 0)]
+    s = s[[is_split_ratio(v) for v in s]]
     return float(s.prod()) if len(s) else 1.0
 
 
