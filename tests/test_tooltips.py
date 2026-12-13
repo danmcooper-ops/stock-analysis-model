@@ -120,3 +120,17 @@ def test_tooltips_stay_succinct():
             for k, v in re.findall(r"^\s*'?([A-Za-z_][A-Za-z0-9_]*)'?:'(.*?)',?$", body, re.M)
             if len(v.split()) > 60]
     assert not long, f'tooltips over 60 words: {long}'
+
+
+def test_mc_and_terminal_growth_tips_match_the_config():
+    """Both quote config values: the MC tip kept v1's 20% / 40% for three
+    weeks after growth model v2 moved the cut-offs to 66% / 119%."""
+    from scripts.config import MC_CONFIDENCE_CUTS, SECTOR_CONFIG
+    body = re.search(r'var TT=\{(.*?)\n\};', _html(), re.S).group(1)
+    tip = {k: re.search(rf"^{k}:'(.*)',$", body, re.M).group(1)
+           for k in ('mc_confidence', 'terminal_growth')}
+    hi, lo = (round(c * 100) for c in MC_CONFIDENCE_CUTS['v2'])
+    assert f'HIGH is below {hi}%, MEDIUM {hi}–{lo}%' in tip['mc_confidence']
+    rates = [c['terminal_growth'] for c in SECTOR_CONFIG.values()]
+    for r in (min(rates), max(rates)):
+        assert f'{r:.1%}' in tip['terminal_growth']
