@@ -2411,4 +2411,8 @@ class SECXBRLClient:
             # foreign filer took the XBRL path at all.
             'reporting_currency': reporting_ccy,
             'fx_converted':      reporting_ccy != 'USD',
+            # True when 'Total Debt' is the 0 written above for a filer with
+            # no mapped debt tag: an assumption, which another source can
+            # overrule (analyze_stock._drop_wrong_zero_debt).
+            'debt_assumed_zero': not debt_tagged,
         }

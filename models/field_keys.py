@@ -86,6 +86,8 @@ LEASE_KEYS = ['Capital Lease Obligations']
 # info key holding yfinance's newest annual debt less leases, set when SEC
 # statements replace yfinance's frames (see get_total_debt).
 INFO_ANNUAL_DEBT = '_annualDebtExLeases'
+# info flag: the SEC frame's 0 debt was only assumed, and yfinance reports some.
+INFO_ZERO_DEBT_WRONG = '_secZeroDebtWrong'
 # Liquid assets for the EV→equity bridge and invested capital. Prefer the
 # cash + short-term-investments total: mega-caps park most of their liquidity
 # in marketable securities, and reading plain cash first overstated net debt
