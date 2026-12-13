@@ -1,0 +1,74 @@
+"""scripts/sec_prices.py: closes, splits and dividends from SEC files alone."""
+import pandas as pd
+import pytest
+
+from scripts import sec_prices as sp
+
+DAYS = pd.bdate_range('2019-12-31', periods=120)
+
+
+def _facts(counts=(), dividends=()):
+    return {'facts': {
+        'dei': {'EntityCommonStockSharesOutstanding': {'units': {'shares': [
+            {'end': e, 'val': v, 'filed': f} for e, v, f in counts]}}},
+        'us-gaap': {'CommonStockDividendsPerShareDeclared': {'units': {'USD/shares': [
+            {'start': a, 'end': b, 'val': v, 'filed': f} for a, b, v, f in dividends]}}}}}
+
+
+def _raw(prices):
+    """Prices stamped with the settlement day after the close."""
+    return pd.Series(prices, index=DAYS[1:len(prices) + 1], dtype=float)
+
+
+TWO_FOR_ONE = [('2020-01-15', 100, '2020-02-01'), ('2020-04-15', 200, '2020-05-01')]
+
+
+def test_price_belongs_to_the_session_before_settlement():
+    df = sp.build_series(_raw([10, 11, 12]), _facts(), DAYS)
+    assert list(df.index) == list(DAYS[:3])
+
+
+def test_a_split_the_share_count_confirms_is_adjusted():
+    df = sp.build_series(_raw([100.0] * 50 + [50.0] * 50), _facts(TWO_FOR_ONE), DAYS)
+    assert df['Stock Splits'].iloc[50] == 2.0
+    assert df['Close'].iloc[0] == pytest.approx(50.0)
+
+
+def test_a_crash_the_share_count_does_not_confirm_is_a_loss():
+    flat = [('2020-01-15', 100, '2020-02-01'), ('2020-04-15', 101, '2020-05-01')]
+    df = sp.build_series(_raw([100.0] * 50 + [50.0] * 50), _facts(flat), DAYS)
+    assert df['Stock Splits'].sum() == 0
+    assert df['Close'].iloc[0] == pytest.approx(100.0)
+
+
+def test_without_counts_a_crash_is_still_a_loss_unless_the_cusip_changed():
+    raw = _raw([1.0] * 50 + [10.0] * 50)
+    assert sp.build_series(raw, _facts(), DAYS)['Stock Splits'].sum() == 0
+    df = sp.build_series(raw, _facts(), DAYS, [raw.index[50]])
+    assert df['Stock Splits'].max() == pytest.approx(0.1)
+
+
+def test_dividend_lowers_earlier_closes_as_yahoo_does():
+    div = [('2020-01-01', '2020-03-31', 1.0, '2020-05-01')]
+    df = sp.build_series(_raw([100.0] * 100), _facts(dividends=div), DAYS)
+    assert df['Dividends'].sum() == 1.0
+    assert df['Close'].iloc[0] == pytest.approx(99.0)
+    assert df['Close'].iloc[-1] == 100.0
+
+
+def test_the_backtest_recovers_the_traded_price():
+    """raw_closes undoes the adjustment, as it does for a Yahoo file."""
+    from scripts.valuation_backtest import raw_closes
+    div = [('2020-01-01', '2020-03-31', 1.0, '2020-05-01')]
+    df = sp.build_series(_raw([100.0] * 100), _facts(dividends=div), DAYS)
+    assert raw_closes(df).iloc[0] == pytest.approx(100.0)
+
+
+def test_a_single_bad_print_is_dropped():
+    assert len(sp.build_series(_raw([10, 10, 95, 10, 10]), _facts(), DAYS)) == 4
+
+
+def test_fourth_quarter_dividend_comes_from_the_year():
+    q = [('2020-01-01', '2020-03-31', .1, 'a'), ('2020-04-01', '2020-06-30', .1, 'b'),
+         ('2020-07-01', '2020-09-30', .1, 'c'), ('2020-01-01', '2020-12-31', .5, 'd')]
+    assert sp.filed_dividends(_facts(dividends=q)).iloc[-1] == pytest.approx(0.2)
