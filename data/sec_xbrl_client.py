@@ -1718,6 +1718,67 @@ class SECXBRLClient:
     # Public API: Historical financials
     # ------------------------------------------------------------------
 
+    # Cost totals, and the two components some filers split them into.
+    _COST_TOTAL_TAGS = ('CostOfRevenue', 'CostOfGoodsAndServicesSold')
+    _COST_SPLIT_TAGS = ('CostOfGoodsSold', 'CostOfServices')
+    # Share of revenue above which costs the filing does not account for mean
+    # the cost line is partial. Both set on 5,700-11,700 filer-years that also
+    # tag GrossProfit (2026-12-13): the first catches 57 of 66 wrong margins
+    # and 39 of 5,632 right ones, the second 11 wrong and 4 right.
+    GROSS_GAP_MAX = 0.05
+    GROSS_UNEXPLAINED_MAX = 0.50
+    GROSS_UNEXPLAINED_MIN_MARGIN = 0.90
+
+    def _complete_cost_of_revenue(self, tag, cost):
+        """*cost* with each year's partial cost replaced by the fuller one.
+
+        The concept's tags are alternatives, so a filer reporting goods and
+        services separately got one of them: INTU's FY2017 margin read 97.7%
+        on $120M of goods, with $677M of services left out. Separately tagged
+        amortization or depreciation is NOT added: it is usually a disclosure
+        of what the line already holds, and adding it broke 78 of 137 margins
+        that matched the filer's own gross profit.
+        """
+        totals = [tag(t) for t in self._COST_TOTAL_TAGS]
+        goods, services = (tag(t) for t in self._COST_SPLIT_TAGS)
+        out = dict(cost)
+        for y in cost:
+            have = [s[y] for s in totals if s.get(y) is not None]
+            if len(have) == 2:
+                out[y] = max(have)
+            elif not have and goods.get(y) is not None and services.get(y) is not None:
+                out[y] = goods[y] + services[y]
+        return out
+
+    def _partial_cost_years(self, tag, revenue, cost, op_income):
+        """Years whose cost line plainly leaves costs out, so revenue minus
+        cost is not a gross profit: a restaurant chain's food alone (ARCO 98%),
+        a utility's fuel (CNP 100%)."""
+        def first(y, *tags):
+            return max((tag(t).get(y) or 0 for t in tags), default=0)
+
+        opex = tag('OperatingExpenses')
+        bad = []
+        for y, c in cost.items():
+            rev, op = revenue.get(y), op_income.get(y)
+            if not rev or rev <= 0 or c is None or op is None:
+                continue
+            if opex.get(y) is not None and (rev - c - opex[y] - op) / rev > self.GROSS_GAP_MAX:
+                bad.append(y)
+                continue
+            known = (max(first(y, 'SellingGeneralAndAdministrativeExpense'),
+                         first(y, 'GeneralAndAdministrativeExpense')
+                         + first(y, 'SellingAndMarketingExpense'))
+                     + first(y, 'ResearchAndDevelopmentExpense')
+                     + first(y, 'DepreciationDepletionAndAmortization',
+                             'DepreciationAndAmortization')
+                     + first(y, 'RestructuringCharges')
+                     + first(y, 'GoodwillImpairmentLoss'))
+            if ((rev - c) / rev >= self.GROSS_UNEXPLAINED_MIN_MARGIN
+                    and (rev - op - c - known) / rev > self.GROSS_UNEXPLAINED_MAX):
+                bad.append(y)
+        return sorted(bad)
+
     def fetch_historical_financials(self, ticker, min_years=10):
         """Fetch long-duration revenue and earnings history from EDGAR XBRL.
 
@@ -1834,10 +1895,22 @@ class SECXBRLClient:
         #   pretax    = net income + tax provision           (last resort)
         #   operating = pretax + interest expense            (other income ~ 0)
         #               (pretax alone for a lender: see build_yfinance_shape)
-        #   gross     = revenue - cost of revenue
+        #   gross     = revenue - cost of revenue            (not in a year whose
+        #               cost line is plainly partial: _partial_cost_years)
         # Every operand is in the reporting currency, so this sits before the
         # FX pass; the derived years are re-sorted so the series stay
         # year-ordered like every other history dict.
+        _tags = {}
+
+        def _tag(name):
+            if name not in _tags:
+                _tags[name] = self._extract_annual_values(
+                    facts, [name], units_key=reporting_ccy)
+            return _tags[name]
+
+        cogs_h = self._complete_cost_of_revenue(_tag, cogs_h)
+        gp_partial = [y for y in self._partial_cost_years(_tag, rev, cogs_h, opinc)
+                      if gp.get(y) is None]
         for _y in set(ni) | set(taxprov):
             if (pretax.get(_y) is None and ni.get(_y) is not None
                     and taxprov.get(_y) is not None):
@@ -1848,7 +1921,8 @@ class SECXBRLClient:
                 opinc[_y] = pretax[_y] + (
                     0 if _lender else (intexp.get(_y) or 0))
         for _y in set(rev) & set(cogs_h):
-            if (gp.get(_y) is None and rev.get(_y) is not None
+            if (_y not in gp_partial
+                    and gp.get(_y) is None and rev.get(_y) is not None
                     and cogs_h.get(_y) is not None):
                 gp[_y] = rev[_y] - cogs_h[_y]
         pretax = dict(sorted(pretax.items()))
@@ -2026,6 +2100,8 @@ class SECXBRLClient:
             'retained_earnings_history': retearn_h,
             # GAAP presentation lines (popup statement tabs only).
             'cost_of_revenue_history':  cogs_h,
+            # Years with no gross profit because the cost line is partial.
+            'gross_profit_partial_years': gp_partial,
             'rd_expense_history':       rd_h,
             'sga_expense_history':      sga_h,
             'selling_marketing_history': selmkt_h,

@@ -35,6 +35,15 @@ class TestDeriveStale:
         assert (m['gross_margin_trend'] is None) is stale
         assert ('gross_margin_trend' in m['stale_edgar_fields']) is stale
 
+    def test_trend_does_not_reach_across_a_gap(self):
+        gp = {**_years(2014, 2018, 300.0), '2025': 930.0}
+        m = derive_edgar_metrics(_hist(gross_profit_history=gp))
+        assert m['gross_margin_trend'] is None
+        assert m['stale_edgar_fields'] == ['gross_margin_trend']
+        one_hole = {k: v for k, v in _years(2020, 2025, 300.0).items() if k != '2022'}
+        assert derive_edgar_metrics(_hist(
+            gross_profit_history=one_hole))['gross_margin_trend'] is not None
+
     def test_never_tagged_is_missing_not_stale(self):
         m = derive_edgar_metrics(_hist())
         assert m['gross_margin_trend'] is None and m['stale_edgar_fields'] == []

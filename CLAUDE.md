@@ -1804,6 +1804,19 @@ ruff check .
   for loss-making payers, and dropped price history up to the last
   non-positive close (`price_store.after_last_invalid`). ROIC has the same
   staleness and is not covered. Tests: `tests/test_stale_figures.py`.
+- **Derived gross profit (2026-12-13):** for the ~555 US filers that tag no
+  GrossProfit the history is revenue minus cost, and the cost tags are
+  alternatives, so a filer splitting goods and services got one of them (INTU
+  FY2017 read 97.7%). `_complete_cost_of_revenue` sums the split when no total
+  is tagged and takes the larger of two totals; `_partial_cost_years` leaves
+  gross profit blank where the costs do not add up to operating income, or a
+  90%+ margin has over half of revenue in unexplained costs
+  (`gross_profit_partial_years`, which leaves the Margins gate out). Rules were
+  set on filer-years that also tag GrossProfit. Do not add separately tagged
+  cost amortization: it is usually already inside the line. The trend reads
+  five recent years with at most one hole, not the last five on file. The Gross Mgn
+  column reads tagged gross profit only and is unaffected. Tests:
+  `tests/test_history_derivations.py`.
 - **DCF Monte Carlo is a guide, not a rating input (`MC_PENALTY_ENABLED`,
   2026-10-20):** the composite used to be multiplied by 0.93 when the DCF
   simulation's `mc_cv` exceeded 0.30 and 0.85 above 0.40. That reached only
