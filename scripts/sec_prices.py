@@ -54,6 +54,7 @@ SHARE_TOLERANCE = 0.10      # and the count some issuance
 REVERSE_TOLERANCE = 0.20    # a reverse split day often a large one
 MAX_GAP_DAYS = 20           # between the prices either side of a split
 SPIKE = 3.0
+MAX_DIVIDEND = 0.5          # of the price; above it the filing has its units wrong
 DIVIDEND_TAGS = ('CommonStockDividendsPerShareDeclared', 'CommonStockDividendsPerShareCashPaid',
                  'DistributionMadeToLimitedPartnerDistributionsPaidPerUnit',
                  'DistributionMadeToLimitedPartnerDistributionsDeclaredPerUnit')
@@ -257,7 +258,7 @@ def build_series(raw, facts, sessions, new_cusip=()):
     div = pd.Series(0.0, index=s.index)
     for d, v in filed_dividends(facts).items():
         i = s.index.searchsorted(d)
-        if 0 < i < len(s) and (s.index[i] - d).days <= 15:
+        if 0 < i < len(s) and (s.index[i] - d).days <= 15 and v < MAX_DIVIDEND * s.iloc[i - 1]:
             div.iloc[i] += v
     df = pd.DataFrame({'Close': s, 'Dividends': div, 'Stock Splits': 0.0})
     close, dv, f = s.to_numpy().copy(), div.to_numpy().copy(), 1.0

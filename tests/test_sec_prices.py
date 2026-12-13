@@ -117,3 +117,9 @@ def test_delisting_return_uses_the_first_price_off_the_exchange():
     raw = pd.Series([2.0, 1.0], index=DAYS[:2])
     assert sp.delisting_return(raw, pd.Series([.4, .1], index=DAYS[5:7])) == pytest.approx(-.6)
     assert sp.delisting_return(raw, pd.Series([.4], index=DAYS[90:91])) is None
+
+
+def test_a_dividend_filed_in_the_wrong_units_is_ignored():
+    div = [('2020-01-01', '2020-03-31', 4000.0, '2020-05-01')]
+    df = sp.build_series(_raw([10.0] * 100), _facts(dividends=div), DAYS)
+    assert df['Dividends'].sum() == 0 and df['Close'].iloc[0] == 10.0

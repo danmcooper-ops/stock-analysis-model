@@ -667,9 +667,12 @@ KIND = {'bankrupt': 'performance', 'acquired': 'merger'}
 def load_departures(folder):
     """``{key: record}`` from departures.csv, as terminal_returns reads them."""
     with open(os.path.join(folder, 'departures.csv'), encoding='utf-8') as f:
+        # A holding-company change is not a departure: the new CIK's row already
+        # reads the old one's filings.
+        carried = set(SEC_CIK_PREDECESSORS.values())
         return {r['key']: {**r, 'kind': KIND.get(r['reason']),
                            'delist_return': float(r['delist_return']) if r['delist_return'] else None}
-                for r in csv.DictReader(f)}
+                for r in csv.DictReader(f) if r['cik'] not in carried}
 
 
 def forward_returns(prices_dir, tickers, d, horizon, departed=None, departed_dir=None):
