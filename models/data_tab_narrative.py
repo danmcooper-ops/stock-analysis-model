@@ -51,7 +51,7 @@ BETA_UNSTABLE = 0.2        # popup rolling-beta cue: |1y - 5y| >= 0.2 volatile
 TRAP_RED = 70              # popup trap cue: >= 70 red, >= 50 amber
 TRAP_AMBER = 50
 SBC_DILUTION_MAX = 0.02    # sbc_dilution gate: SBC/Rev <= 2%
-MULT_VS_HIST_CHEAP = -0.10  # mult_vs_hist gate: >= 10% below own 10y median
+MULT_VS_HIST_CHEAP = -0.10  # mult_vs_hist gate: > 10% below own 10y median
 MARGIN_VS_HIST_MAX = 0.05  # margin_vs_hist gate: OpM < hist avg + 5pp
 EBIT_EV_MIN = 0.08         # ebit_ev gate: EBIT/EV > 8%
 P_TBV_MAX = 2.5            # p_tbv gate: P/TBV <= 2.5x

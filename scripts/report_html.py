@@ -2434,6 +2434,11 @@ def _build_app_gates(chart_records, run_date, gate_meta=None):
     """
     gm = gate_meta or gate_metadata()
     recs = sorted((r for r in chart_records or () if r.get('ticker')), key=lambda r: str(r['ticker']))
+    # FCF Yield passes above the run's risk-free rate: that is its cut.
+    rf = _app_risk_free_rate(recs)
+    if rf is not None:
+        gm = {**gm, 'gates': [{**g, 'cut': rf} if g['key'] == '_gate_fcf_yield' else g
+                              for g in gm.get('gates', [])]}
     values, passes = {}, {}
     for g in gm.get('gates', []):
         col, flags = [], []

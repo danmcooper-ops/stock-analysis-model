@@ -1273,32 +1273,36 @@ def apply_composite_rating_override(results, params=None):
             r['rating'] = rating
 
 
+# 'cut' is the number the pass rule compares against, in the value's own
+# units, so a reader can tell a figure that rounds onto it (10.0%) from the
+# cut itself. FCF Yield's cut is the run's risk-free rate, which the app
+# feed fills in (report_html._build_app_gates).
 _GATE_DISPLAY = {
-    'mos': {'label': 'MoS', 'threshold': 'MoS > 10%', 'target': '> 10%', 'fmt': 'pct1'},
-    'fv_dispersion': {'label': 'FV Dispersion', 'threshold': 'Model MAD <= 15%', 'target': '≤ 15%', 'fmt': 'pct1'},
-    'ebit_ev': {'label': 'EBIT/EV', 'threshold': 'EBIT/EV > 8%', 'target': '> 8%', 'fmt': 'pct1'},
-    'int_coverage': {'label': 'Int Cov', 'threshold': 'IC > 3x', 'target': '> 3×', 'fmt': 'ratio'},
-    'accruals': {'label': 'Accruals', 'threshold': 'Accruals < 8%', 'target': '< 8%', 'fmt': 'pct1'},
-    'shrhldr_yield': {'label': 'Shrhldr Yld', 'threshold': 'Yield > 2%', 'target': '> 2%', 'fmt': 'pct1'},
-    'insider_own': {'label': 'Insider %', 'threshold': 'Insider >= 5%', 'target': '≥ 5%', 'fmt': 'pct1'},
-    'insider_buying': {'label': 'Insider Buys', 'threshold': 'Buy ratio >= 50%', 'target': '≥ 50% buys', 'fmt': 'pct1'},
-    'roic_consistency': {'label': 'ROIC CV', 'threshold': 'CV < 30%', 'target': '< 30%', 'fmt': 'pct1'},
-    'spread': {'label': 'Spread', 'threshold': 'Spread > 7%', 'target': '> 7%', 'fmt': 'pct1'},
-    'incr_roic': {'label': 'Incr ROIC', 'threshold': 'ΔNOPAT/ΔIC > 10%', 'target': '> 10%', 'fmt': 'pct1'},
-    'fund_growth': {'label': 'Fund Growth', 'threshold': 'FG > 3%', 'target': '> 3%', 'fmt': 'pct1'},
-    'margins': {'label': 'Margins', 'threshold': 'Margin >= 0', 'target': '≥ 0', 'fmt': 'pct1'},
-    'rev_volatility': {'label': 'Rev Vol', 'threshold': 'Rev growth σ < 12%', 'target': '< 12%', 'fmt': 'pct1'},
-    'margin_vs_hist': {'label': 'Mgn vs Hist', 'threshold': 'OpM < hist avg + 5pp', 'target': '< hist avg + 5pp', 'fmt': 'pct1'},
-    'net_debt_ebitda': {'label': 'ND/EBITDA', 'threshold': 'ND/EBITDA <= 1.5x', 'target': '≤ 1.5×', 'fmt': 'ratio'},
-    'rev_durability': {'label': '10Y Rev CAGR', 'threshold': '10Y RevCAGR > 2%', 'target': '> 2%', 'fmt': 'pct1'},
-    'sbc_dilution': {'label': 'SBC/Rev', 'threshold': 'SBC/Rev <= 2%', 'target': '≤ 2%', 'fmt': 'pct1'},
-    'p_tbv': {'label': 'P/TBV', 'threshold': 'P/TBV <= 2.5x', 'target': '≤ 2.5×', 'fmt': 'ratio'},
-    'pool_share': {'label': 'Pool Share Δ', 'threshold': '5y profit-pool share CAGR > 0', 'target': '> 0', 'fmt': 'pct1'},
-    'fcf_durability': {'label': '5Y FCF CAGR', 'threshold': '5Y FCF CAGR > 5%', 'target': '> 5%', 'fmt': 'pct1'},
-    'share_shrink': {'label': 'Share Shrink', 'threshold': '5Y Shares CAGR < 0', 'target': '< 0', 'fmt': 'pct1'},
-    'piotroski': {'label': 'Piotroski', 'threshold': 'F-Score >= 7', 'target': '≥ 7', 'fmt': 'int'},
-    'margin_advantage': {'label': 'Margin Adv', 'threshold': 'OpM vs sector > 5pp', 'target': '> 5pp vs sector', 'fmt': 'pct1'},
-    'mult_vs_hist': {'label': 'Mult vs Hist', 'threshold': '>=10% below own 10y median', 'target': '≤ −10% vs 10y median', 'fmt': 'pct1'},
+    'mos': {'label': 'MoS', 'threshold': 'MoS > 10%', 'target': '> 10%', 'fmt': 'pct1', 'cut': 0.1},
+    'fv_dispersion': {'label': 'FV Dispersion', 'threshold': 'Model MAD <= 15%', 'target': '≤ 15%', 'fmt': 'pct1', 'cut': 0.15},
+    'ebit_ev': {'label': 'EBIT/EV', 'threshold': 'EBIT/EV > 8%', 'target': '> 8%', 'fmt': 'pct1', 'cut': 0.08},
+    'int_coverage': {'label': 'Int Cov', 'threshold': 'IC > 3x', 'target': '> 3×', 'fmt': 'ratio', 'cut': 3.0},
+    'accruals': {'label': 'Accruals', 'threshold': 'Accruals < 8%', 'target': '< 8%', 'fmt': 'pct1', 'cut': 0.08},
+    'shrhldr_yield': {'label': 'Shrhldr Yld', 'threshold': 'Yield > 2%', 'target': '> 2%', 'fmt': 'pct1', 'cut': 0.02},
+    'insider_own': {'label': 'Insider %', 'threshold': 'Insider >= 5%', 'target': '≥ 5%', 'fmt': 'pct1', 'cut': 0.05},
+    'insider_buying': {'label': 'Insider Buys', 'threshold': 'Buy ratio >= 50%', 'target': '≥ 50% buys', 'fmt': 'pct1', 'cut': 0.5},
+    'roic_consistency': {'label': 'ROIC CV', 'threshold': 'CV < 30%', 'target': '< 30%', 'fmt': 'pct1', 'cut': 0.3},
+    'spread': {'label': 'Spread', 'threshold': 'Spread > 7%', 'target': '> 7%', 'fmt': 'pct1', 'cut': 0.07},
+    'incr_roic': {'label': 'Incr ROIC', 'threshold': 'ΔNOPAT/ΔIC > 10%', 'target': '> 10%', 'fmt': 'pct1', 'cut': 0.1},
+    'fund_growth': {'label': 'Fund Growth', 'threshold': 'FG > 3%', 'target': '> 3%', 'fmt': 'pct1', 'cut': 0.03},
+    'margins': {'label': 'Margins', 'threshold': 'Margin >= 0', 'target': '≥ 0', 'fmt': 'pct1', 'cut': 0.0},
+    'rev_volatility': {'label': 'Rev Vol', 'threshold': 'Rev growth σ < 12%', 'target': '< 12%', 'fmt': 'pct1', 'cut': 0.12},
+    'margin_vs_hist': {'label': 'Mgn vs Hist', 'threshold': 'OpM < hist avg + 5pp', 'target': '< hist avg + 5pp', 'fmt': 'pct1', 'cut': 0.05},
+    'net_debt_ebitda': {'label': 'ND/EBITDA', 'threshold': 'ND/EBITDA <= 1.5x', 'target': '≤ 1.5×', 'fmt': 'ratio', 'cut': 1.5},
+    'rev_durability': {'label': '10Y Rev CAGR', 'threshold': '10Y RevCAGR > 2%', 'target': '> 2%', 'fmt': 'pct1', 'cut': 0.02},
+    'sbc_dilution': {'label': 'SBC/Rev', 'threshold': 'SBC/Rev <= 2%', 'target': '≤ 2%', 'fmt': 'pct1', 'cut': 0.02},
+    'p_tbv': {'label': 'P/TBV', 'threshold': 'P/TBV <= 2.5x', 'target': '≤ 2.5×', 'fmt': 'ratio', 'cut': 2.5},
+    'pool_share': {'label': 'Pool Share Δ', 'threshold': '5y profit-pool share CAGR > 0', 'target': '> 0', 'fmt': 'pct1', 'cut': 0.0},
+    'fcf_durability': {'label': '5Y FCF CAGR', 'threshold': '5Y FCF CAGR > 5%', 'target': '> 5%', 'fmt': 'pct1', 'cut': 0.05},
+    'share_shrink': {'label': 'Share Shrink', 'threshold': '5Y Shares CAGR < 0', 'target': '< 0', 'fmt': 'pct1', 'cut': 0.0},
+    'piotroski': {'label': 'Piotroski', 'threshold': 'F-Score >= 7', 'target': '≥ 7', 'fmt': 'int', 'cut': 7},
+    'margin_advantage': {'label': 'Margin Adv', 'threshold': 'OpM vs sector > 5pp', 'target': '> 5pp vs sector', 'fmt': 'pct1', 'cut': 0.05},
+    'mult_vs_hist': {'label': 'Mult vs Hist', 'threshold': '>10% below own 10y median', 'target': '< −10% vs 10y median', 'fmt': 'pct1', 'cut': -0.1},
     'fcf_yield': {'label': 'FCF Yield', 'threshold': 'FCF Yield > risk-free', 'target': '> risk-free', 'fmt': 'pct1'},
 }
 
@@ -1331,6 +1335,8 @@ def gate_metadata(params=None):
             'fmt': display.get('fmt', 'ratio'),
             'weight': gate.weight,
         })
+        if display.get('cut') is not None:
+            gates[-1]['cut'] = display['cut']
 
     categories = []
     # Order matters — driver of left-to-right column order in the Financial
