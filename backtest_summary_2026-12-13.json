@@ -1,0 +1,6120 @@
+{
+  "date": "2026-12-13",
+  "horizons": [
+    30,
+    90,
+    180
+  ],
+  "since": "2026-07-06",
+  "provenance": {
+    "git_sha": "27adce4a93422cce631c015b4eaeb9d8a0dcd275",
+    "current_params_hash": "e91ab9df1845",
+    "min_return_coverage": 0.9,
+    "snapshots_loaded": 107,
+    "snapshots_usable": 107
+  },
+  "snapshots": [
+    "2026-07-06",
+    "2026-07-07",
+    "2026-07-08",
+    "2026-07-10",
+    "2026-07-13",
+    "2026-07-14",
+    "2026-07-15",
+    "2026-07-16",
+    "2026-07-17",
+    "2026-07-20",
+    "2026-07-21",
+    "2026-07-22",
+    "2026-07-23",
+    "2026-07-24",
+    "2026-07-27",
+    "2026-07-28",
+    "2026-07-29",
+    "2026-07-30",
+    "2026-07-31",
+    "2026-08-03",
+    "2026-08-04",
+    "2026-08-05",
+    "2026-08-07",
+    "2026-08-10",
+    "2026-08-11",
+    "2026-08-12",
+    "2026-08-13",
+    "2026-08-14",
+    "2026-08-17",
+    "2026-08-18",
+    "2026-08-19",
+    "2026-08-21",
+    "2026-08-25",
+    "2026-08-26",
+    "2026-08-28",
+    "2026-08-31",
+    "2026-09-01",
+    "2026-09-02",
+    "2026-09-03",
+    "2026-09-04",
+    "2026-09-08",
+    "2026-09-09",
+    "2026-09-11",
+    "2026-09-14",
+    "2026-09-15",
+    "2026-09-16",
+    "2026-09-17",
+    "2026-09-18",
+    "2026-09-21",
+    "2026-09-22",
+    "2026-09-23",
+    "2026-09-24",
+    "2026-09-25",
+    "2026-09-28",
+    "2026-09-29",
+    "2026-09-30",
+    "2026-10-01",
+    "2026-10-02",
+    "2026-10-05",
+    "2026-10-06",
+    "2026-10-07",
+    "2026-10-08",
+    "2026-10-09",
+    "2026-10-12",
+    "2026-10-13",
+    "2026-10-14",
+    "2026-10-15",
+    "2026-10-16",
+    "2026-10-19",
+    "2026-10-20",
+    "2026-10-21",
+    "2026-10-22",
+    "2026-10-23",
+    "2026-10-26",
+    "2026-10-27",
+    "2026-10-28",
+    "2026-10-29",
+    "2026-10-30",
+    "2026-11-02",
+    "2026-11-03",
+    "2026-11-04",
+    "2026-11-05",
+    "2026-11-06",
+    "2026-11-09",
+    "2026-11-10",
+    "2026-11-11"
+  ],
+  "skipped_snapshots": [],
+  "unmeasured": [],
+  "deferred": [
+    {
+      "run_date": "2026-09-14",
+      "horizon": 90,
+      "reason": "SPY bars end 2026-12-11, before the 2026-12-13 eval date"
+    },
+    {
+      "run_date": "2026-11-12",
+      "horizon": 30,
+      "reason": "SPY bars end 2026-12-11, before the 2026-12-12 eval date"
+    },
+    {
+      "run_date": "2026-11-13",
+      "horizon": 30,
+      "reason": "SPY bars end 2026-12-11, before the 2026-12-13 eval date"
+    }
+  ],
+  "coverage": [
+    {
+      "run_date": "2026-07-06",
+      "horizon": 30,
+      "rows": 2259,
+      "measured": 2145,
+      "priced": 2145,
+      "implausible": 0,
+      "coverage": 0.9495,
+      "from_cache": false,
+      "delisted_by_rating": {
+        "HOLD": {
+          "merger": 4
+        },
+        "PASS": {
+          "merger": 6
+        }
+      },
+      "gone_before_snapshot": 5,
+      "unpriced_by_rating": {
+        "BUY": 4,
+        "HOLD": 60,
+        "LEAN BUY": 4,
+        "PASS": 41
+      }
+    },
+    {
+      "run_date": "2026-07-07",
+      "horizon": 30,
+      "rows": 2260,
+      "measured": 2146,
+      "priced": 2146,
+      "implausible": 0,
+      "coverage": 0.9496,
+      "from_cache": false,
+      "delisted_by_rating": {
+        "HOLD": {
+          "merger": 4
+        },
+        "PASS": {
+          "merger": 6
+        }
+      },
+      "gone_before_snapshot": 5,
+      "unpriced_by_rating": {
+        "BUY": 5,
+        "HOLD": 59,
+        "LEAN BUY": 4,
+        "PASS": 41
+      }
+    },
+    {
+      "run_date": "2026-07-08",
+      "horizon": 30,
+      "rows": 2261,
+      "measured": 2149,
+      "priced": 2149,
+      "implausible": 0,
+      "coverage": 0.9505,
+      "from_cache": false,
+      "delisted_by_rating": {
+        "HOLD": {
+          "merger": 4
+        },
+        "PASS": {
+          "merger": 6
+        }
+      },
+      "gone_before_snapshot": 5,
+      "unpriced_by_rating": {
+        "BUY": 5,
+        "HOLD": 57,
+        "LEAN BUY": 4,
+        "PASS": 41
+      }
+    },
+    {
+      "run_date": "2026-07-10",
+      "horizon": 30,
+      "rows": 2261,
+      "measured": 2143,
+      "priced": 2143,
+      "implausible": 0,
+      "coverage": 0.9478,
+      "from_cache": false,
+      "delisted_by_rating": {
+        "HOLD": {
+          "merger": 3
+        },
+        "LEAN BUY": {
+          "merger": 2
+        },
+        "PASS": {
+          "merger": 5
+        }
+      },
+      "gone_before_snapshot": 6,
+      "unpriced_by_rating": {
+        "BUY": 1,
+        "HOLD": 58,
+        "LEAN BUY": 8,
+        "PASS": 45
+      }
+    },
+    {
+      "run_date": "2026-07-13",
+      "horizon": 30,
+      "rows": 2244,
+      "measured": 2129,
+      "priced": 2129,
+      "implausible": 0,
+      "coverage": 0.9488,
+      "from_cache": false,
+      "delisted_by_rating": {
+        "HOLD": {
+          "merger": 2
+        },
+        "LEAN BUY": {
+          "merger": 2
+        },
+        "PASS": {
+          "merger": 4
+        }
+      },
+      "gone_before_snapshot": 7,
+      "unpriced_by_rating": {
+        "BUY": 1,
+        "HOLD": 57,
+        "LEAN BUY": 9,
+        "PASS": 41
+      }
+    },
+    {
+      "run_date": "2026-07-14",
+      "horizon": 30,
+      "rows": 2266,
+      "measured": 2150,
+      "priced": 2150,
+      "implausible": 0,
+      "coverage": 0.9488,
+      "from_cache": false,
+      "delisted_by_rating": {
+        "HOLD": {
+          "merger": 2
+        },
+        "LEAN BUY": {
+          "merger": 2
+        },
+        "PASS": {
+          "merger": 5
+        }
+      },
+      "gone_before_snapshot": 7,
+      "unpriced_by_rating": {
+        "BUY": 1,
+        "HOLD": 59,
+        "LEAN BUY": 7,
+        "PASS": 42
+      }
+    },
+    {
+      "run_date": "2026-07-15",
+      "horizon": 30,
+      "rows": 2266,
+      "measured": 2152,
+      "priced": 2153,
+      "implausible": 1,
+      "coverage": 0.9501,
+      "from_cache": false,
+      "delisted_by_rating": {
+        "HOLD": {
+          "merger": 2
+        },
+        "LEAN BUY": {
+          "merger": 2
+        },
+        "PASS": {
+          "merger": 4
+        }
+      },
+      "gone_before_snapshot": 8,
+      "unpriced_by_rating": {
+        "BUY": 1,
+        "HOLD": 59,
+        "LEAN BUY": 5,
+        "PASS": 41
+      }
+    },
+    {
+      "run_date": "2026-07-16",
+      "horizon": 30,
+      "rows": 2266,
+      "measured": 2152,
+      "priced": 2153,
+      "implausible": 1,
+      "coverage": 0.9501,
+      "from_cache": false,
+      "delisted_by_rating": {
+        "HOLD": {
+          "merger": 2
+        },
+        "LEAN BUY": {
+          "merger": 2
+        },
+        "PASS": {
+          "merger": 4
+        }
+      },
+      "gone_before_snapshot": 8,
+      "unpriced_by_rating": {
+        "BUY": 1,
+        "HOLD": 57,
+        "LEAN BUY": 5,
+        "PASS": 43
+      }
+    },
+    {
+      "run_date": "2026-07-17",
+      "horizon": 30,
+      "rows": 2267,
+      "measured": 2154,
+      "priced": 2155,
+      "implausible": 1,
+      "coverage": 0.9506,
+      "from_cache": false,
+      "delisted_by_rating": {
+        "HOLD": {
+          "merger": 2
+        },
+        "LEAN BUY": {
+          "merger": 1
+        },
+        "PASS": {
+          "merger": 4
+        }
+      },
+      "gone_before_snapshot": 9,
+      "unpriced_by_rating": {
+        "BUY": 1,
+        "HOLD": 56,
+        "LEAN BUY": 5,
+        "PASS": 42
+      }
+    },
+    {
+      "run_date": "2026-07-20",
+      "horizon": 30,
+      "rows": 2261,
+      "measured": 2150,
+      "priced": 2151,
+      "implausible": 1,
+      "coverage": 0.9513,
+      "from_cache": false,
+      "delisted_by_rating": {
+        "HOLD": {
+          "merger": 3
+        },
+        "LEAN BUY": {
+          "merger": 1
+        },
+        "PASS": {
+          "merger": 4
+        }
+      },
+      "gone_before_snapshot": 9,
+      "unpriced_by_rating": {
+        "BUY": 1,
+        "HOLD": 55,
+        "LEAN BUY": 6,
+        "PASS": 40
+      }
+    },
+    {
+      "run_date": "2026-07-21",
+      "horizon": 30,
+      "rows": 2270,
+      "measured": 2157,
+      "priced": 2158,
+      "implausible": 1,
+      "coverage": 0.9507,
+      "from_cache": false,
+      "delisted_by_rating": {
+        "HOLD": {
+          "merger": 2
+        },
+        "LEAN BUY": {
+          "merger": 2
+        },
+        "PASS": {
+          "merger": 4
+        }
+      },
+      "gone_before_snapshot": 8,
+      "unpriced_by_rating": {
+        "BUY": 1,
+        "HOLD": 57,
+        "LEAN BUY": 6,
+        "PASS": 41
+      }
+    },
+    {
+      "run_date": "2026-07-22",
+      "horizon": 30,
+      "rows": 2171,
+      "measured": 2061,
+      "priced": 2062,
+      "implausible": 1,
+      "coverage": 0.9498,
+      "from_cache": false,
+      "delisted_by_rating": {
+        "HOLD": {
+          "merger": 2
+        },
+        "LEAN BUY": {
+          "merger": 2
+        },
+        "PASS": {
+          "merger": 3
+        }
+      },
+      "gone_before_snapshot": 9,
+      "unpriced_by_rating": {
+        "BUY": 1,
+        "HOLD": 59,
+        "LEAN BUY": 5,
+        "PASS": 36
+      }
+    },
+    {
+      "run_date": "2026-07-23",
+      "horizon": 30,
+      "rows": 2257,
+      "measured": 2142,
+      "priced": 2143,
+      "implausible": 1,
+      "coverage": 0.9495,
+      "from_cache": false,
+      "delisted_by_rating": {
+        "HOLD": {
+          "merger": 2
+        },
+        "PASS": {
+          "merger": 4
+        }
+      },
+      "gone_before_snapshot": 10,
+      "unpriced_by_rating": {
+        "BUY": 1,
+        "HOLD": 61,
+        "LEAN BUY": 3,
+        "PASS": 40
+      }
+    },
+    {
+      "run_date": "2026-07-24",
+      "horizon": 30,
+      "rows": 2256,
+      "measured": 2142,
+      "priced": 2143,
+      "implausible": 1,
+      "coverage": 0.9499,
+      "from_cache": false,
+      "delisted_by_rating": {
+        "HOLD": {
+          "merger": 2
+        },
+        "PASS": {
+          "merger": 4
+        }
+      },
+      "gone_before_snapshot": 10,
+      "unpriced_by_rating": {
+        "BUY": 1,
+        "HOLD": 61,
+        "LEAN BUY": 3,
+        "PASS": 39
+      }
+    },
+    {
+      "run_date": "2026-07-27",
+      "horizon": 30,
+      "rows": 2255,
+      "measured": 2143,
+      "priced": 2144,
+      "implausible": 1,
+      "coverage": 0.9508,
+      "from_cache": false,
+      "delisted_by_rating": {
+        "HOLD": {
+          "merger": 2
+        },
+        "PASS": {
+          "merger": 5
+        }
+      },
+      "gone_before_snapshot": 10,
+      "unpriced_by_rating": {
+        "BUY": 1,
+        "HOLD": 59,
+        "LEAN BUY": 2,
+        "PASS": 40
+      }
+    },
+    {
+      "run_date": "2026-07-28",
+      "horizon": 30,
+      "rows": 2255,
+      "measured": 2146,
+      "priced": 2147,
+      "implausible": 1,
+      "coverage": 0.9521,
+      "from_cache": false,
+      "delisted_by_rating": {
+        "HOLD": {
+          "merger": 2
+        },
+        "PASS": {
+          "merger": 5
+        }
+      },
+      "gone_before_snapshot": 10,
+      "unpriced_by_rating": {
+        "BUY": 1,
+        "HOLD": 57,
+        "LEAN BUY": 2,
+        "PASS": 39
+      }
+    },
+    {
+      "run_date": "2026-07-29",
+      "horizon": 30,
+      "rows": 2244,
+      "measured": 2138,
+      "priced": 2140,
+      "implausible": 2,
+      "coverage": 0.9537,
+      "from_cache": false,
+      "delisted_by_rating": {
+        "HOLD": {
+          "merger": 3
+        },
+        "PASS": {
+          "merger": 5
+        }
+      },
+      "gone_before_snapshot": 10,
+      "unpriced_by_rating": {
+        "BUY": 1,
+        "HOLD": 54,
+        "LEAN BUY": 2,
+        "PASS": 39
+      }
+    },
+    {
+      "run_date": "2026-07-30",
+      "horizon": 30,
+      "rows": 2316,
+      "measured": 2203,
+      "priced": 2205,
+      "implausible": 2,
+      "coverage": 0.9521,
+      "from_cache": false,
+      "delisted_by_rating": {
+        "HOLD": {
+          "merger": 2
+        },
+        "LEAN BUY": {
+          "merger": 1
+        },
+        "PASS": {
+          "merger": 5
+        }
+      },
+      "gone_before_snapshot": 10,
+      "unpriced_by_rating": {
+        "BUY": 1,
+        "HOLD": 59,
+        "LEAN BUY": 2,
+        "PASS": 41
+      }
+    },
+    {
+      "run_date": "2026-07-31",
+      "horizon": 30,
+      "rows": 2316,
+      "measured": 2208,
+      "priced": 2210,
+      "implausible": 2,
+      "coverage": 0.9542,
+      "from_cache": false,
+      "delisted_by_rating": {
+        "HOLD": {
+          "merger": 2
+        },
+        "LEAN BUY": {
+          "merger": 1
+        },
+        "PASS": {
+          "merger": 5
+        }
+      },
+      "gone_before_snapshot": 9,
+      "unpriced_by_rating": {
+        "BUY": 1,
+        "HOLD": 56,
+        "LEAN BUY": 2,
+        "PASS": 40
+      }
+    },
+    {
+      "run_date": "2026-08-03",
+      "horizon": 30,
+      "rows": 2324,
+      "measured": 2213,
+      "priced": 2215,
+      "implausible": 2,
+      "coverage": 0.9531,
+      "from_cache": false,
+      "delisted_by_rating": {
+        "HOLD": {
+          "merger": 1
+        },
+        "LEAN BUY": {
+          "merger": 1
+        },
+        "PASS": {
+          "merger": 4
+        }
+      },
+      "gone_before_snapshot": 11,
+      "unpriced_by_rating": {
+        "BUY": 1,
+        "HOLD": 59,
+        "LEAN BUY": 1,
+        "PASS": 39
+      }
+    },
+    {
+      "run_date": "2026-08-04",
+      "horizon": 30,
+      "rows": 2322,
+      "measured": 2212,
+      "priced": 2214,
+      "implausible": 2,
+      "coverage": 0.9535,
+      "from_cache": false,
+      "delisted_by_rating": {
+        "HOLD": {
+          "merger": 1
+        },
+        "LEAN BUY": {
+          "merger": 1
+        },
+        "PASS": {
+          "merger": 4
+        }
+      },
+      "gone_before_snapshot": 10,
+      "unpriced_by_rating": {
+        "BUY": 1,
+        "HOLD": 60,
+        "LEAN BUY": 1,
+        "PASS": 38
+      }
+    },
+    {
+      "run_date": "2026-08-05",
+      "horizon": 30,
+      "rows": 2322,
+      "measured": 2212,
+      "priced": 2214,
+      "implausible": 2,
+      "coverage": 0.9535,
+      "from_cache": false,
+      "delisted_by_rating": {
+        "HOLD": {
+          "merger": 1
+        },
+        "LEAN BUY": {
+          "merger": 1
+        },
+        "PASS": {
+          "merger": 3
+        }
+      },
+      "gone_before_snapshot": 11,
+      "unpriced_by_rating": {
+        "BUY": 1,
+        "HOLD": 59,
+        "LEAN BUY": 1,
+        "PASS": 38
+      }
+    },
+    {
+      "run_date": "2026-08-07",
+      "horizon": 30,
+      "rows": 2326,
+      "measured": 2212,
+      "priced": 2214,
+      "implausible": 2,
+      "coverage": 0.9518,
+      "from_cache": false,
+      "delisted_by_rating": {
+        "HOLD": {
+          "merger": 1
+        },
+        "LEAN BUY": {
+          "merger": 1
+        },
+        "PASS": {
+          "merger": 3
+        }
+      },
+      "gone_before_snapshot": 12,
+      "unpriced_by_rating": {
+        "BUY": 1,
+        "HOLD": 62,
+        "LEAN BUY": 1,
+        "PASS": 38
+      }
+    },
+    {
+      "run_date": "2026-08-10",
+      "horizon": 30,
+      "rows": 2327,
+      "measured": 2212,
+      "priced": 2214,
+      "implausible": 2,
+      "coverage": 0.9514,
+      "from_cache": false,
+      "delisted_by_rating": {
+        "LEAN BUY": {
+          "merger": 1
+        },
+        "PASS": {
+          "merger": 3
+        }
+      },
+      "gone_before_snapshot": 13,
+      "unpriced_by_rating": {
+        "BUY": 1,
+        "HOLD": 57,
+        "LEAN BUY": 4,
+        "PASS": 40
+      }
+    },
+    {
+      "run_date": "2026-08-11",
+      "horizon": 30,
+      "rows": 2326,
+      "measured": 2217,
+      "priced": 2219,
+      "implausible": 2,
+      "coverage": 0.954,
+      "from_cache": false,
+      "delisted_by_rating": {
+        "LEAN BUY": {
+          "merger": 1
+        },
+        "PASS": {
+          "merger": 3
+        }
+      },
+      "gone_before_snapshot": 9,
+      "unpriced_by_rating": {
+        "HOLD": 56,
+        "LEAN BUY": 5,
+        "PASS": 39
+      }
+    },
+    {
+      "run_date": "2026-08-12",
+      "horizon": 30,
+      "rows": 2326,
+      "measured": 2217,
+      "priced": 2219,
+      "implausible": 2,
+      "coverage": 0.954,
+      "from_cache": false,
+      "delisted_by_rating": {
+        "LEAN BUY": {
+          "merger": 1
+        },
+        "PASS": {
+          "merger": 3
+        }
+      },
+      "gone_before_snapshot": 9,
+      "unpriced_by_rating": {
+        "BUY": 1,
+        "HOLD": 56,
+        "LEAN BUY": 4,
+        "PASS": 39
+      }
+    },
+    {
+      "run_date": "2026-08-13",
+      "horizon": 30,
+      "rows": 2326,
+      "measured": 2215,
+      "priced": 2217,
+      "implausible": 2,
+      "coverage": 0.9531,
+      "from_cache": false,
+      "delisted_by_rating": {
+        "LEAN BUY": {
+          "merger": 1
+        },
+        "PASS": {
+          "merger": 3
+        }
+      },
+      "gone_before_snapshot": 9,
+      "unpriced_by_rating": {
+        "BUY": 1,
+        "HOLD": 56,
+        "LEAN BUY": 4,
+        "PASS": 41
+      }
+    },
+    {
+      "run_date": "2026-08-14",
+      "horizon": 30,
+      "rows": 2307,
+      "measured": 2195,
+      "priced": 2196,
+      "implausible": 1,
+      "coverage": 0.9519,
+      "from_cache": false,
+      "delisted_by_rating": {
+        "LEAN BUY": {
+          "merger": 1
+        },
+        "PASS": {
+          "merger": 3
+        }
+      },
+      "gone_before_snapshot": 9,
+      "unpriced_by_rating": {
+        "BUY": 1,
+        "HOLD": 56,
+        "LEAN BUY": 4,
+        "PASS": 42
+      }
+    },
+    {
+      "run_date": "2026-08-17",
+      "horizon": 30,
+      "rows": 2324,
+      "measured": 2218,
+      "priced": 2219,
+      "implausible": 1,
+      "coverage": 0.9548,
+      "from_cache": false,
+      "delisted_by_rating": {
+        "LEAN BUY": {
+          "merger": 1
+        },
+        "PASS": {
+          "merger": 3
+        }
+      },
+      "gone_before_snapshot": 9,
+      "unpriced_by_rating": {
+        "BUY": 1,
+        "HOLD": 55,
+        "LEAN BUY": 1,
+        "PASS": 40
+      }
+    },
+    {
+      "run_date": "2026-08-18",
+      "horizon": 30,
+      "rows": 2315,
+      "measured": 2208,
+      "priced": 2209,
+      "implausible": 1,
+      "coverage": 0.9542,
+      "from_cache": false,
+      "delisted_by_rating": {
+        "LEAN BUY": {
+          "merger": 1
+        },
+        "PASS": {
+          "merger": 2
+        }
+      },
+      "gone_before_snapshot": 10,
+      "unpriced_by_rating": {
+        "BUY": 1,
+        "HOLD": 56,
+        "LEAN BUY": 1,
+        "PASS": 39
+      }
+    },
+    {
+      "run_date": "2026-08-19",
+      "horizon": 30,
+      "rows": 2329,
+      "measured": 2220,
+      "priced": 2221,
+      "implausible": 1,
+      "coverage": 0.9536,
+      "from_cache": false,
+      "delisted_by_rating": {
+        "LEAN BUY": {
+          "merger": 1
+        },
+        "PASS": {
+          "merger": 2
+        }
+      },
+      "gone_before_snapshot": 10,
+      "unpriced_by_rating": {
+        "BUY": 1,
+        "HOLD": 58,
+        "LEAN BUY": 1,
+        "PASS": 39
+      }
+    },
+    {
+      "run_date": "2026-08-21",
+      "horizon": 30,
+      "rows": 2331,
+      "measured": 2219,
+      "priced": 2220,
+      "implausible": 1,
+      "coverage": 0.9524,
+      "from_cache": false,
+      "delisted_by_rating": {
+        "LEAN BUY": {
+          "merger": 1
+        },
+        "PASS": {
+          "merger": 1
+        }
+      },
+      "gone_before_snapshot": 11,
+      "unpriced_by_rating": {
+        "BUY": 2,
+        "HOLD": 59,
+        "PASS": 40
+      }
+    },
+    {
+      "run_date": "2026-08-25",
+      "horizon": 30,
+      "rows": 2335,
+      "measured": 2226,
+      "priced": 2227,
+      "implausible": 1,
+      "coverage": 0.9537,
+      "from_cache": false,
+      "delisted_by_rating": {
+        "LEAN BUY": {
+          "merger": 1
+        },
+        "PASS": {
+          "merger": 1
+        }
+      },
+      "gone_before_snapshot": 11,
+      "unpriced_by_rating": {
+        "BUY": 2,
+        "HOLD": 57,
+        "PASS": 39
+      }
+    },
+    {
+      "run_date": "2026-08-26",
+      "horizon": 30,
+      "rows": 2337,
+      "measured": 2225,
+      "priced": 2226,
+      "implausible": 1,
+      "coverage": 0.9525,
+      "from_cache": false,
+      "delisted_by_rating": {
+        "LEAN BUY": {
+          "merger": 1
+        }
+      },
+      "gone_before_snapshot": 12,
+      "unpriced_by_rating": {
+        "BUY": 2,
+        "HOLD": 58,
+        "PASS": 40
+      }
+    },
+    {
+      "run_date": "2026-08-28",
+      "horizon": 30,
+      "rows": 2335,
+      "measured": 2219,
+      "priced": 2219,
+      "implausible": 0,
+      "coverage": 0.9503,
+      "from_cache": false,
+      "delisted_by_rating": {},
+      "gone_before_snapshot": 12,
+      "unpriced_by_rating": {
+        "BUY": 2,
+        "HOLD": 59,
+        "PASS": 43
+      }
+    },
+    {
+      "run_date": "2026-08-31",
+      "horizon": 30,
+      "rows": 2336,
+      "measured": 2223,
+      "priced": 2223,
+      "implausible": 0,
+      "coverage": 0.9516,
+      "from_cache": false,
+      "delisted_by_rating": {},
+      "gone_before_snapshot": 12,
+      "unpriced_by_rating": {
+        "BUY": 2,
+        "HOLD": 60,
+        "PASS": 39
+      }
+    },
+    {
+      "run_date": "2026-09-01",
+      "horizon": 30,
+      "rows": 2247,
+      "measured": 2157,
+      "priced": 2158,
+      "implausible": 1,
+      "coverage": 0.9604,
+      "from_cache": false,
+      "delisted_by_rating": {
+        "PASS": {
+          "merger": 1
+        }
+      },
+      "gone_before_snapshot": 2,
+      "unpriced_by_rating": {
+        "HOLD": 51,
+        "LEAN BUY": 1,
+        "PASS": 36
+      }
+    },
+    {
+      "run_date": "2026-09-02",
+      "horizon": 30,
+      "rows": 2466,
+      "measured": 2365,
+      "priced": 2365,
+      "implausible": 0,
+      "coverage": 0.959,
+      "from_cache": false,
+      "delisted_by_rating": {
+        "PASS": {
+          "merger": 1
+        }
+      },
+      "gone_before_snapshot": 3,
+      "unpriced_by_rating": {
+        "BUY": 2,
+        "HOLD": 64,
+        "PASS": 32
+      }
+    },
+    {
+      "run_date": "2026-09-03",
+      "horizon": 30,
+      "rows": 2471,
+      "measured": 2369,
+      "priced": 2369,
+      "implausible": 0,
+      "coverage": 0.9587,
+      "from_cache": false,
+      "delisted_by_rating": {
+        "PASS": {
+          "merger": 1
+        }
+      },
+      "gone_before_snapshot": 3,
+      "unpriced_by_rating": {
+        "BUY": 2,
+        "HOLD": 65,
+        "PASS": 32
+      }
+    },
+    {
+      "run_date": "2026-09-04",
+      "horizon": 30,
+      "rows": 2472,
+      "measured": 2369,
+      "priced": 2369,
+      "implausible": 0,
+      "coverage": 0.9583,
+      "from_cache": false,
+      "delisted_by_rating": {
+        "PASS": {
+          "merger": 1
+        }
+      },
+      "gone_before_snapshot": 3,
+      "unpriced_by_rating": {
+        "BUY": 2,
+        "HOLD": 66,
+        "PASS": 32
+      }
+    },
+    {
+      "run_date": "2026-09-08",
+      "horizon": 30,
+      "rows": 2235,
+      "measured": 2137,
+      "priced": 2137,
+      "implausible": 0,
+      "coverage": 0.9562,
+      "from_cache": false,
+      "delisted_by_rating": {
+        "PASS": {
+          "merger": 2
+        }
+      },
+      "gone_before_snapshot": 1,
+      "unpriced_by_rating": {
+        "BUY": 2,
+        "HOLD": 65,
+        "PASS": 30
+      }
+    },
+    {
+      "run_date": "2026-09-09",
+      "horizon": 30,
+      "rows": 2471,
+      "measured": 2366,
+      "priced": 2367,
+      "implausible": 1,
+      "coverage": 0.9579,
+      "from_cache": false,
+      "delisted_by_rating": {
+        "PASS": {
+          "merger": 2
+        }
+      },
+      "gone_before_snapshot": 2,
+      "unpriced_by_rating": {
+        "BUY": 2,
+        "HOLD": 64,
+        "PASS": 37
+      }
+    },
+    {
+      "run_date": "2026-09-11",
+      "horizon": 30,
+      "rows": 2486,
+      "measured": 2377,
+      "priced": 2377,
+      "implausible": 0,
+      "coverage": 0.9562,
+      "from_cache": false,
+      "delisted_by_rating": {
+        "PASS": {
+          "merger": 2
+        }
+      },
+      "gone_before_snapshot": 2,
+      "unpriced_by_rating": {
+        "BUY": 2,
+        "HOLD": 69,
+        "LEAN BUY": 1,
+        "PASS": 35
+      }
+    },
+    {
+      "run_date": "2026-09-14",
+      "horizon": 30,
+      "rows": 2489,
+      "measured": 2378,
+      "priced": 2378,
+      "implausible": 0,
+      "coverage": 0.9554,
+      "from_cache": false,
+      "delisted_by_rating": {
+        "HOLD": {
+          "merger": 1
+        },
+        "PASS": {
+          "merger": 2
+        }
+      },
+      "gone_before_snapshot": 2,
+      "unpriced_by_rating": {
+        "BUY": 2,
+        "HOLD": 71,
+        "LEAN BUY": 1,
+        "PASS": 35
+      }
+    },
+    {
+      "run_date": "2026-09-15",
+      "horizon": 30,
+      "rows": 2490,
+      "measured": 2381,
+      "priced": 2381,
+      "implausible": 0,
+      "coverage": 0.9562,
+      "from_cache": false,
+      "delisted_by_rating": {
+        "HOLD": {
+          "merger": 1
+        },
+        "PASS": {
+          "merger": 3
+        }
+      },
+      "gone_before_snapshot": 2,
+      "unpriced_by_rating": {
+        "BUY": 2,
+        "HOLD": 69,
+        "LEAN BUY": 1,
+        "PASS": 35
+      }
+    },
+    {
+      "run_date": "2026-09-16",
+      "horizon": 30,
+      "rows": 2491,
+      "measured": 2382,
+      "priced": 2382,
+      "implausible": 0,
+      "coverage": 0.9562,
+      "from_cache": false,
+      "delisted_by_rating": {
+        "HOLD": {
+          "merger": 1
+        },
+        "PASS": {
+          "merger": 3
+        }
+      },
+      "gone_before_snapshot": 2,
+      "unpriced_by_rating": {
+        "BUY": 2,
+        "HOLD": 67,
+        "LEAN BUY": 1,
+        "PASS": 37
+      }
+    },
+    {
+      "run_date": "2026-09-17",
+      "horizon": 30,
+      "rows": 2492,
+      "measured": 2382,
+      "priced": 2382,
+      "implausible": 0,
+      "coverage": 0.9559,
+      "from_cache": false,
+      "delisted_by_rating": {
+        "HOLD": {
+          "merger": 2
+        },
+        "PASS": {
+          "merger": 3
+        }
+      },
+      "gone_before_snapshot": 2,
+      "unpriced_by_rating": {
+        "BUY": 2,
+        "HOLD": 71,
+        "LEAN BUY": 1,
+        "PASS": 34
+      }
+    },
+    {
+      "run_date": "2026-09-18",
+      "horizon": 30,
+      "rows": 2499,
+      "measured": 2388,
+      "priced": 2389,
+      "implausible": 1,
+      "coverage": 0.956,
+      "from_cache": false,
+      "delisted_by_rating": {
+        "HOLD": {
+          "merger": 2
+        },
+        "PASS": {
+          "merger": 3
+        }
+      },
+      "gone_before_snapshot": 2,
+      "unpriced_by_rating": {
+        "BUY": 2,
+        "HOLD": 67,
+        "LEAN BUY": 1,
+        "PASS": 39
+      }
+    },
+    {
+      "run_date": "2026-09-21",
+      "horizon": 30,
+      "rows": 2499,
+      "measured": 2391,
+      "priced": 2392,
+      "implausible": 1,
+      "coverage": 0.9572,
+      "from_cache": false,
+      "delisted_by_rating": {
+        "HOLD": {
+          "merger": 3
+        },
+        "PASS": {
+          "merger": 3
+        }
+      },
+      "gone_before_snapshot": 2,
+      "unpriced_by_rating": {
+        "BUY": 2,
+        "HOLD": 66,
+        "LEAN BUY": 1,
+        "PASS": 37
+      }
+    },
+    {
+      "run_date": "2026-09-22",
+      "horizon": 30,
+      "rows": 2515,
+      "measured": 2408,
+      "priced": 2409,
+      "implausible": 1,
+      "coverage": 0.9579,
+      "from_cache": false,
+      "delisted_by_rating": {
+        "HOLD": {
+          "merger": 3
+        },
+        "PASS": {
+          "merger": 3
+        }
+      },
+      "gone_before_snapshot": 2,
+      "unpriced_by_rating": {
+        "BUY": 3,
+        "HOLD": 67,
+        "PASS": 35
+      }
+    },
+    {
+      "run_date": "2026-09-23",
+      "horizon": 30,
+      "rows": 2522,
+      "measured": 2416,
+      "priced": 2416,
+      "implausible": 0,
+      "coverage": 0.958,
+      "from_cache": false,
+      "delisted_by_rating": {
+        "HOLD": {
+          "merger": 3
+        },
+        "PASS": {
+          "merger": 3
+        }
+      },
+      "gone_before_snapshot": 2,
+      "unpriced_by_rating": {
+        "BUY": 2,
+        "HOLD": 65,
+        "PASS": 37
+      }
+    },
+    {
+      "run_date": "2026-09-24",
+      "horizon": 30,
+      "rows": 2524,
+      "measured": 2412,
+      "priced": 2413,
+      "implausible": 1,
+      "coverage": 0.956,
+      "from_cache": false,
+      "delisted_by_rating": {
+        "HOLD": {
+          "merger": 3
+        },
+        "PASS": {
+          "merger": 4
+        }
+      },
+      "gone_before_snapshot": 2,
+      "unpriced_by_rating": {
+        "BUY": 3,
+        "HOLD": 66,
+        "PASS": 41
+      }
+    },
+    {
+      "run_date": "2026-09-25",
+      "horizon": 30,
+      "rows": 2531,
+      "measured": 2419,
+      "priced": 2419,
+      "implausible": 0,
+      "coverage": 0.9557,
+      "from_cache": false,
+      "delisted_by_rating": {
+        "HOLD": {
+          "merger": 2
+        },
+        "PASS": {
+          "merger": 5
+        }
+      },
+      "gone_before_snapshot": 2,
+      "unpriced_by_rating": {
+        "BUY": 3,
+        "HOLD": 58,
+        "PASS": 49
+      }
+    },
+    {
+      "run_date": "2026-09-28",
+      "horizon": 30,
+      "rows": 2525,
+      "measured": 2419,
+      "priced": 2419,
+      "implausible": 0,
+      "coverage": 0.958,
+      "from_cache": false,
+      "delisted_by_rating": {
+        "HOLD": {
+          "merger": 4
+        },
+        "PASS": {
+          "merger": 4
+        }
+      },
+      "gone_before_snapshot": 0,
+      "unpriced_by_rating": {
+        "BUY": 2,
+        "HOLD": 60,
+        "PASS": 44
+      }
+    },
+    {
+      "run_date": "2026-09-29",
+      "horizon": 30,
+      "rows": 2514,
+      "measured": 2417,
+      "priced": 2417,
+      "implausible": 0,
+      "coverage": 0.9614,
+      "from_cache": false,
+      "delisted_by_rating": {
+        "HOLD": {
+          "merger": 3
+        },
+        "PASS": {
+          "merger": 4
+        }
+      },
+      "gone_before_snapshot": 0,
+      "unpriced_by_rating": {
+        "BUY": 3,
+        "HOLD": 53,
+        "PASS": 41
+      }
+    },
+    {
+      "run_date": "2026-09-30",
+      "horizon": 30,
+      "rows": 2434,
+      "measured": 2353,
+      "priced": 2354,
+      "implausible": 1,
+      "coverage": 0.9671,
+      "from_cache": false,
+      "delisted_by_rating": {
+        "HOLD": {
+          "merger": 4
+        },
+        "PASS": {
+          "merger": 4
+        }
+      },
+      "gone_before_snapshot": 0,
+      "unpriced_by_rating": {
+        "BUY": 1,
+        "HOLD": 48,
+        "PASS": 32
+      }
+    },
+    {
+      "run_date": "2026-10-01",
+      "horizon": 30,
+      "rows": 2499,
+      "measured": 2404,
+      "priced": 2405,
+      "implausible": 1,
+      "coverage": 0.9624,
+      "from_cache": false,
+      "delisted_by_rating": {
+        "HOLD": {
+          "merger": 4
+        },
+        "PASS": {
+          "merger": 3
+        }
+      },
+      "gone_before_snapshot": 1,
+      "unpriced_by_rating": {
+        "BUY": 3,
+        "HOLD": 52,
+        "PASS": 39
+      }
+    },
+    {
+      "run_date": "2026-10-02",
+      "horizon": 30,
+      "rows": 2503,
+      "measured": 2405,
+      "priced": 2406,
+      "implausible": 1,
+      "coverage": 0.9612,
+      "from_cache": false,
+      "delisted_by_rating": {
+        "HOLD": {
+          "merger": 4
+        },
+        "PASS": {
+          "merger": 3
+        }
+      },
+      "gone_before_snapshot": 1,
+      "unpriced_by_rating": {
+        "BUY": 3,
+        "HOLD": 56,
+        "PASS": 38
+      }
+    },
+    {
+      "run_date": "2026-10-05",
+      "horizon": 30,
+      "rows": 2507,
+      "measured": 2407,
+      "priced": 2408,
+      "implausible": 1,
+      "coverage": 0.9605,
+      "from_cache": false,
+      "delisted_by_rating": {
+        "HOLD": {
+          "merger": 4
+        },
+        "PASS": {
+          "merger": 3
+        }
+      },
+      "gone_before_snapshot": 1,
+      "unpriced_by_rating": {
+        "BUY": 3,
+        "HOLD": 56,
+        "PASS": 40
+      }
+    },
+    {
+      "run_date": "2026-10-06",
+      "horizon": 30,
+      "rows": 2504,
+      "measured": 2407,
+      "priced": 2409,
+      "implausible": 2,
+      "coverage": 0.9621,
+      "from_cache": false,
+      "delisted_by_rating": {
+        "HOLD": {
+          "merger": 3
+        },
+        "PASS": {
+          "merger": 2
+        }
+      },
+      "gone_before_snapshot": 1,
+      "unpriced_by_rating": {
+        "BUY": 3,
+        "HOLD": 56,
+        "PASS": 37
+      }
+    },
+    {
+      "run_date": "2026-10-07",
+      "horizon": 30,
+      "rows": 2508,
+      "measured": 2405,
+      "priced": 2407,
+      "implausible": 2,
+      "coverage": 0.9597,
+      "from_cache": false,
+      "delisted_by_rating": {
+        "HOLD": {
+          "merger": 4
+        },
+        "PASS": {
+          "merger": 2
+        }
+      },
+      "gone_before_snapshot": 2,
+      "unpriced_by_rating": {
+        "BUY": 3,
+        "HOLD": 58,
+        "PASS": 40
+      }
+    },
+    {
+      "run_date": "2026-10-08",
+      "horizon": 30,
+      "rows": 2280,
+      "measured": 2207,
+      "priced": 2208,
+      "implausible": 1,
+      "coverage": 0.9684,
+      "from_cache": false,
+      "delisted_by_rating": {
+        "HOLD": {
+          "merger": 4
+        },
+        "PASS": {
+          "merger": 5
+        }
+      },
+      "gone_before_snapshot": 2,
+      "unpriced_by_rating": {
+        "HOLD": 40,
+        "PASS": 31
+      }
+    },
+    {
+      "run_date": "2026-10-09",
+      "horizon": 30,
+      "rows": 2280,
+      "measured": 2206,
+      "priced": 2207,
+      "implausible": 1,
+      "coverage": 0.968,
+      "from_cache": false,
+      "delisted_by_rating": {
+        "HOLD": {
+          "merger": 4
+        },
+        "PASS": {
+          "merger": 5
+        }
+      },
+      "gone_before_snapshot": 3,
+      "unpriced_by_rating": {
+        "HOLD": 39,
+        "PASS": 32
+      }
+    },
+    {
+      "run_date": "2026-10-12",
+      "horizon": 30,
+      "rows": 2279,
+      "measured": 2210,
+      "priced": 2211,
+      "implausible": 1,
+      "coverage": 0.9702,
+      "from_cache": false,
+      "delisted_by_rating": {
+        "HOLD": {
+          "merger": 4
+        },
+        "PASS": {
+          "merger": 5
+        }
+      },
+      "gone_before_snapshot": 2,
+      "unpriced_by_rating": {
+        "HOLD": 37,
+        "PASS": 30
+      }
+    },
+    {
+      "run_date": "2026-10-13",
+      "horizon": 30,
+      "rows": 2282,
+      "measured": 2213,
+      "priced": 2214,
+      "implausible": 1,
+      "coverage": 0.9702,
+      "from_cache": false,
+      "delisted_by_rating": {
+        "HOLD": {
+          "merger": 4
+        },
+        "PASS": {
+          "merger": 4
+        }
+      },
+      "gone_before_snapshot": 4,
+      "unpriced_by_rating": {
+        "HOLD": 35,
+        "PASS": 30
+      }
+    },
+    {
+      "run_date": "2026-10-14",
+      "horizon": 30,
+      "rows": 2280,
+      "measured": 2213,
+      "priced": 2214,
+      "implausible": 1,
+      "coverage": 0.9711,
+      "from_cache": false,
+      "delisted_by_rating": {
+        "HOLD": {
+          "merger": 4
+        },
+        "PASS": {
+          "merger": 4
+        }
+      },
+      "gone_before_snapshot": 3,
+      "unpriced_by_rating": {
+        "HOLD": 36,
+        "PASS": 28
+      }
+    },
+    {
+      "run_date": "2026-10-15",
+      "horizon": 30,
+      "rows": 2284,
+      "measured": 2210,
+      "priced": 2211,
+      "implausible": 1,
+      "coverage": 0.968,
+      "from_cache": false,
+      "delisted_by_rating": {
+        "HOLD": {
+          "merger": 4
+        },
+        "PASS": {
+          "merger": 3
+        }
+      },
+      "gone_before_snapshot": 5,
+      "unpriced_by_rating": {
+        "HOLD": 39,
+        "PASS": 30
+      }
+    },
+    {
+      "run_date": "2026-10-16",
+      "horizon": 30,
+      "rows": 2282,
+      "measured": 2209,
+      "priced": 2210,
+      "implausible": 1,
+      "coverage": 0.9684,
+      "from_cache": false,
+      "delisted_by_rating": {
+        "HOLD": {
+          "merger": 4
+        },
+        "PASS": {
+          "merger": 3
+        }
+      },
+      "gone_before_snapshot": 4,
+      "unpriced_by_rating": {
+        "HOLD": 41,
+        "PASS": 28
+      }
+    },
+    {
+      "run_date": "2026-10-19",
+      "horizon": 30,
+      "rows": 3487,
+      "measured": 3394,
+      "priced": 3395,
+      "implausible": 1,
+      "coverage": 0.9736,
+      "from_cache": false,
+      "delisted_by_rating": {
+        "HOLD": {
+          "merger": 6
+        },
+        "PASS": {
+          "merger": 5,
+          "performance": 1
+        }
+      },
+      "gone_before_snapshot": 8,
+      "unpriced_by_rating": {
+        "HOLD": 36,
+        "LEAN BUY": 3,
+        "PASS": 46
+      }
+    },
+    {
+      "run_date": "2026-10-20",
+      "horizon": 30,
+      "rows": 3494,
+      "measured": 3400,
+      "priced": 3401,
+      "implausible": 1,
+      "coverage": 0.9734,
+      "from_cache": false,
+      "delisted_by_rating": {
+        "HOLD": {
+          "merger": 5
+        },
+        "LEAN BUY": {
+          "merger": 2
+        },
+        "PASS": {
+          "merger": 4,
+          "performance": 1
+        }
+      },
+      "gone_before_snapshot": 9,
+      "unpriced_by_rating": {
+        "HOLD": 41,
+        "LEAN BUY": 6,
+        "PASS": 38
+      }
+    },
+    {
+      "run_date": "2026-10-21",
+      "horizon": 30,
+      "rows": 3498,
+      "measured": 3407,
+      "priced": 3408,
+      "implausible": 1,
+      "coverage": 0.9743,
+      "from_cache": false,
+      "delisted_by_rating": {
+        "HOLD": {
+          "merger": 6
+        },
+        "LEAN BUY": {
+          "merger": 2
+        },
+        "PASS": {
+          "merger": 5,
+          "performance": 1
+        }
+      },
+      "gone_before_snapshot": 9,
+      "unpriced_by_rating": {
+        "HOLD": 40,
+        "LEAN BUY": 6,
+        "PASS": 36
+      }
+    },
+    {
+      "run_date": "2026-10-22",
+      "horizon": 30,
+      "rows": 3500,
+      "measured": 3409,
+      "priced": 3410,
+      "implausible": 1,
+      "coverage": 0.9743,
+      "from_cache": false,
+      "delisted_by_rating": {
+        "HOLD": {
+          "merger": 6
+        },
+        "LEAN BUY": {
+          "merger": 2
+        },
+        "PASS": {
+          "merger": 6,
+          "performance": 1
+        }
+      },
+      "gone_before_snapshot": 6,
+      "unpriced_by_rating": {
+        "HOLD": 42,
+        "LEAN BUY": 6,
+        "PASS": 37
+      }
+    },
+    {
+      "run_date": "2026-10-23",
+      "horizon": 30,
+      "rows": 3506,
+      "measured": 3412,
+      "priced": 3413,
+      "implausible": 1,
+      "coverage": 0.9735,
+      "from_cache": false,
+      "delisted_by_rating": {
+        "HOLD": {
+          "merger": 6
+        },
+        "LEAN BUY": {
+          "merger": 2
+        },
+        "PASS": {
+          "merger": 6,
+          "performance": 1
+        }
+      },
+      "gone_before_snapshot": 9,
+      "unpriced_by_rating": {
+        "HOLD": 43,
+        "LEAN BUY": 6,
+        "PASS": 36
+      }
+    },
+    {
+      "run_date": "2026-10-26",
+      "horizon": 30,
+      "rows": 3824,
+      "measured": 3725,
+      "priced": 3726,
+      "implausible": 1,
+      "coverage": 0.9744,
+      "from_cache": false,
+      "delisted_by_rating": {
+        "HOLD": {
+          "merger": 6
+        },
+        "LEAN BUY": {
+          "merger": 2
+        },
+        "PASS": {
+          "merger": 6,
+          "performance": 1
+        }
+      },
+      "gone_before_snapshot": 6,
+      "unpriced_by_rating": {
+        "HOLD": 43,
+        "LEAN BUY": 6,
+        "PASS": 44
+      }
+    },
+    {
+      "run_date": "2026-10-27",
+      "horizon": 30,
+      "rows": 3833,
+      "measured": 3731,
+      "priced": 3731,
+      "implausible": 0,
+      "coverage": 0.9734,
+      "from_cache": false,
+      "delisted_by_rating": {
+        "HOLD": {
+          "merger": 6
+        },
+        "LEAN BUY": {
+          "merger": 1
+        },
+        "PASS": {
+          "merger": 5,
+          "performance": 1
+        }
+      },
+      "gone_before_snapshot": 8,
+      "unpriced_by_rating": {
+        "HOLD": 43,
+        "LEAN BUY": 7,
+        "PASS": 44
+      }
+    },
+    {
+      "run_date": "2026-10-28",
+      "horizon": 30,
+      "rows": 3843,
+      "measured": 3740,
+      "priced": 3740,
+      "implausible": 0,
+      "coverage": 0.9732,
+      "from_cache": false,
+      "delisted_by_rating": {
+        "HOLD": {
+          "merger": 6
+        },
+        "LEAN BUY": {
+          "merger": 1
+        },
+        "PASS": {
+          "merger": 5,
+          "performance": 1
+        }
+      },
+      "gone_before_snapshot": 8,
+      "unpriced_by_rating": {
+        "HOLD": 41,
+        "LEAN BUY": 8,
+        "PASS": 46
+      }
+    },
+    {
+      "run_date": "2026-10-29",
+      "horizon": 30,
+      "rows": 3842,
+      "measured": 3737,
+      "priced": 3737,
+      "implausible": 0,
+      "coverage": 0.9727,
+      "from_cache": false,
+      "delisted_by_rating": {
+        "HOLD": {
+          "merger": 6
+        },
+        "LEAN BUY": {
+          "merger": 3
+        },
+        "PASS": {
+          "merger": 6
+        }
+      },
+      "gone_before_snapshot": 8,
+      "unpriced_by_rating": {
+        "HOLD": 41,
+        "LEAN BUY": 7,
+        "PASS": 49
+      }
+    },
+    {
+      "run_date": "2026-10-30",
+      "horizon": 30,
+      "rows": 3843,
+      "measured": 3740,
+      "priced": 3740,
+      "implausible": 0,
+      "coverage": 0.9732,
+      "from_cache": false,
+      "delisted_by_rating": {
+        "HOLD": {
+          "merger": 6
+        },
+        "LEAN BUY": {
+          "merger": 3
+        },
+        "PASS": {
+          "merger": 6
+        }
+      },
+      "gone_before_snapshot": 8,
+      "unpriced_by_rating": {
+        "HOLD": 41,
+        "LEAN BUY": 7,
+        "PASS": 47
+      }
+    },
+    {
+      "run_date": "2026-11-02",
+      "horizon": 30,
+      "rows": 3854,
+      "measured": 3747,
+      "priced": 3747,
+      "implausible": 0,
+      "coverage": 0.9722,
+      "from_cache": false,
+      "delisted_by_rating": {
+        "HOLD": {
+          "merger": 6
+        },
+        "LEAN BUY": {
+          "merger": 2
+        },
+        "PASS": {
+          "merger": 5
+        }
+      },
+      "gone_before_snapshot": 9,
+      "unpriced_by_rating": {
+        "HOLD": 43,
+        "LEAN BUY": 7,
+        "PASS": 48
+      }
+    },
+    {
+      "run_date": "2026-11-03",
+      "horizon": 30,
+      "rows": 3852,
+      "measured": 3749,
+      "priced": 3749,
+      "implausible": 0,
+      "coverage": 0.9733,
+      "from_cache": false,
+      "delisted_by_rating": {
+        "HOLD": {
+          "merger": 6
+        },
+        "LEAN BUY": {
+          "merger": 3
+        },
+        "PASS": {
+          "merger": 6
+        }
+      },
+      "gone_before_snapshot": 9,
+      "unpriced_by_rating": {
+        "HOLD": 43,
+        "LEAN BUY": 6,
+        "PASS": 45
+      }
+    },
+    {
+      "run_date": "2026-11-04",
+      "horizon": 30,
+      "rows": 3863,
+      "measured": 3758,
+      "priced": 3758,
+      "implausible": 0,
+      "coverage": 0.9728,
+      "from_cache": false,
+      "delisted_by_rating": {
+        "HOLD": {
+          "merger": 6
+        },
+        "LEAN BUY": {
+          "merger": 3
+        },
+        "PASS": {
+          "merger": 6
+        }
+      },
+      "gone_before_snapshot": 9,
+      "unpriced_by_rating": {
+        "HOLD": 43,
+        "LEAN BUY": 6,
+        "PASS": 47
+      }
+    },
+    {
+      "run_date": "2026-11-05",
+      "horizon": 30,
+      "rows": 3859,
+      "measured": 3752,
+      "priced": 3752,
+      "implausible": 0,
+      "coverage": 0.9723,
+      "from_cache": false,
+      "delisted_by_rating": {
+        "HOLD": {
+          "merger": 7
+        },
+        "LEAN BUY": {
+          "merger": 3
+        },
+        "PASS": {
+          "merger": 7
+        }
+      },
+      "gone_before_snapshot": 8,
+      "unpriced_by_rating": {
+        "HOLD": 45,
+        "LEAN BUY": 6,
+        "PASS": 48
+      }
+    },
+    {
+      "run_date": "2026-11-06",
+      "horizon": 30,
+      "rows": 3865,
+      "measured": 3755,
+      "priced": 3755,
+      "implausible": 0,
+      "coverage": 0.9715,
+      "from_cache": false,
+      "delisted_by_rating": {
+        "HOLD": {
+          "merger": 7
+        },
+        "LEAN BUY": {
+          "merger": 3
+        },
+        "PASS": {
+          "merger": 7
+        }
+      },
+      "gone_before_snapshot": 8,
+      "unpriced_by_rating": {
+        "HOLD": 45,
+        "LEAN BUY": 6,
+        "PASS": 51
+      }
+    },
+    {
+      "run_date": "2026-11-09",
+      "horizon": 30,
+      "rows": 3879,
+      "measured": 3773,
+      "priced": 3773,
+      "implausible": 0,
+      "coverage": 0.9727,
+      "from_cache": false,
+      "delisted_by_rating": {
+        "HOLD": {
+          "merger": 5
+        },
+        "LEAN BUY": {
+          "merger": 3
+        },
+        "PASS": {
+          "merger": 6
+        }
+      },
+      "gone_before_snapshot": 9,
+      "unpriced_by_rating": {
+        "HOLD": 41,
+        "LEAN BUY": 5,
+        "PASS": 51
+      }
+    },
+    {
+      "run_date": "2026-11-10",
+      "horizon": 30,
+      "rows": 3882,
+      "measured": 3774,
+      "priced": 3774,
+      "implausible": 0,
+      "coverage": 0.9722,
+      "from_cache": false,
+      "delisted_by_rating": {
+        "HOLD": {
+          "merger": 5
+        },
+        "LEAN BUY": {
+          "merger": 3
+        },
+        "PASS": {
+          "merger": 6
+        }
+      },
+      "gone_before_snapshot": 9,
+      "unpriced_by_rating": {
+        "HOLD": 40,
+        "LEAN BUY": 6,
+        "PASS": 53
+      }
+    },
+    {
+      "run_date": "2026-11-11",
+      "horizon": 30,
+      "rows": 3886,
+      "measured": 3776,
+      "priced": 3776,
+      "implausible": 0,
+      "coverage": 0.9717,
+      "from_cache": false,
+      "delisted_by_rating": {
+        "HOLD": {
+          "merger": 5
+        },
+        "LEAN BUY": {
+          "merger": 3
+        },
+        "PASS": {
+          "merger": 6
+        }
+      },
+      "gone_before_snapshot": 9,
+      "unpriced_by_rating": {
+        "HOLD": 41,
+        "LEAN BUY": 5,
+        "PASS": 55
+      }
+    },
+    {
+      "run_date": "2026-07-06",
+      "horizon": 90,
+      "rows": 2259,
+      "measured": 2189,
+      "priced": 2192,
+      "implausible": 3,
+      "coverage": 0.9703,
+      "from_cache": false,
+      "delisted_by_rating": {
+        "HOLD": {
+          "merger": 5
+        },
+        "LEAN BUY": {
+          "merger": 1
+        },
+        "PASS": {
+          "merger": 10
+        }
+      },
+      "gone_before_snapshot": 5,
+      "unpriced_by_rating": {
+        "BUY": 3,
+        "HOLD": 36,
+        "LEAN BUY": 1,
+        "PASS": 25
+      }
+    },
+    {
+      "run_date": "2026-07-07",
+      "horizon": 90,
+      "rows": 2260,
+      "measured": 2190,
+      "priced": 2193,
+      "implausible": 3,
+      "coverage": 0.9704,
+      "from_cache": false,
+      "delisted_by_rating": {
+        "HOLD": {
+          "merger": 6
+        },
+        "LEAN BUY": {
+          "merger": 1
+        },
+        "PASS": {
+          "merger": 9
+        }
+      },
+      "gone_before_snapshot": 5,
+      "unpriced_by_rating": {
+        "BUY": 3,
+        "HOLD": 36,
+        "LEAN BUY": 1,
+        "PASS": 25
+      }
+    },
+    {
+      "run_date": "2026-07-08",
+      "horizon": 90,
+      "rows": 2261,
+      "measured": 2191,
+      "priced": 2194,
+      "implausible": 3,
+      "coverage": 0.9704,
+      "from_cache": false,
+      "delisted_by_rating": {
+        "HOLD": {
+          "merger": 6
+        },
+        "LEAN BUY": {
+          "merger": 1
+        },
+        "PASS": {
+          "merger": 9
+        }
+      },
+      "gone_before_snapshot": 5,
+      "unpriced_by_rating": {
+        "BUY": 3,
+        "HOLD": 36,
+        "LEAN BUY": 1,
+        "PASS": 25
+      }
+    },
+    {
+      "run_date": "2026-07-10",
+      "horizon": 90,
+      "rows": 2261,
+      "measured": 2190,
+      "priced": 2193,
+      "implausible": 3,
+      "coverage": 0.9699,
+      "from_cache": false,
+      "delisted_by_rating": {
+        "HOLD": {
+          "merger": 4
+        },
+        "LEAN BUY": {
+          "merger": 4
+        },
+        "PASS": {
+          "merger": 8
+        }
+      },
+      "gone_before_snapshot": 6,
+      "unpriced_by_rating": {
+        "HOLD": 36,
+        "LEAN BUY": 4,
+        "PASS": 25
+      }
+    },
+    {
+      "run_date": "2026-07-13",
+      "horizon": 90,
+      "rows": 2244,
+      "measured": 2175,
+      "priced": 2178,
+      "implausible": 3,
+      "coverage": 0.9706,
+      "from_cache": false,
+      "delisted_by_rating": {
+        "HOLD": {
+          "merger": 3
+        },
+        "LEAN BUY": {
+          "merger": 4
+        },
+        "PASS": {
+          "merger": 7
+        }
+      },
+      "gone_before_snapshot": 7,
+      "unpriced_by_rating": {
+        "HOLD": 35,
+        "LEAN BUY": 4,
+        "PASS": 23
+      }
+    },
+    {
+      "run_date": "2026-07-14",
+      "horizon": 90,
+      "rows": 2266,
+      "measured": 2194,
+      "priced": 2197,
+      "implausible": 3,
+      "coverage": 0.9695,
+      "from_cache": false,
+      "delisted_by_rating": {
+        "HOLD": {
+          "merger": 3
+        },
+        "LEAN BUY": {
+          "merger": 4
+        },
+        "PASS": {
+          "merger": 8
+        }
+      },
+      "gone_before_snapshot": 7,
+      "unpriced_by_rating": {
+        "HOLD": 35,
+        "LEAN BUY": 4,
+        "PASS": 26
+      }
+    },
+    {
+      "run_date": "2026-07-15",
+      "horizon": 90,
+      "rows": 2266,
+      "measured": 2194,
+      "priced": 2197,
+      "implausible": 3,
+      "coverage": 0.9695,
+      "from_cache": false,
+      "delisted_by_rating": {
+        "HOLD": {
+          "merger": 4
+        },
+        "LEAN BUY": {
+          "merger": 3
+        },
+        "PASS": {
+          "merger": 8
+        }
+      },
+      "gone_before_snapshot": 8,
+      "unpriced_by_rating": {
+        "HOLD": 36,
+        "LEAN BUY": 4,
+        "PASS": 24
+      }
+    },
+    {
+      "run_date": "2026-07-16",
+      "horizon": 90,
+      "rows": 2266,
+      "measured": 2194,
+      "priced": 2197,
+      "implausible": 3,
+      "coverage": 0.9695,
+      "from_cache": false,
+      "delisted_by_rating": {
+        "HOLD": {
+          "merger": 4
+        },
+        "LEAN BUY": {
+          "merger": 3
+        },
+        "PASS": {
+          "merger": 8
+        }
+      },
+      "gone_before_snapshot": 8,
+      "unpriced_by_rating": {
+        "HOLD": 35,
+        "LEAN BUY": 4,
+        "PASS": 25
+      }
+    },
+    {
+      "run_date": "2026-07-17",
+      "horizon": 90,
+      "rows": 2267,
+      "measured": 2193,
+      "priced": 2196,
+      "implausible": 3,
+      "coverage": 0.9687,
+      "from_cache": false,
+      "delisted_by_rating": {
+        "HOLD": {
+          "merger": 4
+        },
+        "LEAN BUY": {
+          "merger": 3
+        },
+        "PASS": {
+          "merger": 7
+        }
+      },
+      "gone_before_snapshot": 9,
+      "unpriced_by_rating": {
+        "HOLD": 36,
+        "LEAN BUY": 4,
+        "PASS": 25
+      }
+    },
+    {
+      "run_date": "2026-07-20",
+      "horizon": 90,
+      "rows": 2261,
+      "measured": 2187,
+      "priced": 2190,
+      "implausible": 3,
+      "coverage": 0.9686,
+      "from_cache": false,
+      "delisted_by_rating": {
+        "HOLD": {
+          "merger": 5
+        },
+        "LEAN BUY": {
+          "merger": 2
+        },
+        "PASS": {
+          "merger": 8
+        }
+      },
+      "gone_before_snapshot": 9,
+      "unpriced_by_rating": {
+        "HOLD": 36,
+        "LEAN BUY": 4,
+        "PASS": 25
+      }
+    },
+    {
+      "run_date": "2026-07-21",
+      "horizon": 90,
+      "rows": 2270,
+      "measured": 2197,
+      "priced": 2200,
+      "implausible": 3,
+      "coverage": 0.9692,
+      "from_cache": false,
+      "delisted_by_rating": {
+        "HOLD": {
+          "merger": 6
+        },
+        "LEAN BUY": {
+          "merger": 2
+        },
+        "PASS": {
+          "merger": 7
+        }
+      },
+      "gone_before_snapshot": 8,
+      "unpriced_by_rating": {
+        "HOLD": 36,
+        "LEAN BUY": 4,
+        "PASS": 25
+      }
+    },
+    {
+      "run_date": "2026-07-22",
+      "horizon": 90,
+      "rows": 2171,
+      "measured": 2098,
+      "priced": 2101,
+      "implausible": 3,
+      "coverage": 0.9678,
+      "from_cache": false,
+      "delisted_by_rating": {
+        "HOLD": {
+          "merger": 6
+        },
+        "LEAN BUY": {
+          "merger": 2
+        },
+        "PASS": {
+          "merger": 6
+        }
+      },
+      "gone_before_snapshot": 9,
+      "unpriced_by_rating": {
+        "HOLD": 38,
+        "LEAN BUY": 3,
+        "PASS": 23
+      }
+    },
+    {
+      "run_date": "2026-07-23",
+      "horizon": 90,
+      "rows": 2257,
+      "measured": 2181,
+      "priced": 2184,
+      "implausible": 3,
+      "coverage": 0.9677,
+      "from_cache": false,
+      "delisted_by_rating": {
+        "HOLD": {
+          "merger": 5
+        },
+        "LEAN BUY": {
+          "merger": 1
+        },
+        "PASS": {
+          "merger": 7
+        }
+      },
+      "gone_before_snapshot": 10,
+      "unpriced_by_rating": {
+        "HOLD": 39,
+        "LEAN BUY": 2,
+        "PASS": 25
+      }
+    },
+    {
+      "run_date": "2026-07-24",
+      "horizon": 90,
+      "rows": 2256,
+      "measured": 2181,
+      "priced": 2184,
+      "implausible": 3,
+      "coverage": 0.9681,
+      "from_cache": false,
+      "delisted_by_rating": {
+        "HOLD": {
+          "merger": 6
+        },
+        "PASS": {
+          "merger": 7
+        }
+      },
+      "gone_before_snapshot": 10,
+      "unpriced_by_rating": {
+        "HOLD": 38,
+        "LEAN BUY": 2,
+        "PASS": 25
+      }
+    },
+    {
+      "run_date": "2026-07-27",
+      "horizon": 90,
+      "rows": 2255,
+      "measured": 2177,
+      "priced": 2182,
+      "implausible": 5,
+      "coverage": 0.9676,
+      "from_cache": false,
+      "delisted_by_rating": {
+        "HOLD": {
+          "merger": 7
+        },
+        "PASS": {
+          "merger": 8
+        }
+      },
+      "gone_before_snapshot": 10,
+      "unpriced_by_rating": {
+        "BUY": 1,
+        "HOLD": 38,
+        "LEAN BUY": 1,
+        "PASS": 28
+      }
+    },
+    {
+      "run_date": "2026-07-28",
+      "horizon": 90,
+      "rows": 2255,
+      "measured": 2177,
+      "priced": 2182,
+      "implausible": 5,
+      "coverage": 0.9676,
+      "from_cache": false,
+      "delisted_by_rating": {
+        "HOLD": {
+          "merger": 7
+        },
+        "PASS": {
+          "merger": 8
+        }
+      },
+      "gone_before_snapshot": 10,
+      "unpriced_by_rating": {
+        "BUY": 1,
+        "HOLD": 39,
+        "LEAN BUY": 1,
+        "PASS": 27
+      }
+    },
+    {
+      "run_date": "2026-07-29",
+      "horizon": 90,
+      "rows": 2244,
+      "measured": 2166,
+      "priced": 2171,
+      "implausible": 5,
+      "coverage": 0.9675,
+      "from_cache": false,
+      "delisted_by_rating": {
+        "HOLD": {
+          "merger": 7
+        },
+        "PASS": {
+          "merger": 9
+        }
+      },
+      "gone_before_snapshot": 10,
+      "unpriced_by_rating": {
+        "BUY": 1,
+        "HOLD": 38,
+        "LEAN BUY": 1,
+        "PASS": 28
+      }
+    },
+    {
+      "run_date": "2026-07-30",
+      "horizon": 90,
+      "rows": 2316,
+      "measured": 2236,
+      "priced": 2240,
+      "implausible": 4,
+      "coverage": 0.9672,
+      "from_cache": false,
+      "delisted_by_rating": {
+        "HOLD": {
+          "merger": 6
+        },
+        "LEAN BUY": {
+          "merger": 1
+        },
+        "PASS": {
+          "merger": 9
+        }
+      },
+      "gone_before_snapshot": 10,
+      "unpriced_by_rating": {
+        "BUY": 1,
+        "HOLD": 39,
+        "LEAN BUY": 1,
+        "PASS": 29
+      }
+    },
+    {
+      "run_date": "2026-07-31",
+      "horizon": 90,
+      "rows": 2316,
+      "measured": 2237,
+      "priced": 2242,
+      "implausible": 5,
+      "coverage": 0.968,
+      "from_cache": false,
+      "delisted_by_rating": {
+        "HOLD": {
+          "merger": 6
+        },
+        "LEAN BUY": {
+          "merger": 1
+        },
+        "PASS": {
+          "merger": 9
+        }
+      },
+      "gone_before_snapshot": 9,
+      "unpriced_by_rating": {
+        "BUY": 1,
+        "HOLD": 39,
+        "LEAN BUY": 1,
+        "PASS": 29
+      }
+    },
+    {
+      "run_date": "2026-08-03",
+      "horizon": 90,
+      "rows": 2324,
+      "measured": 2243,
+      "priced": 2247,
+      "implausible": 4,
+      "coverage": 0.9669,
+      "from_cache": false,
+      "delisted_by_rating": {
+        "HOLD": {
+          "merger": 5
+        },
+        "LEAN BUY": {
+          "merger": 1
+        },
+        "PASS": {
+          "merger": 8
+        }
+      },
+      "gone_before_snapshot": 11,
+      "unpriced_by_rating": {
+        "BUY": 1,
+        "HOLD": 38,
+        "LEAN BUY": 1,
+        "PASS": 30
+      }
+    },
+    {
+      "run_date": "2026-08-04",
+      "horizon": 90,
+      "rows": 2322,
+      "measured": 2242,
+      "priced": 2246,
+      "implausible": 4,
+      "coverage": 0.9673,
+      "from_cache": false,
+      "delisted_by_rating": {
+        "HOLD": {
+          "merger": 4
+        },
+        "LEAN BUY": {
+          "merger": 1
+        },
+        "PASS": {
+          "merger": 9
+        }
+      },
+      "gone_before_snapshot": 10,
+      "unpriced_by_rating": {
+        "BUY": 1,
+        "HOLD": 38,
+        "LEAN BUY": 1,
+        "PASS": 30
+      }
+    },
+    {
+      "run_date": "2026-08-05",
+      "horizon": 90,
+      "rows": 2322,
+      "measured": 2242,
+      "priced": 2246,
+      "implausible": 4,
+      "coverage": 0.9673,
+      "from_cache": false,
+      "delisted_by_rating": {
+        "HOLD": {
+          "merger": 4
+        },
+        "LEAN BUY": {
+          "merger": 1
+        },
+        "PASS": {
+          "merger": 8
+        }
+      },
+      "gone_before_snapshot": 11,
+      "unpriced_by_rating": {
+        "BUY": 1,
+        "HOLD": 37,
+        "LEAN BUY": 1,
+        "PASS": 30
+      }
+    },
+    {
+      "run_date": "2026-08-07",
+      "horizon": 90,
+      "rows": 2326,
+      "measured": 2242,
+      "priced": 2247,
+      "implausible": 5,
+      "coverage": 0.966,
+      "from_cache": false,
+      "delisted_by_rating": {
+        "HOLD": {
+          "merger": 3
+        },
+        "LEAN BUY": {
+          "merger": 1
+        },
+        "PASS": {
+          "merger": 9
+        }
+      },
+      "gone_before_snapshot": 12,
+      "unpriced_by_rating": {
+        "BUY": 1,
+        "HOLD": 40,
+        "LEAN BUY": 1,
+        "PASS": 30
+      }
+    },
+    {
+      "run_date": "2026-08-10",
+      "horizon": 90,
+      "rows": 2327,
+      "measured": 2240,
+      "priced": 2244,
+      "implausible": 4,
+      "coverage": 0.9643,
+      "from_cache": false,
+      "delisted_by_rating": {
+        "HOLD": {
+          "merger": 3
+        },
+        "LEAN BUY": {
+          "merger": 1
+        },
+        "PASS": {
+          "merger": 12
+        }
+      },
+      "gone_before_snapshot": 13,
+      "unpriced_by_rating": {
+        "BUY": 1,
+        "HOLD": 38,
+        "LEAN BUY": 3,
+        "PASS": 32
+      }
+    },
+    {
+      "run_date": "2026-08-11",
+      "horizon": 90,
+      "rows": 2326,
+      "measured": 2242,
+      "priced": 2246,
+      "implausible": 4,
+      "coverage": 0.9656,
+      "from_cache": false,
+      "delisted_by_rating": {
+        "HOLD": {
+          "merger": 3
+        },
+        "LEAN BUY": {
+          "merger": 1
+        },
+        "PASS": {
+          "merger": 12
+        }
+      },
+      "gone_before_snapshot": 9,
+      "unpriced_by_rating": {
+        "HOLD": 38,
+        "LEAN BUY": 4,
+        "PASS": 33
+      }
+    },
+    {
+      "run_date": "2026-08-12",
+      "horizon": 90,
+      "rows": 2326,
+      "measured": 2242,
+      "priced": 2246,
+      "implausible": 4,
+      "coverage": 0.9656,
+      "from_cache": false,
+      "delisted_by_rating": {
+        "HOLD": {
+          "merger": 3
+        },
+        "LEAN BUY": {
+          "merger": 1
+        },
+        "PASS": {
+          "merger": 12
+        }
+      },
+      "gone_before_snapshot": 9,
+      "unpriced_by_rating": {
+        "BUY": 1,
+        "HOLD": 38,
+        "LEAN BUY": 3,
+        "PASS": 33
+      }
+    },
+    {
+      "run_date": "2026-08-13",
+      "horizon": 90,
+      "rows": 2326,
+      "measured": 2241,
+      "priced": 2246,
+      "implausible": 5,
+      "coverage": 0.9656,
+      "from_cache": false,
+      "delisted_by_rating": {
+        "HOLD": {
+          "merger": 3
+        },
+        "LEAN BUY": {
+          "merger": 1
+        },
+        "PASS": {
+          "merger": 12
+        }
+      },
+      "gone_before_snapshot": 9,
+      "unpriced_by_rating": {
+        "BUY": 1,
+        "HOLD": 38,
+        "LEAN BUY": 3,
+        "PASS": 34
+      }
+    },
+    {
+      "run_date": "2026-08-14",
+      "horizon": 90,
+      "rows": 2307,
+      "measured": 2227,
+      "priced": 2230,
+      "implausible": 3,
+      "coverage": 0.9666,
+      "from_cache": false,
+      "delisted_by_rating": {
+        "HOLD": {
+          "merger": 3
+        },
+        "LEAN BUY": {
+          "merger": 1
+        },
+        "PASS": {
+          "merger": 12
+        }
+      },
+      "gone_before_snapshot": 9,
+      "unpriced_by_rating": {
+        "BUY": 1,
+        "HOLD": 36,
+        "LEAN BUY": 3,
+        "PASS": 31
+      }
+    },
+    {
+      "run_date": "2026-08-17",
+      "horizon": 90,
+      "rows": 2324,
+      "measured": 2245,
+      "priced": 2248,
+      "implausible": 3,
+      "coverage": 0.9673,
+      "from_cache": false,
+      "delisted_by_rating": {
+        "HOLD": {
+          "merger": 3
+        },
+        "LEAN BUY": {
+          "merger": 1
+        },
+        "PASS": {
+          "merger": 12
+        }
+      },
+      "gone_before_snapshot": 9,
+      "unpriced_by_rating": {
+        "BUY": 1,
+        "HOLD": 38,
+        "LEAN BUY": 1,
+        "PASS": 30
+      }
+    },
+    {
+      "run_date": "2026-08-18",
+      "horizon": 90,
+      "rows": 2315,
+      "measured": 2234,
+      "priced": 2238,
+      "implausible": 4,
+      "coverage": 0.9667,
+      "from_cache": false,
+      "delisted_by_rating": {
+        "HOLD": {
+          "merger": 3
+        },
+        "LEAN BUY": {
+          "merger": 1
+        },
+        "PASS": {
+          "merger": 11
+        }
+      },
+      "gone_before_snapshot": 10,
+      "unpriced_by_rating": {
+        "BUY": 1,
+        "HOLD": 39,
+        "LEAN BUY": 1,
+        "PASS": 30
+      }
+    },
+    {
+      "run_date": "2026-08-19",
+      "horizon": 90,
+      "rows": 2329,
+      "measured": 2249,
+      "priced": 2253,
+      "implausible": 4,
+      "coverage": 0.9674,
+      "from_cache": false,
+      "delisted_by_rating": {
+        "HOLD": {
+          "merger": 3
+        },
+        "LEAN BUY": {
+          "merger": 1
+        },
+        "PASS": {
+          "merger": 11
+        }
+      },
+      "gone_before_snapshot": 10,
+      "unpriced_by_rating": {
+        "BUY": 1,
+        "HOLD": 37,
+        "LEAN BUY": 1,
+        "PASS": 31
+      }
+    },
+    {
+      "run_date": "2026-08-21",
+      "horizon": 90,
+      "rows": 2331,
+      "measured": 2250,
+      "priced": 2254,
+      "implausible": 4,
+      "coverage": 0.967,
+      "from_cache": false,
+      "delisted_by_rating": {
+        "HOLD": {
+          "merger": 3
+        },
+        "LEAN BUY": {
+          "merger": 1
+        },
+        "PASS": {
+          "merger": 10
+        }
+      },
+      "gone_before_snapshot": 11,
+      "unpriced_by_rating": {
+        "BUY": 2,
+        "HOLD": 37,
+        "PASS": 31
+      }
+    },
+    {
+      "run_date": "2026-08-25",
+      "horizon": 90,
+      "rows": 2335,
+      "measured": 2255,
+      "priced": 2258,
+      "implausible": 3,
+      "coverage": 0.967,
+      "from_cache": false,
+      "delisted_by_rating": {
+        "HOLD": {
+          "merger": 4
+        },
+        "LEAN BUY": {
+          "merger": 1
+        },
+        "PASS": {
+          "merger": 10
+        }
+      },
+      "gone_before_snapshot": 11,
+      "unpriced_by_rating": {
+        "BUY": 2,
+        "HOLD": 35,
+        "PASS": 32
+      }
+    },
+    {
+      "run_date": "2026-08-26",
+      "horizon": 90,
+      "rows": 2337,
+      "measured": 2255,
+      "priced": 2258,
+      "implausible": 3,
+      "coverage": 0.9662,
+      "from_cache": false,
+      "delisted_by_rating": {
+        "HOLD": {
+          "merger": 4
+        },
+        "LEAN BUY": {
+          "merger": 1
+        },
+        "PASS": {
+          "merger": 9
+        }
+      },
+      "gone_before_snapshot": 12,
+      "unpriced_by_rating": {
+        "BUY": 2,
+        "HOLD": 37,
+        "PASS": 31
+      }
+    },
+    {
+      "run_date": "2026-08-28",
+      "horizon": 90,
+      "rows": 2335,
+      "measured": 2253,
+      "priced": 2255,
+      "implausible": 2,
+      "coverage": 0.9657,
+      "from_cache": false,
+      "delisted_by_rating": {
+        "HOLD": {
+          "merger": 4
+        },
+        "PASS": {
+          "merger": 9
+        }
+      },
+      "gone_before_snapshot": 12,
+      "unpriced_by_rating": {
+        "BUY": 2,
+        "HOLD": 35,
+        "PASS": 33
+      }
+    },
+    {
+      "run_date": "2026-08-31",
+      "horizon": 90,
+      "rows": 2336,
+      "measured": 2254,
+      "priced": 2256,
+      "implausible": 2,
+      "coverage": 0.9658,
+      "from_cache": false,
+      "delisted_by_rating": {
+        "HOLD": {
+          "merger": 5
+        },
+        "PASS": {
+          "merger": 9
+        }
+      },
+      "gone_before_snapshot": 12,
+      "unpriced_by_rating": {
+        "BUY": 2,
+        "HOLD": 36,
+        "PASS": 32
+      }
+    },
+    {
+      "run_date": "2026-09-01",
+      "horizon": 90,
+      "rows": 2247,
+      "measured": 2187,
+      "priced": 2190,
+      "implausible": 3,
+      "coverage": 0.9746,
+      "from_cache": false,
+      "delisted_by_rating": {
+        "HOLD": {
+          "merger": 5
+        },
+        "PASS": {
+          "merger": 9
+        }
+      },
+      "gone_before_snapshot": 2,
+      "unpriced_by_rating": {
+        "HOLD": 27,
+        "LEAN BUY": 1,
+        "PASS": 30
+      }
+    },
+    {
+      "run_date": "2026-09-02",
+      "horizon": 90,
+      "rows": 2466,
+      "measured": 2400,
+      "priced": 2402,
+      "implausible": 2,
+      "coverage": 0.974,
+      "from_cache": false,
+      "delisted_by_rating": {
+        "HOLD": {
+          "merger": 5
+        },
+        "LEAN BUY": {
+          "merger": 1
+        },
+        "PASS": {
+          "merger": 11
+        }
+      },
+      "gone_before_snapshot": 3,
+      "unpriced_by_rating": {
+        "BUY": 2,
+        "HOLD": 38,
+        "PASS": 23
+      }
+    },
+    {
+      "run_date": "2026-09-03",
+      "horizon": 90,
+      "rows": 2471,
+      "measured": 2406,
+      "priced": 2408,
+      "implausible": 2,
+      "coverage": 0.9745,
+      "from_cache": false,
+      "delisted_by_rating": {
+        "HOLD": {
+          "merger": 5
+        },
+        "LEAN BUY": {
+          "merger": 1
+        },
+        "PASS": {
+          "merger": 11
+        }
+      },
+      "gone_before_snapshot": 3,
+      "unpriced_by_rating": {
+        "BUY": 1,
+        "HOLD": 38,
+        "PASS": 23
+      }
+    },
+    {
+      "run_date": "2026-09-04",
+      "horizon": 90,
+      "rows": 2472,
+      "measured": 2408,
+      "priced": 2410,
+      "implausible": 2,
+      "coverage": 0.9749,
+      "from_cache": false,
+      "delisted_by_rating": {
+        "HOLD": {
+          "merger": 7
+        },
+        "LEAN BUY": {
+          "merger": 1
+        },
+        "PASS": {
+          "merger": 11
+        }
+      },
+      "gone_before_snapshot": 3,
+      "unpriced_by_rating": {
+        "BUY": 1,
+        "HOLD": 37,
+        "PASS": 23
+      }
+    },
+    {
+      "run_date": "2026-09-08",
+      "horizon": 90,
+      "rows": 2235,
+      "measured": 2171,
+      "priced": 2172,
+      "implausible": 1,
+      "coverage": 0.9718,
+      "from_cache": false,
+      "delisted_by_rating": {
+        "HOLD": {
+          "merger": 6
+        },
+        "LEAN BUY": {
+          "merger": 1
+        },
+        "PASS": {
+          "merger": 11
+        }
+      },
+      "gone_before_snapshot": 1,
+      "unpriced_by_rating": {
+        "BUY": 1,
+        "HOLD": 38,
+        "PASS": 24
+      }
+    },
+    {
+      "run_date": "2026-09-09",
+      "horizon": 90,
+      "rows": 2471,
+      "measured": 2402,
+      "priced": 2405,
+      "implausible": 3,
+      "coverage": 0.9733,
+      "from_cache": false,
+      "delisted_by_rating": {
+        "HOLD": {
+          "merger": 7
+        },
+        "PASS": {
+          "merger": 11
+        }
+      },
+      "gone_before_snapshot": 2,
+      "unpriced_by_rating": {
+        "BUY": 1,
+        "HOLD": 38,
+        "PASS": 28
+      }
+    },
+    {
+      "run_date": "2026-09-11",
+      "horizon": 90,
+      "rows": 2486,
+      "measured": 2416,
+      "priced": 2418,
+      "implausible": 2,
+      "coverage": 0.9726,
+      "from_cache": false,
+      "delisted_by_rating": {
+        "HOLD": {
+          "merger": 6
+        },
+        "LEAN BUY": {
+          "merger": 1
+        },
+        "PASS": {
+          "merger": 11
+        }
+      },
+      "gone_before_snapshot": 2,
+      "unpriced_by_rating": {
+        "BUY": 1,
+        "HOLD": 39,
+        "PASS": 28
+      }
+    }
+  ],
+  "readiness": {
+    "30": {
+      "n_snapshots": 107,
+      "n_matured": 88,
+      "span_days": 130,
+      "effective_n": 5,
+      "spaced_matured": 5,
+      "spaced_needed": 4,
+      "date_walk_forward": null,
+      "date_calibrate": "2027-03-03",
+      "date_ic_test": "2027-10-29"
+    },
+    "90": {
+      "n_snapshots": 107,
+      "n_matured": 44,
+      "span_days": 70,
+      "effective_n": 1,
+      "spaced_matured": 1,
+      "spaced_needed": 4,
+      "date_walk_forward": "2027-07-01",
+      "date_calibrate": "2028-06-25",
+      "date_ic_test": "2030-06-15"
+    },
+    "180": {
+      "n_snapshots": 107,
+      "n_matured": 0,
+      "span_days": 0,
+      "effective_n": 0,
+      "spaced_matured": 0,
+      "spaced_needed": 4,
+      "date_walk_forward": "2028-06-25",
+      "date_calibrate": "2030-06-15",
+      "date_ic_test": "2034-05-25"
+    }
+  },
+  "composite_ic": {
+    "30": {
+      "n_snapshots": 86,
+      "mean_ic": 0.0924480488646779,
+      "median_ic": 0.0973145846487436,
+      "frac_positive": 0.872093023255814,
+      "effective_n": 5,
+      "t_stat_effective": 2.5430464994046647,
+      "first": "2026-07-06",
+      "last": "2026-11-11",
+      "bootstrap": {
+        "mean": 0.0924480488646779,
+        "ci_low": 0.04717575506133631,
+        "ci_high": 0.13688584090381087,
+        "se": 0.026867022049044047,
+        "p_value": 0.0,
+        "ci": 0.9,
+        "block": 17,
+        "n_blocks": 5,
+        "n_boot": 2000
+      }
+    },
+    "90": {
+      "n_snapshots": 43,
+      "mean_ic": 0.14993260397645336,
+      "median_ic": 0.15348610568707122,
+      "frac_positive": 1.0,
+      "effective_n": 1,
+      "t_stat_effective": 2.7207897393851104,
+      "first": "2026-07-06",
+      "last": "2026-09-11",
+      "bootstrap": {
+        "mean": 0.14993260397645336,
+        "ci_low": null,
+        "ci_high": null,
+        "se": null,
+        "p_value": null,
+        "ci": 0.9,
+        "block": 43,
+        "n_blocks": 1,
+        "n_boot": 0,
+        "reason": "1 independent period(s), need 3"
+      }
+    }
+  },
+  "rating_buckets": {
+    "30": {
+      "BUY": {
+        "n": 3817,
+        "mean_excess": 0.03260937530726899,
+        "median_excess": 0.02256712115102589,
+        "hit_rate": 0.5931359706575845
+      },
+      "LEAN BUY": {
+        "n": 36215,
+        "mean_excess": 0.019280871452710114,
+        "median_excess": 0.012050892627888166,
+        "hit_rate": 0.5434488471627779
+      },
+      "HOLD": {
+        "n": 84738,
+        "mean_excess": 0.01294824959907742,
+        "median_excess": -0.00017943637393799672,
+        "hit_rate": 0.4991503221695107
+      },
+      "PASS": {
+        "n": 94264,
+        "mean_excess": -0.014342144362165455,
+        "median_excess": -0.01805119777183651,
+        "hit_rate": 0.43300729865059834
+      }
+    },
+    "90": {
+      "BUY": {
+        "n": 739,
+        "mean_excess": -0.03145403230573472,
+        "median_excess": -0.034984287588148325,
+        "hit_rate": 0.36941813261163736
+      },
+      "LEAN BUY": {
+        "n": 13887,
+        "mean_excess": 0.002338407594699015,
+        "median_excess": -0.017927735292871082,
+        "hit_rate": 0.45704615827752576
+      },
+      "HOLD": {
+        "n": 36188,
+        "mean_excess": 0.00987261669523724,
+        "median_excess": -0.016707049911293542,
+        "hit_rate": 0.45042555543274015
+      },
+      "PASS": {
+        "n": 45279,
+        "mean_excess": -0.040022842732271816,
+        "median_excess": -0.03863659426708793,
+        "hit_rate": 0.40195233993683605
+      }
+    }
+  },
+  "rating_bucket_inference": {
+    "30": {
+      "BUY": {
+        "mean": 0.010659324450871385,
+        "ci_low": -0.01587667028655597,
+        "ci_high": 0.035252680001500294,
+        "se": 0.015749606548879226,
+        "p_value": 0.503,
+        "ci": 0.9,
+        "block": 17,
+        "n_blocks": 5,
+        "n_boot": 2000,
+        "n_snapshots": 85
+      },
+      "LEAN BUY": {
+        "mean": 0.014644956624146707,
+        "ci_low": -0.0109807588444878,
+        "ci_high": 0.03909853687570044,
+        "se": 0.015290014195919983,
+        "p_value": 0.3515,
+        "ci": 0.9,
+        "block": 17,
+        "n_blocks": 5,
+        "n_boot": 2000,
+        "n_snapshots": 86
+      },
+      "HOLD": {
+        "mean": 0.011342818005029842,
+        "ci_low": -0.0026587039268510045,
+        "ci_high": 0.025614201337753714,
+        "se": 0.008548007520445895,
+        "p_value": 0.1925,
+        "ci": 0.9,
+        "block": 17,
+        "n_blocks": 5,
+        "n_boot": 2000,
+        "n_snapshots": 86
+      },
+      "PASS": {
+        "mean": -0.014186881582653783,
+        "ci_low": -0.02281961590020602,
+        "ci_high": -0.006463343721844534,
+        "se": 0.0049659946893822055,
+        "p_value": 0.003,
+        "ci": 0.9,
+        "block": 17,
+        "n_blocks": 5,
+        "n_boot": 2000,
+        "n_snapshots": 86
+      },
+      "spread": {
+        "mean": 0.02849839618409909,
+        "ci_low": 0.009990981181887884,
+        "ci_high": 0.04682623389507142,
+        "se": 0.01119610517740817,
+        "p_value": 0.0055,
+        "ci": 0.9,
+        "block": 17,
+        "n_blocks": 5,
+        "n_boot": 2000,
+        "n_snapshots": 86
+      }
+    },
+    "90": {
+      "BUY": {
+        "mean": -0.05221173284622197,
+        "ci_low": null,
+        "ci_high": null,
+        "se": null,
+        "p_value": null,
+        "ci": 0.9,
+        "block": 42,
+        "n_blocks": 1,
+        "n_boot": 0,
+        "reason": "1 independent period(s), need 3",
+        "n_snapshots": 42
+      },
+      "LEAN BUY": {
+        "mean": 0.008372707924495536,
+        "ci_low": null,
+        "ci_high": null,
+        "se": null,
+        "p_value": null,
+        "ci": 0.9,
+        "block": 43,
+        "n_blocks": 1,
+        "n_boot": 0,
+        "reason": "1 independent period(s), need 3",
+        "n_snapshots": 43
+      },
+      "HOLD": {
+        "mean": 0.005199041752330922,
+        "ci_low": null,
+        "ci_high": null,
+        "se": null,
+        "p_value": null,
+        "ci": 0.9,
+        "block": 43,
+        "n_blocks": 1,
+        "n_boot": 0,
+        "reason": "1 independent period(s), need 3",
+        "n_snapshots": 43
+      },
+      "PASS": {
+        "mean": -0.03993076787519779,
+        "ci_low": null,
+        "ci_high": null,
+        "se": null,
+        "p_value": null,
+        "ci": 0.9,
+        "block": 43,
+        "n_blocks": 1,
+        "n_boot": 0,
+        "reason": "1 independent period(s), need 3",
+        "n_snapshots": 43
+      },
+      "spread": {
+        "mean": 0.04609746467800493,
+        "ci_low": null,
+        "ci_high": null,
+        "se": null,
+        "p_value": null,
+        "ci": 0.9,
+        "block": 43,
+        "n_blocks": 1,
+        "n_boot": 0,
+        "reason": "1 independent period(s), need 3",
+        "n_snapshots": 43
+      }
+    }
+  },
+  "composite_ic_permutation": {
+    "30": {
+      "observed": 0.0924480488646779,
+      "null_mean": 0.0006559723003971943,
+      "null_sd": 0.010403579621602368,
+      "null_p95": 0.016722466493226614,
+      "p_value": 0.004975124378109453,
+      "n_perm": 200
+    },
+    "90": {
+      "observed": 0.14993260397645336,
+      "null_mean": -7.076611291307812e-05,
+      "null_sd": 0.018882591446238835,
+      "null_p95": 0.03269432778859618,
+      "p_value": 0.004975124378109453,
+      "n_perm": 200
+    }
+  },
+  "sector_ic": {
+    "30": {
+      "components": {
+        "total": {
+          "mean": 0.0924480488646779,
+          "ci_low": 0.04717575506133631,
+          "ci_high": 0.13688584090381087,
+          "se": 0.026867022049044047,
+          "p_value": 0.0,
+          "ci": 0.9,
+          "block": 17,
+          "n_blocks": 5,
+          "n_boot": 2000,
+          "n_snapshots": 86
+        },
+        "within_sector": {
+          "mean": 0.08920085375782404,
+          "ci_low": 0.05524658848210488,
+          "ci_high": 0.12356017033864446,
+          "se": 0.020601388896465272,
+          "p_value": 0.0,
+          "ci": 0.9,
+          "block": 17,
+          "n_blocks": 5,
+          "n_boot": 2000,
+          "n_snapshots": 86
+        },
+        "within_industry": {
+          "mean": 0.07400406775314655,
+          "ci_low": 0.04454626898454617,
+          "ci_high": 0.10388401810342016,
+          "se": 0.01783784520007868,
+          "p_value": 0.0,
+          "ci": 0.9,
+          "block": 17,
+          "n_blocks": 5,
+          "n_boot": 2000,
+          "n_snapshots": 86
+        },
+        "between_sector": {
+          "mean": 0.16997885835095136,
+          "ci_low": 0.018155391120507375,
+          "ci_high": 0.30933932346723036,
+          "se": 0.0897898231296772,
+          "p_value": 0.0415,
+          "ci": 0.9,
+          "block": 17,
+          "n_blocks": 5,
+          "n_boot": 2000,
+          "n_snapshots": 86
+        },
+        "sector_neutral": {
+          "mean": 0.0937892476365854,
+          "ci_low": 0.05989426397546741,
+          "ci_high": 0.12798367203379077,
+          "se": 0.020787446656267417,
+          "p_value": 0.0,
+          "ci": 0.9,
+          "block": 17,
+          "n_blocks": 5,
+          "n_boot": 2000,
+          "n_snapshots": 86
+        },
+        "neutral_minus_total": {
+          "mean": 0.0013411987719074987,
+          "ci_low": -0.011994070608992354,
+          "ci_high": 0.015382066684624227,
+          "se": 0.00817419596124505,
+          "p_value": 0.8575,
+          "ci": 0.9,
+          "block": 17,
+          "n_blocks": 5,
+          "n_boot": 2000,
+          "n_snapshots": 86
+        }
+      },
+      "by_period": [
+        {
+          "period": 0,
+          "first": "2026-07-06",
+          "last": "2026-08-04",
+          "n_snapshots": 21,
+          "total": 0.043150162587948286,
+          "within_sector": 0.04270303242523979,
+          "within_industry": 0.033181117667655115,
+          "between_sector": 0.16190476190476188,
+          "sector_neutral": 0.048530835835234244,
+          "neutral_minus_total": 0.0053806732472859616
+        },
+        {
+          "period": 1,
+          "first": "2026-08-05",
+          "last": "2026-09-03",
+          "n_snapshots": 18,
+          "total": 0.01423235112364087,
+          "within_sector": 0.03999139478948284,
+          "within_industry": 0.027698204523263315,
+          "between_sector": -0.21313131313131312,
+          "sector_neutral": 0.04082611981034639,
+          "neutral_minus_total": 0.02659376868670552
+        },
+        {
+          "period": 2,
+          "first": "2026-09-04",
+          "last": "2026-10-02",
+          "n_snapshots": 19,
+          "total": 0.12614338257486904,
+          "within_sector": 0.1362934735181795,
+          "within_industry": 0.10327115150954506,
+          "between_sector": 0.2354066985645933,
+          "sector_neutral": 0.1382058537090159,
+          "neutral_minus_total": 0.01206247113414687
+        },
+        {
+          "period": 3,
+          "first": "2026-10-05",
+          "last": "2026-11-02",
+          "n_snapshots": 21,
+          "total": 0.17631716755253032,
+          "within_sector": 0.15008630710112533,
+          "within_industry": 0.13454222835605012,
+          "between_sector": 0.4134199134199134,
+          "sector_neutral": 0.15436815136925033,
+          "neutral_minus_total": -0.021949016183279966
+        },
+        {
+          "period": 4,
+          "first": "2026-11-03",
+          "last": "2026-11-11",
+          "n_snapshots": 7,
+          "total": 0.0984016686091718,
+          "within_sector": 0.0447537414375852,
+          "within_industry": 0.0544914285960996,
+          "between_sector": 0.2714285714285714,
+          "sector_neutral": 0.06345931262780453,
+          "neutral_minus_total": -0.03494235598136727
+        }
+      ],
+      "per_sector": {
+        "Basic Materials": {
+          "mean": 0.1653973215587021,
+          "ci_low": 0.10259946881396788,
+          "ci_high": 0.22480627392641606,
+          "se": 0.03689206700021526,
+          "p_value": 0.0,
+          "ci": 0.9,
+          "block": 17,
+          "n_blocks": 5,
+          "n_boot": 2000,
+          "n_snapshots": 86
+        },
+        "Communication Services": {
+          "mean": -0.0006739178328265422,
+          "ci_low": -0.04518649886766061,
+          "ci_high": 0.04331560759964597,
+          "se": 0.027177736624459707,
+          "p_value": 0.971,
+          "ci": 0.9,
+          "block": 17,
+          "n_blocks": 5,
+          "n_boot": 2000,
+          "n_snapshots": 86
+        },
+        "Consumer Cyclical": {
+          "mean": 0.1094459862514592,
+          "ci_low": 0.07471488916741655,
+          "ci_high": 0.14062459336601216,
+          "se": 0.02033449119107504,
+          "p_value": 0.0,
+          "ci": 0.9,
+          "block": 17,
+          "n_blocks": 5,
+          "n_boot": 2000,
+          "n_snapshots": 86
+        },
+        "Consumer Defensive": {
+          "mean": -0.0666462261304252,
+          "ci_low": -0.10656453734299286,
+          "ci_high": -0.023157386764158915,
+          "se": 0.024650999778413896,
+          "p_value": 0.0075,
+          "ci": 0.9,
+          "block": 17,
+          "n_blocks": 5,
+          "n_boot": 2000,
+          "n_snapshots": 86
+        },
+        "Energy": {
+          "mean": 0.0843303514693954,
+          "ci_low": 0.038890762306915724,
+          "ci_high": 0.12903428202350853,
+          "se": 0.027141084245760335,
+          "p_value": 0.001,
+          "ci": 0.9,
+          "block": 17,
+          "n_blocks": 5,
+          "n_boot": 2000,
+          "n_snapshots": 86
+        },
+        "Financial Services": {
+          "mean": 0.08458322795995782,
+          "ci_low": 0.031084110026233562,
+          "ci_high": 0.14164934966306023,
+          "se": 0.03347502059529064,
+          "p_value": 0.0075,
+          "ci": 0.9,
+          "block": 17,
+          "n_blocks": 5,
+          "n_boot": 2000,
+          "n_snapshots": 86
+        },
+        "Healthcare": {
+          "mean": -0.031719796658621985,
+          "ci_low": -0.07855683152336351,
+          "ci_high": 0.011146953966941752,
+          "se": 0.026942202008908404,
+          "p_value": 0.2465,
+          "ci": 0.9,
+          "block": 17,
+          "n_blocks": 5,
+          "n_boot": 2000,
+          "n_snapshots": 86
+        },
+        "Industrials": {
+          "mean": 0.13966237477940796,
+          "ci_low": 0.08246757160374395,
+          "ci_high": 0.19953432134861993,
+          "se": 0.03539361982196557,
+          "p_value": 0.0,
+          "ci": 0.9,
+          "block": 17,
+          "n_blocks": 5,
+          "n_boot": 2000,
+          "n_snapshots": 86
+        },
+        "Real Estate": {
+          "mean": 0.012222433388256453,
+          "ci_low": -0.033210756107315796,
+          "ci_high": 0.05735600476942145,
+          "se": 0.027389815776710357,
+          "p_value": 0.6475,
+          "ci": 0.9,
+          "block": 17,
+          "n_blocks": 5,
+          "n_boot": 2000,
+          "n_snapshots": 86
+        },
+        "Technology": {
+          "mean": 0.18038307779453866,
+          "ci_low": 0.0829812422682926,
+          "ci_high": 0.2662282826383869,
+          "se": 0.056234293700786406,
+          "p_value": 0.002,
+          "ci": 0.9,
+          "block": 17,
+          "n_blocks": 5,
+          "n_boot": 2000,
+          "n_snapshots": 86
+        },
+        "Utilities": {
+          "mean": 0.12015020800082077,
+          "ci_low": 0.039366896848537086,
+          "ci_high": 0.1951507211734248,
+          "se": 0.04752263177303104,
+          "p_value": 0.0125,
+          "ci": 0.9,
+          "block": 17,
+          "n_blocks": 5,
+          "n_boot": 2000,
+          "n_snapshots": 86
+        }
+      },
+      "min_group_rows": 15,
+      "within_permutation": {
+        "observed": 0.08997451347902824,
+        "null_mean": 4.483920262691638e-05,
+        "null_p95": 0.017632360334578722,
+        "p_value": 0.004975124378109453,
+        "n_perm": 200
+      }
+    },
+    "90": {
+      "components": {
+        "total": {
+          "mean": 0.14993260397645336,
+          "ci_low": null,
+          "ci_high": null,
+          "se": null,
+          "p_value": null,
+          "ci": 0.9,
+          "block": 43,
+          "n_blocks": 1,
+          "n_boot": 0,
+          "reason": "1 independent period(s), need 3",
+          "n_snapshots": 43
+        },
+        "within_sector": {
+          "mean": 0.1523483238826213,
+          "ci_low": null,
+          "ci_high": null,
+          "se": null,
+          "p_value": null,
+          "ci": 0.9,
+          "block": 43,
+          "n_blocks": 1,
+          "n_boot": 0,
+          "reason": "1 independent period(s), need 3",
+          "n_snapshots": 43
+        },
+        "within_industry": {
+          "mean": 0.11322785068921468,
+          "ci_low": null,
+          "ci_high": null,
+          "se": null,
+          "p_value": null,
+          "ci": 0.9,
+          "block": 43,
+          "n_blocks": 1,
+          "n_boot": 0,
+          "reason": "1 independent period(s), need 3",
+          "n_snapshots": 43
+        },
+        "between_sector": {
+          "mean": 0.30718816067653276,
+          "ci_low": null,
+          "ci_high": null,
+          "se": null,
+          "p_value": null,
+          "ci": 0.9,
+          "block": 43,
+          "n_blocks": 1,
+          "n_boot": 0,
+          "reason": "1 independent period(s), need 3",
+          "n_snapshots": 43
+        },
+        "sector_neutral": {
+          "mean": 0.1515914482350672,
+          "ci_low": null,
+          "ci_high": null,
+          "se": null,
+          "p_value": null,
+          "ci": 0.9,
+          "block": 43,
+          "n_blocks": 1,
+          "n_boot": 0,
+          "reason": "1 independent period(s), need 3",
+          "n_snapshots": 43
+        },
+        "neutral_minus_total": {
+          "mean": 0.0016588442586138426,
+          "ci_low": null,
+          "ci_high": null,
+          "se": null,
+          "p_value": null,
+          "ci": 0.9,
+          "block": 43,
+          "n_blocks": 1,
+          "n_boot": 0,
+          "reason": "1 independent period(s), need 3",
+          "n_snapshots": 43
+        }
+      },
+      "by_period": [
+        {
+          "period": 0,
+          "first": "2026-07-06",
+          "last": "2026-09-11",
+          "n_snapshots": 43,
+          "total": 0.14993260397645336,
+          "within_sector": 0.1523483238826213,
+          "within_industry": 0.11322785068921468,
+          "between_sector": 0.30718816067653276,
+          "sector_neutral": 0.1515914482350672,
+          "neutral_minus_total": 0.0016588442586138426
+        }
+      ],
+      "per_sector": {
+        "Basic Materials": {
+          "mean": 0.17409341773996861,
+          "ci_low": null,
+          "ci_high": null,
+          "se": null,
+          "p_value": null,
+          "ci": 0.9,
+          "block": 43,
+          "n_blocks": 1,
+          "n_boot": 0,
+          "reason": "1 independent period(s), need 3",
+          "n_snapshots": 43
+        },
+        "Communication Services": {
+          "mean": -0.011170051410767509,
+          "ci_low": null,
+          "ci_high": null,
+          "se": null,
+          "p_value": null,
+          "ci": 0.9,
+          "block": 43,
+          "n_blocks": 1,
+          "n_boot": 0,
+          "reason": "1 independent period(s), need 3",
+          "n_snapshots": 43
+        },
+        "Consumer Cyclical": {
+          "mean": 0.15421682838248013,
+          "ci_low": null,
+          "ci_high": null,
+          "se": null,
+          "p_value": null,
+          "ci": 0.9,
+          "block": 43,
+          "n_blocks": 1,
+          "n_boot": 0,
+          "reason": "1 independent period(s), need 3",
+          "n_snapshots": 43
+        },
+        "Consumer Defensive": {
+          "mean": -0.05011938708633635,
+          "ci_low": null,
+          "ci_high": null,
+          "se": null,
+          "p_value": null,
+          "ci": 0.9,
+          "block": 43,
+          "n_blocks": 1,
+          "n_boot": 0,
+          "reason": "1 independent period(s), need 3",
+          "n_snapshots": 43
+        },
+        "Energy": {
+          "mean": 0.13421424422644723,
+          "ci_low": null,
+          "ci_high": null,
+          "se": null,
+          "p_value": null,
+          "ci": 0.9,
+          "block": 43,
+          "n_blocks": 1,
+          "n_boot": 0,
+          "reason": "1 independent period(s), need 3",
+          "n_snapshots": 43
+        },
+        "Financial Services": {
+          "mean": 0.18337924890844734,
+          "ci_low": null,
+          "ci_high": null,
+          "se": null,
+          "p_value": null,
+          "ci": 0.9,
+          "block": 43,
+          "n_blocks": 1,
+          "n_boot": 0,
+          "reason": "1 independent period(s), need 3",
+          "n_snapshots": 43
+        },
+        "Healthcare": {
+          "mean": -0.02773943889710413,
+          "ci_low": null,
+          "ci_high": null,
+          "se": null,
+          "p_value": null,
+          "ci": 0.9,
+          "block": 43,
+          "n_blocks": 1,
+          "n_boot": 0,
+          "reason": "1 independent period(s), need 3",
+          "n_snapshots": 43
+        },
+        "Industrials": {
+          "mean": 0.20082040516082356,
+          "ci_low": null,
+          "ci_high": null,
+          "se": null,
+          "p_value": null,
+          "ci": 0.9,
+          "block": 43,
+          "n_blocks": 1,
+          "n_boot": 0,
+          "reason": "1 independent period(s), need 3",
+          "n_snapshots": 43
+        },
+        "Real Estate": {
+          "mean": 0.1970936020384133,
+          "ci_low": null,
+          "ci_high": null,
+          "se": null,
+          "p_value": null,
+          "ci": 0.9,
+          "block": 43,
+          "n_blocks": 1,
+          "n_boot": 0,
+          "reason": "1 independent period(s), need 3",
+          "n_snapshots": 43
+        },
+        "Technology": {
+          "mean": 0.2990606567594364,
+          "ci_low": null,
+          "ci_high": null,
+          "se": null,
+          "p_value": null,
+          "ci": 0.9,
+          "block": 43,
+          "n_blocks": 1,
+          "n_boot": 0,
+          "reason": "1 independent period(s), need 3",
+          "n_snapshots": 43
+        },
+        "Utilities": {
+          "mean": 0.14499082972566094,
+          "ci_low": null,
+          "ci_high": null,
+          "se": null,
+          "p_value": null,
+          "ci": 0.9,
+          "block": 43,
+          "n_blocks": 1,
+          "n_boot": 0,
+          "reason": "1 independent period(s), need 3",
+          "n_snapshots": 43
+        }
+      },
+      "min_group_rows": 15,
+      "within_permutation": {
+        "observed": 0.15210290612394833,
+        "null_mean": 0.0007365436935732988,
+        "null_p95": 0.027637960862219844,
+        "p_value": 0.004975124378109453,
+        "n_perm": 200
+      }
+    }
+  },
+  "factor_ic": {
+    "30": {
+      "components": {
+        "raw": {
+          "mean": 0.08832768070706311,
+          "ci_low": 0.036630506424179754,
+          "ci_high": 0.13721145107441005,
+          "se": 0.030115074823186073,
+          "p_value": 0.0,
+          "ci": 0.9,
+          "block": 17,
+          "n_blocks": 5,
+          "n_boot": 2000,
+          "n_snapshots": 86
+        },
+        "ex_volatility": {
+          "mean": 0.05938418089953232,
+          "ci_low": 0.027073963740514552,
+          "ci_high": 0.08988620603598226,
+          "se": 0.018740289166641097,
+          "p_value": 0.0,
+          "ci": 0.9,
+          "block": 17,
+          "n_blocks": 5,
+          "n_boot": 2000,
+          "n_snapshots": 86
+        },
+        "factor_neutral": {
+          "mean": 0.05489322410100275,
+          "ci_low": 0.028372851308617685,
+          "ci_high": 0.08166465173695789,
+          "se": 0.016011971008527692,
+          "p_value": 0.0,
+          "ci": 0.9,
+          "block": 17,
+          "n_blocks": 5,
+          "n_boot": 2000,
+          "n_snapshots": 86
+        },
+        "factor_sector_neutral": {
+          "mean": 0.043813417229803205,
+          "ci_low": 0.021193365157065488,
+          "ci_high": 0.06829794267067829,
+          "se": 0.014336117893205526,
+          "p_value": 0.001,
+          "ci": 0.9,
+          "block": 17,
+          "n_blocks": 5,
+          "n_boot": 2000,
+          "n_snapshots": 86
+        },
+        "neutral_minus_raw": {
+          "mean": -0.03343445660606036,
+          "ci_low": -0.06255317169290908,
+          "ci_high": -0.003040667782755262,
+          "se": 0.018037588402199684,
+          "p_value": 0.0625,
+          "ci": 0.9,
+          "block": 17,
+          "n_blocks": 5,
+          "n_boot": 2000,
+          "n_snapshots": 86
+        }
+      },
+      "by_period": [
+        {
+          "period": 0,
+          "first": "2026-07-06",
+          "last": "2026-08-04",
+          "n_snapshots": 21,
+          "raw": 0.04066099236554175,
+          "ex_volatility": 0.04752345929314107,
+          "factor_neutral": 0.027354259361529916,
+          "factor_sector_neutral": 0.02118151662925232,
+          "neutral_minus_raw": -0.013306733004011835
+        },
+        {
+          "period": 1,
+          "first": "2026-08-05",
+          "last": "2026-09-03",
+          "n_snapshots": 18,
+          "raw": -0.009110845264489957,
+          "ex_volatility": -0.012939069633392454,
+          "factor_neutral": 0.01357589564463393,
+          "factor_sector_neutral": 0.023113422896325397,
+          "neutral_minus_raw": 0.02268674090912389
+        },
+        {
+          "period": 2,
+          "first": "2026-09-04",
+          "last": "2026-10-02",
+          "n_snapshots": 19,
+          "raw": 0.12386699240849737,
+          "ex_volatility": 0.08793573157509259,
+          "factor_neutral": 0.09801444459068029,
+          "factor_sector_neutral": 0.09641683863080253,
+          "neutral_minus_raw": -0.025852547817817106
+        },
+        {
+          "period": 3,
+          "first": "2026-10-05",
+          "last": "2026-11-02",
+          "n_snapshots": 21,
+          "raw": 0.17757240022320847,
+          "ex_volatility": 0.09754011328666691,
+          "factor_neutral": 0.07695120010938089,
+          "factor_sector_neutral": 0.05498847542679418,
+          "neutral_minus_raw": -0.10062120011382758
+        },
+        {
+          "period": 4,
+          "first": "2026-11-03",
+          "last": "2026-11-11",
+          "n_snapshots": 7,
+          "raw": 0.11768595077757729,
+          "ex_volatility": 0.08897555523687385,
+          "factor_neutral": 0.060537436424396115,
+          "factor_sector_neutral": -0.011368213933286528,
+          "neutral_minus_raw": -0.05714851435318118
+        }
+      ],
+      "factors": {
+        "beta_adjusted": {
+          "ic": -0.12353209371277031,
+          "score_corr": -0.12561323108136116
+        },
+        "mcap": {
+          "ic": 0.07686783225577547,
+          "score_corr": 0.032370255629293986
+        },
+        "realized_vol": {
+          "ic": -0.10667242935892364,
+          "score_corr": -0.219463004410346
+        },
+        "momentum_12_1": {
+          "ic": -0.018817025685162424,
+          "score_corr": -0.11923024963235884
+        }
+      },
+      "row_share": 0.9106348786033218
+    },
+    "90": {
+      "components": {
+        "raw": {
+          "mean": 0.15224142503968854,
+          "ci_low": null,
+          "ci_high": null,
+          "se": null,
+          "p_value": null,
+          "ci": 0.9,
+          "block": 43,
+          "n_blocks": 1,
+          "n_boot": 0,
+          "reason": "1 independent period(s), need 3",
+          "n_snapshots": 43
+        },
+        "ex_volatility": {
+          "mean": 0.13633559088662406,
+          "ci_low": null,
+          "ci_high": null,
+          "se": null,
+          "p_value": null,
+          "ci": 0.9,
+          "block": 43,
+          "n_blocks": 1,
+          "n_boot": 0,
+          "reason": "1 independent period(s), need 3",
+          "n_snapshots": 43
+        },
+        "factor_neutral": {
+          "mean": 0.12871326094805688,
+          "ci_low": null,
+          "ci_high": null,
+          "se": null,
+          "p_value": null,
+          "ci": 0.9,
+          "block": 43,
+          "n_blocks": 1,
+          "n_boot": 0,
+          "reason": "1 independent period(s), need 3",
+          "n_snapshots": 43
+        },
+        "factor_sector_neutral": {
+          "mean": 0.11355314276800862,
+          "ci_low": null,
+          "ci_high": null,
+          "se": null,
+          "p_value": null,
+          "ci": 0.9,
+          "block": 43,
+          "n_blocks": 1,
+          "n_boot": 0,
+          "reason": "1 independent period(s), need 3",
+          "n_snapshots": 43
+        },
+        "neutral_minus_raw": {
+          "mean": -0.023528164091631665,
+          "ci_low": null,
+          "ci_high": null,
+          "se": null,
+          "p_value": null,
+          "ci": 0.9,
+          "block": 43,
+          "n_blocks": 1,
+          "n_boot": 0,
+          "reason": "1 independent period(s), need 3",
+          "n_snapshots": 43
+        }
+      },
+      "by_period": [
+        {
+          "period": 0,
+          "first": "2026-07-06",
+          "last": "2026-09-11",
+          "n_snapshots": 43,
+          "raw": 0.15224142503968854,
+          "ex_volatility": 0.13633559088662406,
+          "factor_neutral": 0.12871326094805688,
+          "factor_sector_neutral": 0.11355314276800862,
+          "neutral_minus_raw": -0.023528164091631665
+        }
+      ],
+      "factors": {
+        "beta_adjusted": {
+          "ic": -0.18071361417645934,
+          "score_corr": -0.09138548240611959
+        },
+        "mcap": {
+          "ic": 0.1080661069722429,
+          "score_corr": -0.01298188969353568
+        },
+        "realized_vol": {
+          "ic": -0.14509114365546597,
+          "score_corr": -0.14032331319492172
+        },
+        "momentum_12_1": {
+          "ic": -0.05820360728407343,
+          "score_corr": -0.16589307813259377
+        }
+      },
+      "row_share": 0.842912595090173
+    }
+  },
+  "signals": {
+    "30": {
+      "pp_multiple": {
+        "quartiles": {
+          "1": {
+            "mean_alpha": -0.016552349760744302,
+            "median_alpha": -0.019348242146203377,
+            "hit_rate": 0.43828304846497035,
+            "count": 49087
+          },
+          "2": {
+            "mean_alpha": 0.0031726937147484183,
+            "median_alpha": -0.004568395799765585,
+            "hit_rate": 0.48357563770568684,
+            "count": 49043
+          },
+          "3": {
+            "mean_alpha": 0.015381944002029435,
+            "median_alpha": 0.0017512848801628598,
+            "hit_rate": 0.5068280950633892,
+            "count": 49062
+          },
+          "4": {
+            "mean_alpha": 0.012234738092985028,
+            "median_alpha": 0.005028693781169714,
+            "hit_rate": 0.5206250765025093,
+            "count": 49018
+          }
+        },
+        "spread": 0.02878708785372933,
+        "mean_rho": 0.06692997770787898,
+        "rho_pos_frac": 0.813953488372093,
+        "n_snapshots": 86,
+        "n_obs": 196210
+      },
+      "pool_share_cagr": {
+        "quartiles": {
+          "1": {
+            "mean_alpha": -0.0032619543305761746,
+            "median_alpha": -0.008829763063453164,
+            "hit_rate": 0.4665852807813045,
+            "count": 28670
+          },
+          "2": {
+            "mean_alpha": 0.013514637804572032,
+            "median_alpha": 0.009302706604070506,
+            "hit_rate": 0.5349779858830107,
+            "count": 28618
+          },
+          "3": {
+            "mean_alpha": 0.022091324986192835,
+            "median_alpha": 0.00486269892014498,
+            "hit_rate": 0.5183077943383714,
+            "count": 28649
+          },
+          "4": {
+            "mean_alpha": 0.004690339617313118,
+            "median_alpha": -0.0013358035690128403,
+            "hit_rate": 0.4949124095248086,
+            "count": 28599
+          }
+        },
+        "spread": 0.007952293947889292,
+        "mean_rho": 0.01904353834623306,
+        "rho_pos_frac": 0.686046511627907,
+        "n_snapshots": 86,
+        "n_obs": 114536
+      },
+      "trap_score": {
+        "quartiles": {
+          "1": {
+            "mean_alpha": 0.029596182772226247,
+            "median_alpha": 0.012913304786726514,
+            "hit_rate": 0.548324096067564,
+            "count": 37890
+          },
+          "2": {
+            "mean_alpha": 0.01247723191506405,
+            "median_alpha": 0.0048080511819708115,
+            "hit_rate": 0.5194643989013311,
+            "count": 37864
+          },
+          "3": {
+            "mean_alpha": 0.006033088466373114,
+            "median_alpha": -0.0002929823443378818,
+            "hit_rate": 0.4987988067266823,
+            "count": 37879
+          },
+          "4": {
+            "mean_alpha": -0.018270915802493327,
+            "median_alpha": -0.020571480639564522,
+            "hit_rate": 0.4348710632001691,
+            "count": 37848
+          }
+        },
+        "spread": -0.047867098574719574,
+        "mean_rho": -0.10770351919503962,
+        "rho_pos_frac": 0.0,
+        "n_snapshots": 59,
+        "n_obs": 151481
+      },
+      "mc_price_pctile": null,
+      "implied_growth_z": null
+    },
+    "90": {
+      "pp_multiple": {
+        "quartiles": {
+          "1": {
+            "mean_alpha": -0.05304141184956436,
+            "median_alpha": -0.05416432576338535,
+            "hit_rate": 0.3894336789752733,
+            "count": 21313
+          },
+          "2": {
+            "mean_alpha": -0.015670274342540168,
+            "median_alpha": -0.02577499909154838,
+            "hit_rate": 0.43858907519609225,
+            "count": 21291
+          },
+          "3": {
+            "mean_alpha": -0.007597026150454278,
+            "median_alpha": -0.019091163161488657,
+            "hit_rate": 0.4479181335962071,
+            "count": 21303
+          },
+          "4": {
+            "mean_alpha": 0.0073784138220314675,
+            "median_alpha": -0.004595021590358142,
+            "hit_rate": 0.488133840875981,
+            "count": 21279
+          }
+        },
+        "spread": 0.06041982567159583,
+        "mean_rho": 0.10404127036351644,
+        "rho_pos_frac": 1.0,
+        "n_snapshots": 43,
+        "n_obs": 85186
+      },
+      "pool_share_cagr": {
+        "quartiles": {
+          "1": {
+            "mean_alpha": -0.04299834256851537,
+            "median_alpha": -0.04830984376369524,
+            "hit_rate": 0.40425531914893614,
+            "count": 11515
+          },
+          "2": {
+            "mean_alpha": -0.0054498325951346,
+            "median_alpha": -0.0025283150360187606,
+            "hit_rate": 0.4933924534863502,
+            "count": 11502
+          },
+          "3": {
+            "mean_alpha": -0.00167955350838884,
+            "median_alpha": -0.012187622047248168,
+            "hit_rate": 0.467685892981237,
+            "count": 11512
+          },
+          "4": {
+            "mean_alpha": -0.015557007755742272,
+            "median_alpha": -0.025847384641382597,
+            "hit_rate": 0.4322653665331708,
+            "count": 11486
+          }
+        },
+        "spread": 0.027441334812773097,
+        "mean_rho": 0.04239175405572977,
+        "rho_pos_frac": 0.9534883720930233,
+        "n_snapshots": 43,
+        "n_obs": 46015
+      },
+      "trap_score": {
+        "quartiles": {
+          "1": {
+            "mean_alpha": 0.05237305342460678,
+            "median_alpha": 0.031003106225130708,
+            "hit_rate": 0.5715580736543909,
+            "count": 8825
+          },
+          "2": {
+            "mean_alpha": 0.03223665322128307,
+            "median_alpha": 0.013623131248653043,
+            "hit_rate": 0.539795918367347,
+            "count": 8820
+          },
+          "3": {
+            "mean_alpha": 0.011377606554286246,
+            "median_alpha": -0.0023247874840810236,
+            "hit_rate": 0.4928587621854455,
+            "count": 8822
+          },
+          "4": {
+            "mean_alpha": -0.054983438677304264,
+            "median_alpha": -0.04211477472564904,
+            "hit_rate": 0.4170164492342598,
+            "count": 8815
+          }
+        },
+        "spread": -0.10735649210191105,
+        "mean_rho": -0.1600301921677854,
+        "rho_pos_frac": 0.0,
+        "n_snapshots": 16,
+        "n_obs": 35282
+      },
+      "mc_price_pctile": null,
+      "implied_growth_z": null
+    }
+  },
+  "mc_band": {},
+  "regimes": [
+    {
+      "params_hash": "pre-fingerprint",
+      "first": "2026-07-06",
+      "last": "2026-09-25",
+      "snapshots": 53,
+      "composite_ic": {
+        "30": {
+          "n_snapshots": 53,
+          "mean_ic": 0.052806859654556705,
+          "median_ic": 0.03585587923470723,
+          "frac_positive": 0.7924528301886793,
+          "effective_n": 3,
+          "t_stat_effective": 1.3372024100339648,
+          "first": "2026-07-06",
+          "last": "2026-09-25",
+          "bootstrap": {
+            "mean": 0.052806859654556705,
+            "ci_low": 0.02101485144887344,
+            "ci_high": 0.08576128558597179,
+            "se": 0.018990688992344667,
+            "p_value": 0.0035,
+            "ci": 0.9,
+            "block": 18,
+            "n_blocks": 3,
+            "n_boot": 2000
+          }
+        },
+        "90": {
+          "n_snapshots": 43,
+          "mean_ic": 0.14993260397645336,
+          "median_ic": 0.15348610568707122,
+          "frac_positive": 1.0,
+          "effective_n": 1,
+          "t_stat_effective": 2.7207897393851104,
+          "first": "2026-07-06",
+          "last": "2026-09-11",
+          "bootstrap": {
+            "mean": 0.14993260397645336,
+            "ci_low": null,
+            "ci_high": null,
+            "se": null,
+            "p_value": null,
+            "ci": 0.9,
+            "block": 43,
+            "n_blocks": 1,
+            "n_boot": 0,
+            "reason": "1 independent period(s), need 3"
+          }
+        }
+      },
+      "rating_buckets": {
+        "30": {
+          "BUY": {
+            "n": 1045,
+            "mean_excess": -0.0076477448141489875,
+            "median_excess": -0.012311796345497505,
+            "hit_rate": 0.45933014354066987
+          },
+          "LEAN BUY": {
+            "n": 17041,
+            "mean_excess": -0.006115519148929035,
+            "median_excess": -0.01545328789693268,
+            "hit_rate": 0.4299630303385952
+          },
+          "HOLD": {
+            "n": 47133,
+            "mean_excess": -0.0005555356744336328,
+            "median_excess": -0.020036481904528825,
+            "hit_rate": 0.3947764835677763
+          },
+          "PASS": {
+            "n": 53351,
+            "mean_excess": -0.02066905462659292,
+            "median_excess": -0.027885123373422357,
+            "hit_rate": 0.37328260013870407
+          }
+        },
+        "90": {
+          "BUY": {
+            "n": 739,
+            "mean_excess": -0.03145403230573472,
+            "median_excess": -0.034984287588148325,
+            "hit_rate": 0.36941813261163736
+          },
+          "LEAN BUY": {
+            "n": 13887,
+            "mean_excess": 0.002338407594699015,
+            "median_excess": -0.017927735292871082,
+            "hit_rate": 0.45704615827752576
+          },
+          "HOLD": {
+            "n": 36188,
+            "mean_excess": 0.00987261669523724,
+            "median_excess": -0.016707049911293542,
+            "hit_rate": 0.45042555543274015
+          },
+          "PASS": {
+            "n": 45279,
+            "mean_excess": -0.040022842732271816,
+            "median_excess": -0.03863659426708793,
+            "hit_rate": 0.40195233993683605
+          }
+        }
+      }
+    },
+    {
+      "params_hash": "3328df495768",
+      "first": "2026-09-28",
+      "last": "2026-10-07",
+      "snapshots": 8,
+      "composite_ic": {
+        "30": {
+          "n_snapshots": 8,
+          "mean_ic": 0.17594973349350013,
+          "median_ic": 0.17053685688353126,
+          "frac_positive": 1.0,
+          "effective_n": 1,
+          "t_stat_effective": 4.724342290826339,
+          "first": "2026-09-28",
+          "last": "2026-10-07",
+          "bootstrap": {
+            "mean": 0.17594973349350013,
+            "ci_low": null,
+            "ci_high": null,
+            "se": null,
+            "p_value": null,
+            "ci": 0.9,
+            "block": 8,
+            "n_blocks": 1,
+            "n_boot": 0,
+            "reason": "1 independent period(s), need 3"
+          }
+        }
+      },
+      "rating_buckets": {
+        "30": {
+          "BUY": {
+            "n": 272,
+            "mean_excess": 0.052313027950513055,
+            "median_excess": 0.04531338153866258,
+            "hit_rate": 0.6139705882352942
+          },
+          "LEAN BUY": {
+            "n": 2541,
+            "mean_excess": 0.08608510868445579,
+            "median_excess": 0.08442483410258152,
+            "hit_rate": 0.7363242817788272
+          },
+          "HOLD": {
+            "n": 9524,
+            "mean_excess": 0.04827839100351548,
+            "median_excess": 0.050335053314340454,
+            "hit_rate": 0.6898362032759345
+          },
+          "PASS": {
+            "n": 6880,
+            "mean_excess": 0.00413028758145243,
+            "median_excess": 0.01390985345092714,
+            "hit_rate": 0.5440406976744186
+          }
+        }
+      }
+    },
+    {
+      "params_hash": "bc06a85d0da9",
+      "first": "2026-10-08",
+      "last": "2026-10-16",
+      "snapshots": 7,
+      "composite_ic": {
+        "30": {
+          "n_snapshots": 7,
+          "mean_ic": 0.17452752558969747,
+          "median_ic": 0.16820503235432827,
+          "frac_positive": 1.0,
+          "effective_n": 1,
+          "t_stat_effective": 8.57679470548179,
+          "first": "2026-10-08",
+          "last": "2026-10-16",
+          "bootstrap": {
+            "mean": 0.17452752558969747,
+            "ci_low": null,
+            "ci_high": null,
+            "se": null,
+            "p_value": null,
+            "ci": 0.9,
+            "block": 7,
+            "n_blocks": 1,
+            "n_boot": 0,
+            "reason": "1 independent period(s), need 3"
+          }
+        }
+      },
+      "rating_buckets": {
+        "30": {
+          "BUY": {
+            "n": 266,
+            "mean_excess": 0.02303326808623615,
+            "median_excess": 0.01871369124308752,
+            "hit_rate": 0.5714285714285714
+          },
+          "LEAN BUY": {
+            "n": 2285,
+            "mean_excess": 0.07730320594603557,
+            "median_excess": 0.09062710321721698,
+            "hit_rate": 0.6936542669584245
+          },
+          "HOLD": {
+            "n": 7093,
+            "mean_excess": 0.05260449721880612,
+            "median_excess": 0.0642925676579665,
+            "hit_rate": 0.7149302128859439
+          },
+          "PASS": {
+            "n": 5824,
+            "mean_excess": 0.01536727549588124,
+            "median_excess": 0.033612603769390174,
+            "hit_rate": 0.5880837912087912
+          }
+        }
+      }
+    },
+    {
+      "params_hash": "81eb0314eb6d",
+      "first": "2026-10-19",
+      "last": "2026-10-19",
+      "snapshots": 1,
+      "composite_ic": {
+        "30": {
+          "n_snapshots": 1,
+          "mean_ic": 0.16749268177691767,
+          "median_ic": 0.16749268177691767,
+          "frac_positive": 1.0,
+          "effective_n": 1,
+          "t_stat_effective": null,
+          "first": "2026-10-19",
+          "last": "2026-10-19",
+          "bootstrap": null
+        }
+      },
+      "rating_buckets": {
+        "30": {
+          "BUY": {
+            "n": 21,
+            "mean_excess": 0.0816876401226769,
+            "median_excess": 0.046100267244803844,
+            "hit_rate": 0.8095238095238095
+          },
+          "LEAN BUY": {
+            "n": 583,
+            "mean_excess": 0.047663362918778325,
+            "median_excess": 0.055092544294472696,
+            "hit_rate": 0.6346483704974271
+          },
+          "HOLD": {
+            "n": 1172,
+            "mean_excess": 0.03741406767263812,
+            "median_excess": 0.04834166052371652,
+            "hit_rate": 0.6544368600682594
+          },
+          "PASS": {
+            "n": 1618,
+            "mean_excess": -0.00033397567119378076,
+            "median_excess": 0.022294008150792955,
+            "hit_rate": 0.5512978986402967
+          }
+        }
+      }
+    },
+    {
+      "params_hash": "79faa6c2f8c8",
+      "first": "2026-10-20",
+      "last": "2026-10-22",
+      "snapshots": 3,
+      "composite_ic": {
+        "30": {
+          "n_snapshots": 3,
+          "mean_ic": 0.20221376890414064,
+          "median_ic": 0.1959667152535547,
+          "frac_positive": 1.0,
+          "effective_n": 1,
+          "t_stat_effective": 11.517574190450496,
+          "first": "2026-10-20",
+          "last": "2026-10-22",
+          "bootstrap": {
+            "mean": 0.20221376890414064,
+            "ci_low": null,
+            "ci_high": null,
+            "se": null,
+            "p_value": null,
+            "ci": 0.9,
+            "block": 3,
+            "n_blocks": 1,
+            "n_boot": 0,
+            "reason": "1 independent period(s), need 3"
+          }
+        }
+      },
+      "rating_buckets": {
+        "30": {
+          "BUY": {
+            "n": 383,
+            "mean_excess": 0.06661218290091328,
+            "median_excess": 0.06280770283675625,
+            "hit_rate": 0.6919060052219321
+          },
+          "LEAN BUY": {
+            "n": 2424,
+            "mean_excess": 0.041028654634773905,
+            "median_excess": 0.05047620683665714,
+            "hit_rate": 0.6394389438943895
+          },
+          "HOLD": {
+            "n": 3424,
+            "mean_excess": 0.03316410494728665,
+            "median_excess": 0.046512898830005214,
+            "hit_rate": 0.6521612149532711
+          },
+          "PASS": {
+            "n": 3985,
+            "mean_excess": -0.026893011333534087,
+            "median_excess": -0.007947895903495136,
+            "hit_rate": 0.48281053952321207
+          }
+        }
+      }
+    },
+    {
+      "params_hash": "ef97d73453c1",
+      "first": "2026-10-23",
+      "last": "2026-11-11",
+      "snapshots": 14,
+      "composite_ic": {
+        "30": {
+          "n_snapshots": 14,
+          "mean_ic": 0.12488172179325516,
+          "median_ic": 0.14932115258590056,
+          "frac_positive": 1.0,
+          "effective_n": 1,
+          "t_stat_effective": 1.7961812018711698,
+          "first": "2026-10-23",
+          "last": "2026-11-11",
+          "bootstrap": {
+            "mean": 0.12488172179325516,
+            "ci_low": null,
+            "ci_high": null,
+            "se": null,
+            "p_value": null,
+            "ci": 0.9,
+            "block": 14,
+            "n_blocks": 1,
+            "n_boot": 0,
+            "reason": "1 independent period(s), need 3"
+          }
+        }
+      },
+      "rating_buckets": {
+        "30": {
+          "BUY": {
+            "n": 1830,
+            "mean_excess": 0.04638140954728256,
+            "median_excess": 0.03508027926297074,
+            "hit_rate": 0.646448087431694
+          },
+          "LEAN BUY": {
+            "n": 11341,
+            "mean_excess": 0.024675957614545736,
+            "median_excess": 0.02780811740932593,
+            "hit_rate": 0.6152896569967375
+          },
+          "HOLD": {
+            "n": 16392,
+            "mean_excess": 0.008117530510455606,
+            "median_excess": 0.012078193049130558,
+            "hit_rate": 0.552037579306979
+          },
+          "PASS": {
+            "n": 22606,
+            "mean_excess": -0.01147657838715765,
+            "median_excess": -0.006033183182327069,
+            "hit_rate": 0.4829691232416173
+          }
+        }
+      }
+    }
+  ],
+  "rescored_current": {
+    "params_hash": "e91ab9df1845",
+    "snapshots": 86,
+    "composite_ic": {
+      "30": {
+        "n_snapshots": 86,
+        "mean_ic": 0.08901880005803481,
+        "median_ic": 0.08308317895623846,
+        "frac_positive": 0.7790697674418605,
+        "effective_n": 5,
+        "t_stat_effective": 1.8819803339903889,
+        "first": "2026-07-06",
+        "last": "2026-11-11",
+        "bootstrap": {
+          "mean": 0.08901880005803481,
+          "ci_low": 0.03142388037194529,
+          "ci_high": 0.14760081488257057,
+          "se": 0.03495395648588142,
+          "p_value": 0.0075,
+          "ci": 0.9,
+          "block": 17,
+          "n_blocks": 5,
+          "n_boot": 2000
+        }
+      },
+      "90": {
+        "n_snapshots": 43,
+        "mean_ic": 0.1414999921820066,
+        "median_ic": 0.1322734608458912,
+        "frac_positive": 1.0,
+        "effective_n": 1,
+        "t_stat_effective": 2.4266036717149317,
+        "first": "2026-07-06",
+        "last": "2026-09-11",
+        "bootstrap": {
+          "mean": 0.1414999921820066,
+          "ci_low": null,
+          "ci_high": null,
+          "se": null,
+          "p_value": null,
+          "ci": 0.9,
+          "block": 43,
+          "n_blocks": 1,
+          "n_boot": 0,
+          "reason": "1 independent period(s), need 3"
+        }
+      }
+    },
+    "rating_buckets": {
+      "30": {
+        "BUY": {
+          "n": 7939,
+          "mean_excess": 0.03179778074589824,
+          "median_excess": 0.019894180227138715,
+          "hit_rate": 0.5713565940294747
+        },
+        "LEAN BUY": {
+          "n": 59999,
+          "mean_excess": 0.011541615752703602,
+          "median_excess": 0.003337643682983754,
+          "hit_rate": 0.5121085351422524
+        },
+        "HOLD": {
+          "n": 73518,
+          "mean_excess": 0.009338910664888676,
+          "median_excess": -0.0013638987764217625,
+          "hit_rate": 0.495348078021709
+        },
+        "PASS": {
+          "n": 77578,
+          "mean_excess": -0.01370902054152253,
+          "median_excess": -0.016528114758688154,
+          "hit_rate": 0.4302766248163139
+        }
+      },
+      "90": {
+        "BUY": {
+          "n": 2820,
+          "mean_excess": 0.024828554453746886,
+          "median_excess": 9.169113411896385e-05,
+          "hit_rate": 0.500709219858156
+        },
+        "LEAN BUY": {
+          "n": 27500,
+          "mean_excess": 0.004949101177771743,
+          "median_excess": -0.0025279642694341596,
+          "hit_rate": 0.49461818181818185
+        },
+        "HOLD": {
+          "n": 30702,
+          "mean_excess": -0.011372915013034312,
+          "median_excess": -0.02305854781084597,
+          "hit_rate": 0.43915705817210604
+        },
+        "PASS": {
+          "n": 35071,
+          "mean_excess": -0.03714295788348644,
+          "median_excess": -0.04679968554001998,
+          "hit_rate": 0.3599270052179864
+        }
+      }
+    },
+    "rating_bucket_inference": {
+      "30": {
+        "BUY": {
+          "mean": 0.0245172637081556,
+          "ci_low": -0.003084496266674029,
+          "ci_high": 0.04954035349527543,
+          "se": 0.01584218012287461,
+          "p_value": 0.126,
+          "ci": 0.9,
+          "block": 17,
+          "n_blocks": 5,
+          "n_boot": 2000,
+          "n_snapshots": 86
+        },
+        "LEAN BUY": {
+          "mean": 0.009831436237052045,
+          "ci_low": -0.011310715689422234,
+          "ci_high": 0.029817005555578053,
+          "se": 0.0122971528812416,
+          "p_value": 0.4405,
+          "ci": 0.9,
+          "block": 17,
+          "n_blocks": 5,
+          "n_boot": 2000,
+          "n_snapshots": 86
+        },
+        "HOLD": {
+          "mean": 0.006587296726254724,
+          "ci_low": -0.008044720922068501,
+          "ci_high": 0.021142062785029718,
+          "se": 0.008778039679309813,
+          "p_value": 0.466,
+          "ci": 0.9,
+          "block": 17,
+          "n_blocks": 5,
+          "n_boot": 2000,
+          "n_snapshots": 86
+        },
+        "PASS": {
+          "mean": -0.014179049900951436,
+          "ci_low": -0.025699602915066247,
+          "ci_high": -0.004771762732319696,
+          "se": 0.006388428488005177,
+          "p_value": 0.024,
+          "ci": 0.9,
+          "block": 17,
+          "n_blocks": 5,
+          "n_boot": 2000,
+          "n_snapshots": 86
+        },
+        "spread": {
+          "mean": 0.02575587900487471,
+          "ci_low": 0.006814591455778779,
+          "ci_high": 0.04415885087931575,
+          "se": 0.01121271737239906,
+          "p_value": 0.018,
+          "ci": 0.9,
+          "block": 17,
+          "n_blocks": 5,
+          "n_boot": 2000,
+          "n_snapshots": 86
+        }
+      },
+      "90": {
+        "BUY": {
+          "mean": 0.020381557832891705,
+          "ci_low": null,
+          "ci_high": null,
+          "se": null,
+          "p_value": null,
+          "ci": 0.9,
+          "block": 43,
+          "n_blocks": 1,
+          "n_boot": 0,
+          "reason": "1 independent period(s), need 3",
+          "n_snapshots": 43
+        },
+        "LEAN BUY": {
+          "mean": 0.0035090811893521002,
+          "ci_low": null,
+          "ci_high": null,
+          "se": null,
+          "p_value": null,
+          "ci": 0.9,
+          "block": 43,
+          "n_blocks": 1,
+          "n_boot": 0,
+          "reason": "1 independent period(s), need 3",
+          "n_snapshots": 43
+        },
+        "HOLD": {
+          "mean": -0.012296230231376477,
+          "ci_low": null,
+          "ci_high": null,
+          "se": null,
+          "p_value": null,
+          "ci": 0.9,
+          "block": 43,
+          "n_blocks": 1,
+          "n_boot": 0,
+          "reason": "1 independent period(s), need 3",
+          "n_snapshots": 43
+        },
+        "PASS": {
+          "mean": -0.03829532144364923,
+          "ci_low": null,
+          "ci_high": null,
+          "se": null,
+          "p_value": null,
+          "ci": 0.9,
+          "block": 43,
+          "n_blocks": 1,
+          "n_boot": 0,
+          "reason": "1 independent period(s), need 3",
+          "n_snapshots": 43
+        },
+        "spread": {
+          "mean": 0.04324884803297174,
+          "ci_low": null,
+          "ci_high": null,
+          "se": null,
+          "p_value": null,
+          "ci": 0.9,
+          "block": 43,
+          "n_blocks": 1,
+          "n_boot": 0,
+          "reason": "1 independent period(s), need 3",
+          "n_snapshots": 43
+        }
+      }
+    },
+    "composite_ic_permutation": {
+      "30": {
+        "observed": 0.08901880005803481,
+        "null_mean": 0.00045205509654026193,
+        "null_sd": 0.011579033500465534,
+        "null_p95": 0.019224114367409163,
+        "p_value": 0.004975124378109453,
+        "n_perm": 200
+      },
+      "90": {
+        "observed": 0.1414999921820066,
+        "null_mean": -0.0007042642200839015,
+        "null_sd": 0.01867848531898979,
+        "null_p95": 0.029246038926896725,
+        "p_value": 0.004975124378109453,
+        "n_perm": 200
+      }
+    },
+    "sector_ic": {
+      "30": {
+        "components": {
+          "total": {
+            "mean": 0.08901880005803481,
+            "ci_low": 0.03142388037194529,
+            "ci_high": 0.14760081488257057,
+            "se": 0.03495395648588142,
+            "p_value": 0.0075,
+            "ci": 0.9,
+            "block": 17,
+            "n_blocks": 5,
+            "n_boot": 2000,
+            "n_snapshots": 86
+          },
+          "within_sector": {
+            "mean": 0.08775095823148099,
+            "ci_low": 0.04344910047471605,
+            "ci_high": 0.13224291050659914,
+            "se": 0.026785210831766253,
+            "p_value": 0.0,
+            "ci": 0.9,
+            "block": 17,
+            "n_blocks": 5,
+            "n_boot": 2000,
+            "n_snapshots": 86
+          },
+          "within_industry": {
+            "mean": 0.07529713249646684,
+            "ci_low": 0.036760908690636085,
+            "ci_high": 0.11440244231182971,
+            "se": 0.023355319107320992,
+            "p_value": 0.0,
+            "ci": 0.9,
+            "block": 17,
+            "n_blocks": 5,
+            "n_boot": 2000,
+            "n_snapshots": 86
+          },
+          "between_sector": {
+            "mean": 0.14217758985200846,
+            "ci_low": -0.003319238900634265,
+            "ci_high": 0.27633192389006345,
+            "se": 0.0833749478204227,
+            "p_value": 0.0895,
+            "ci": 0.9,
+            "block": 17,
+            "n_blocks": 5,
+            "n_boot": 2000,
+            "n_snapshots": 86
+          },
+          "sector_neutral": {
+            "mean": 0.08577738789050977,
+            "ci_low": 0.04058931428311695,
+            "ci_high": 0.13164883261019514,
+            "se": 0.027317603526151236,
+            "p_value": 0.0,
+            "ci": 0.9,
+            "block": 17,
+            "n_blocks": 5,
+            "n_boot": 2000,
+            "n_snapshots": 86
+          },
+          "neutral_minus_total": {
+            "mean": -0.0032414121675250263,
+            "ci_low": -0.021957917859840904,
+            "ci_high": 0.015710347950453344,
+            "se": 0.011650343690354283,
+            "p_value": 0.7735,
+            "ci": 0.9,
+            "block": 17,
+            "n_blocks": 5,
+            "n_boot": 2000,
+            "n_snapshots": 86
+          }
+        },
+        "by_period": [
+          {
+            "period": 0,
+            "first": "2026-07-06",
+            "last": "2026-08-04",
+            "n_snapshots": 21,
+            "total": 0.029434478337062735,
+            "within_sector": 0.02632635070974913,
+            "within_industry": 0.025239688148361833,
+            "between_sector": 0.19177489177489174,
+            "sector_neutral": 0.025436376407561558,
+            "neutral_minus_total": -0.003998101929501177
+          },
+          {
+            "period": 1,
+            "first": "2026-08-05",
+            "last": "2026-09-03",
+            "n_snapshots": 18,
+            "total": -0.03617381544098584,
+            "within_sector": 0.0175776914647706,
+            "within_industry": 0.006446932374381218,
+            "between_sector": -0.2277777777777778,
+            "sector_neutral": 0.006336592868463158,
+            "neutral_minus_total": 0.042510408309449
+          },
+          {
+            "period": 2,
+            "first": "2026-09-04",
+            "last": "2026-10-02",
+            "n_snapshots": 19,
+            "total": 0.206349768559721,
+            "within_sector": 0.17506341476821533,
+            "within_industry": 0.14042489674073882,
+            "between_sector": 0.14162679425837318,
+            "sector_neutral": 0.1704613008074836,
+            "neutral_minus_total": -0.035888467752237384
+          },
+          {
+            "period": 3,
+            "first": "2026-10-05",
+            "last": "2026-11-02",
+            "n_snapshots": 21,
+            "total": 0.14662686452150098,
+            "within_sector": 0.14465950123702728,
+            "within_industry": 0.13237914869499776,
+            "between_sector": 0.36709956709956715,
+            "sector_neutral": 0.14503108945980434,
+            "neutral_minus_total": -0.0015957750616965925
+          },
+          {
+            "period": 4,
+            "first": "2026-11-03",
+            "last": "2026-11-11",
+            "n_snapshots": 7,
+            "total": 0.0984016686091718,
+            "within_sector": 0.0447537414375852,
+            "within_industry": 0.0544914285960996,
+            "between_sector": 0.2714285714285714,
+            "sector_neutral": 0.06345931262780453,
+            "neutral_minus_total": -0.03494235598136727
+          }
+        ],
+        "per_sector": {
+          "Basic Materials": {
+            "mean": 0.15898111967680553,
+            "ci_low": 0.10509284121408673,
+            "ci_high": 0.21039753090953786,
+            "se": 0.031414721235124135,
+            "p_value": 0.0,
+            "ci": 0.9,
+            "block": 17,
+            "n_blocks": 5,
+            "n_boot": 2000,
+            "n_snapshots": 86
+          },
+          "Communication Services": {
+            "mean": -0.0008080791259872725,
+            "ci_low": -0.04271067484546504,
+            "ci_high": 0.04195074054832628,
+            "se": 0.025369180016372315,
+            "p_value": 0.964,
+            "ci": 0.9,
+            "block": 17,
+            "n_blocks": 5,
+            "n_boot": 2000,
+            "n_snapshots": 86
+          },
+          "Consumer Cyclical": {
+            "mean": 0.10974076918121586,
+            "ci_low": 0.06339308084197301,
+            "ci_high": 0.15539906507899784,
+            "se": 0.027574123423397445,
+            "p_value": 0.0,
+            "ci": 0.9,
+            "block": 17,
+            "n_blocks": 5,
+            "n_boot": 2000,
+            "n_snapshots": 86
+          },
+          "Consumer Defensive": {
+            "mean": -0.05714552334955928,
+            "ci_low": -0.09766389336680352,
+            "ci_high": -0.01376593190952311,
+            "se": 0.025198126360066263,
+            "p_value": 0.021,
+            "ci": 0.9,
+            "block": 17,
+            "n_blocks": 5,
+            "n_boot": 2000,
+            "n_snapshots": 86
+          },
+          "Energy": {
+            "mean": 0.059835175712398825,
+            "ci_low": 0.016645165866592534,
+            "ci_high": 0.09976671704014013,
+            "se": 0.025162396718843832,
+            "p_value": 0.0145,
+            "ci": 0.9,
+            "block": 17,
+            "n_blocks": 5,
+            "n_boot": 2000,
+            "n_snapshots": 86
+          },
+          "Financial Services": {
+            "mean": 0.10914235687199798,
+            "ci_low": 0.04827609990618053,
+            "ci_high": 0.17651305596314215,
+            "se": 0.03868024289988531,
+            "p_value": 0.0035,
+            "ci": 0.9,
+            "block": 17,
+            "n_blocks": 5,
+            "n_boot": 2000,
+            "n_snapshots": 86
+          },
+          "Healthcare": {
+            "mean": -0.012852582008586544,
+            "ci_low": -0.08099497780423807,
+            "ci_high": 0.05760609948304832,
+            "se": 0.0415801753570869,
+            "p_value": 0.764,
+            "ci": 0.9,
+            "block": 17,
+            "n_blocks": 5,
+            "n_boot": 2000,
+            "n_snapshots": 86
+          },
+          "Industrials": {
+            "mean": 0.08823974457896919,
+            "ci_low": 0.02493226140905968,
+            "ci_high": 0.15483731476141205,
+            "se": 0.038740823845253396,
+            "p_value": 0.0155,
+            "ci": 0.9,
+            "block": 17,
+            "n_blocks": 5,
+            "n_boot": 2000,
+            "n_snapshots": 86
+          },
+          "Real Estate": {
+            "mean": 0.09986022094500244,
+            "ci_low": 0.04735293961598922,
+            "ci_high": 0.15113649094247197,
+            "se": 0.03212478670001179,
+            "p_value": 0.0025,
+            "ci": 0.9,
+            "block": 17,
+            "n_blocks": 5,
+            "n_boot": 2000,
+            "n_snapshots": 86
+          },
+          "Technology": {
+            "mean": 0.14899320503848798,
+            "ci_low": 0.06762390940333396,
+            "ci_high": 0.22196532210749298,
+            "se": 0.04632915824063721,
+            "p_value": 0.001,
+            "ci": 0.9,
+            "block": 17,
+            "n_blocks": 5,
+            "n_boot": 2000,
+            "n_snapshots": 86
+          },
+          "Utilities": {
+            "mean": 0.1429389571357171,
+            "ci_low": 0.1103491436557955,
+            "ci_high": 0.17693071018128467,
+            "se": 0.02014119690096941,
+            "p_value": 0.0,
+            "ci": 0.9,
+            "block": 17,
+            "n_blocks": 5,
+            "n_boot": 2000,
+            "n_snapshots": 86
+          }
+        },
+        "min_group_rows": 15,
+        "within_permutation": {
+          "observed": 0.08865424258748326,
+          "null_mean": 0.0002798019601118422,
+          "null_p95": 0.01674625668428951,
+          "p_value": 0.004975124378109453,
+          "n_perm": 200
+        }
+      },
+      "90": {
+        "components": {
+          "total": {
+            "mean": 0.1414999921820066,
+            "ci_low": null,
+            "ci_high": null,
+            "se": null,
+            "p_value": null,
+            "ci": 0.9,
+            "block": 43,
+            "n_blocks": 1,
+            "n_boot": 0,
+            "reason": "1 independent period(s), need 3",
+            "n_snapshots": 43
+          },
+          "within_sector": {
+            "mean": 0.14972358127420626,
+            "ci_low": null,
+            "ci_high": null,
+            "se": null,
+            "p_value": null,
+            "ci": 0.9,
+            "block": 43,
+            "n_blocks": 1,
+            "n_boot": 0,
+            "reason": "1 independent period(s), need 3",
+            "n_snapshots": 43
+          },
+          "within_industry": {
+            "mean": 0.11331116023854558,
+            "ci_low": null,
+            "ci_high": null,
+            "se": null,
+            "p_value": null,
+            "ci": 0.9,
+            "block": 43,
+            "n_blocks": 1,
+            "n_boot": 0,
+            "reason": "1 independent period(s), need 3",
+            "n_snapshots": 43
+          },
+          "between_sector": {
+            "mean": 0.22283298097251583,
+            "ci_low": null,
+            "ci_high": null,
+            "se": null,
+            "p_value": null,
+            "ci": 0.9,
+            "block": 43,
+            "n_blocks": 1,
+            "n_boot": 0,
+            "reason": "1 independent period(s), need 3",
+            "n_snapshots": 43
+          },
+          "sector_neutral": {
+            "mean": 0.13608384085330513,
+            "ci_low": null,
+            "ci_high": null,
+            "se": null,
+            "p_value": null,
+            "ci": 0.9,
+            "block": 43,
+            "n_blocks": 1,
+            "n_boot": 0,
+            "reason": "1 independent period(s), need 3",
+            "n_snapshots": 43
+          },
+          "neutral_minus_total": {
+            "mean": -0.005416151328701482,
+            "ci_low": null,
+            "ci_high": null,
+            "se": null,
+            "p_value": null,
+            "ci": 0.9,
+            "block": 43,
+            "n_blocks": 1,
+            "n_boot": 0,
+            "reason": "1 independent period(s), need 3",
+            "n_snapshots": 43
+          }
+        },
+        "by_period": [
+          {
+            "period": 0,
+            "first": "2026-07-06",
+            "last": "2026-09-11",
+            "n_snapshots": 43,
+            "total": 0.1414999921820066,
+            "within_sector": 0.14972358127420626,
+            "within_industry": 0.11331116023854558,
+            "between_sector": 0.22283298097251583,
+            "sector_neutral": 0.13608384085330513,
+            "neutral_minus_total": -0.005416151328701482
+          }
+        ],
+        "per_sector": {
+          "Basic Materials": {
+            "mean": 0.16427476988544218,
+            "ci_low": null,
+            "ci_high": null,
+            "se": null,
+            "p_value": null,
+            "ci": 0.9,
+            "block": 43,
+            "n_blocks": 1,
+            "n_boot": 0,
+            "reason": "1 independent period(s), need 3",
+            "n_snapshots": 43
+          },
+          "Communication Services": {
+            "mean": 0.010966337574056633,
+            "ci_low": null,
+            "ci_high": null,
+            "se": null,
+            "p_value": null,
+            "ci": 0.9,
+            "block": 43,
+            "n_blocks": 1,
+            "n_boot": 0,
+            "reason": "1 independent period(s), need 3",
+            "n_snapshots": 43
+          },
+          "Consumer Cyclical": {
+            "mean": 0.16565605875981937,
+            "ci_low": null,
+            "ci_high": null,
+            "se": null,
+            "p_value": null,
+            "ci": 0.9,
+            "block": 43,
+            "n_blocks": 1,
+            "n_boot": 0,
+            "reason": "1 independent period(s), need 3",
+            "n_snapshots": 43
+          },
+          "Consumer Defensive": {
+            "mean": -0.016862454451605488,
+            "ci_low": null,
+            "ci_high": null,
+            "se": null,
+            "p_value": null,
+            "ci": 0.9,
+            "block": 43,
+            "n_blocks": 1,
+            "n_boot": 0,
+            "reason": "1 independent period(s), need 3",
+            "n_snapshots": 43
+          },
+          "Energy": {
+            "mean": 0.09122158468741914,
+            "ci_low": null,
+            "ci_high": null,
+            "se": null,
+            "p_value": null,
+            "ci": 0.9,
+            "block": 43,
+            "n_blocks": 1,
+            "n_boot": 0,
+            "reason": "1 independent period(s), need 3",
+            "n_snapshots": 43
+          },
+          "Financial Services": {
+            "mean": 0.21993754277728536,
+            "ci_low": null,
+            "ci_high": null,
+            "se": null,
+            "p_value": null,
+            "ci": 0.9,
+            "block": 43,
+            "n_blocks": 1,
+            "n_boot": 0,
+            "reason": "1 independent period(s), need 3",
+            "n_snapshots": 43
+          },
+          "Healthcare": {
+            "mean": 0.019600109739760344,
+            "ci_low": null,
+            "ci_high": null,
+            "se": null,
+            "p_value": null,
+            "ci": 0.9,
+            "block": 43,
+            "n_blocks": 1,
+            "n_boot": 0,
+            "reason": "1 independent period(s), need 3",
+            "n_snapshots": 43
+          },
+          "Industrials": {
+            "mean": 0.10572927581439326,
+            "ci_low": null,
+            "ci_high": null,
+            "se": null,
+            "p_value": null,
+            "ci": 0.9,
+            "block": 43,
+            "n_blocks": 1,
+            "n_boot": 0,
+            "reason": "1 independent period(s), need 3",
+            "n_snapshots": 43
+          },
+          "Real Estate": {
+            "mean": 0.3710424765132916,
+            "ci_low": null,
+            "ci_high": null,
+            "se": null,
+            "p_value": null,
+            "ci": 0.9,
+            "block": 43,
+            "n_blocks": 1,
+            "n_boot": 0,
+            "reason": "1 independent period(s), need 3",
+            "n_snapshots": 43
+          },
+          "Technology": {
+            "mean": 0.230475125087599,
+            "ci_low": null,
+            "ci_high": null,
+            "se": null,
+            "p_value": null,
+            "ci": 0.9,
+            "block": 43,
+            "n_blocks": 1,
+            "n_boot": 0,
+            "reason": "1 independent period(s), need 3",
+            "n_snapshots": 43
+          },
+          "Utilities": {
+            "mean": 0.15762966233486259,
+            "ci_low": null,
+            "ci_high": null,
+            "se": null,
+            "p_value": null,
+            "ci": 0.9,
+            "block": 43,
+            "n_blocks": 1,
+            "n_boot": 0,
+            "reason": "1 independent period(s), need 3",
+            "n_snapshots": 43
+          }
+        },
+        "min_group_rows": 15,
+        "within_permutation": {
+          "observed": 0.14974466080896878,
+          "null_mean": 0.0004989464914347259,
+          "null_p95": 0.024096674156535325,
+          "p_value": 0.004975124378109453,
+          "n_perm": 200
+        }
+      }
+    },
+    "factor_ic": {
+      "30": {
+        "components": {
+          "raw": {
+            "mean": 0.08841957678022723,
+            "ci_low": 0.02827588983851896,
+            "ci_high": 0.1476766195707983,
+            "se": 0.03586228611490412,
+            "p_value": 0.0085,
+            "ci": 0.9,
+            "block": 17,
+            "n_blocks": 5,
+            "n_boot": 2000,
+            "n_snapshots": 86
+          },
+          "ex_volatility": {
+            "mean": 0.07214928283494727,
+            "ci_low": 0.01660232997322046,
+            "ci_high": 0.13047624633112195,
+            "se": 0.03395917030537732,
+            "p_value": 0.032,
+            "ci": 0.9,
+            "block": 17,
+            "n_blocks": 5,
+            "n_boot": 2000,
+            "n_snapshots": 86
+          },
+          "factor_neutral": {
+            "mean": 0.06121652622791787,
+            "ci_low": 0.003724204470782796,
+            "ci_high": 0.12093241316359084,
+            "se": 0.03525607547600611,
+            "p_value": 0.0845,
+            "ci": 0.9,
+            "block": 17,
+            "n_blocks": 5,
+            "n_boot": 2000,
+            "n_snapshots": 86
+          },
+          "factor_sector_neutral": {
+            "mean": 0.033320366219650614,
+            "ci_low": -0.001165103209960185,
+            "ci_high": 0.07085157182621461,
+            "se": 0.021812611729658125,
+            "p_value": 0.135,
+            "ci": 0.9,
+            "block": 17,
+            "n_blocks": 5,
+            "n_boot": 2000,
+            "n_snapshots": 86
+          },
+          "neutral_minus_raw": {
+            "mean": -0.02720305055230937,
+            "ci_low": -0.05046967008610556,
+            "ci_high": -0.002933976116557096,
+            "se": 0.014520128740263386,
+            "p_value": 0.054,
+            "ci": 0.9,
+            "block": 17,
+            "n_blocks": 5,
+            "n_boot": 2000,
+            "n_snapshots": 86
+          }
+        },
+        "by_period": [
+          {
+            "period": 0,
+            "first": "2026-07-06",
+            "last": "2026-08-04",
+            "n_snapshots": 21,
+            "raw": 0.031055575425239613,
+            "ex_volatility": 0.025939624284326827,
+            "factor_neutral": -0.0035811395763124744,
+            "factor_sector_neutral": -0.011627079912639525,
+            "neutral_minus_raw": -0.03463671500155209
+          },
+          {
+            "period": 1,
+            "first": "2026-08-05",
+            "last": "2026-09-03",
+            "n_snapshots": 18,
+            "raw": -0.04539175264109899,
+            "ex_volatility": -0.044608294317676864,
+            "factor_neutral": -0.022978386147715343,
+            "factor_sector_neutral": -0.0015538347334282604,
+            "neutral_minus_raw": 0.022413366493383633
+          },
+          {
+            "period": 2,
+            "first": "2026-09-04",
+            "last": "2026-10-02",
+            "n_snapshots": 19,
+            "raw": 0.20430872545947168,
+            "ex_volatility": 0.2022060387284877,
+            "factor_neutral": 0.2013755059556049,
+            "factor_sector_neutral": 0.12790264071537769,
+            "neutral_minus_raw": -0.0029332195038667837
+          },
+          {
+            "period": 3,
+            "first": "2026-10-05",
+            "last": "2026-11-02",
+            "n_snapshots": 21,
+            "raw": 0.14587145845410898,
+            "ex_volatility": 0.09515770900254303,
+            "factor_neutral": 0.07159711758262419,
+            "factor_sector_neutral": 0.03748173915228199,
+            "neutral_minus_raw": -0.07427434087148478
+          },
+          {
+            "period": 4,
+            "first": "2026-11-03",
+            "last": "2026-11-11",
+            "n_snapshots": 7,
+            "raw": 0.11768595077757729,
+            "ex_volatility": 0.08897555523687385,
+            "factor_neutral": 0.060537436424396115,
+            "factor_sector_neutral": -0.011368213933286528,
+            "neutral_minus_raw": -0.05714851435318118
+          }
+        ],
+        "factors": {
+          "beta_adjusted": {
+            "ic": -0.12353209371277031,
+            "score_corr": -0.009102486651909086
+          },
+          "mcap": {
+            "ic": 0.07686783225577547,
+            "score_corr": 0.1860122178405264
+          },
+          "realized_vol": {
+            "ic": -0.10667242935892364,
+            "score_corr": -0.04712056000591023
+          },
+          "momentum_12_1": {
+            "ic": -0.018817025685162424,
+            "score_corr": -0.07924976667749124
+          }
+        },
+        "row_share": 0.9106348786033218
+      },
+      "90": {
+        "components": {
+          "raw": {
+            "mean": 0.14349573952236883,
+            "ci_low": null,
+            "ci_high": null,
+            "se": null,
+            "p_value": null,
+            "ci": 0.9,
+            "block": 43,
+            "n_blocks": 1,
+            "n_boot": 0,
+            "reason": "1 independent period(s), need 3",
+            "n_snapshots": 43
+          },
+          "ex_volatility": {
+            "mean": 0.1538346374669916,
+            "ci_low": null,
+            "ci_high": null,
+            "se": null,
+            "p_value": null,
+            "ci": 0.9,
+            "block": 43,
+            "n_blocks": 1,
+            "n_boot": 0,
+            "reason": "1 independent period(s), need 3",
+            "n_snapshots": 43
+          },
+          "factor_neutral": {
+            "mean": 0.13568099825892882,
+            "ci_low": null,
+            "ci_high": null,
+            "se": null,
+            "p_value": null,
+            "ci": 0.9,
+            "block": 43,
+            "n_blocks": 1,
+            "n_boot": 0,
+            "reason": "1 independent period(s), need 3",
+            "n_snapshots": 43
+          },
+          "factor_sector_neutral": {
+            "mean": 0.10220753770512297,
+            "ci_low": null,
+            "ci_high": null,
+            "se": null,
+            "p_value": null,
+            "ci": 0.9,
+            "block": 43,
+            "n_blocks": 1,
+            "n_boot": 0,
+            "reason": "1 independent period(s), need 3",
+            "n_snapshots": 43
+          },
+          "neutral_minus_raw": {
+            "mean": -0.007814741263440022,
+            "ci_low": null,
+            "ci_high": null,
+            "se": null,
+            "p_value": null,
+            "ci": 0.9,
+            "block": 43,
+            "n_blocks": 1,
+            "n_boot": 0,
+            "reason": "1 independent period(s), need 3",
+            "n_snapshots": 43
+          }
+        },
+        "by_period": [
+          {
+            "period": 0,
+            "first": "2026-07-06",
+            "last": "2026-09-11",
+            "n_snapshots": 43,
+            "raw": 0.14349573952236883,
+            "ex_volatility": 0.1538346374669916,
+            "factor_neutral": 0.13568099825892882,
+            "factor_sector_neutral": 0.10220753770512297,
+            "neutral_minus_raw": -0.007814741263440022
+          }
+        ],
+        "factors": {
+          "beta_adjusted": {
+            "ic": -0.18071361417645934,
+            "score_corr": 0.042894245204811804
+          },
+          "mcap": {
+            "ic": 0.1080661069722429,
+            "score_corr": 0.17826238187009696
+          },
+          "realized_vol": {
+            "ic": -0.14509114365546597,
+            "score_corr": 0.0608287614865834
+          },
+          "momentum_12_1": {
+            "ic": -0.05820360728407343,
+            "score_corr": -0.10267801804979566
+          }
+        },
+        "row_share": 0.842912595090173
+      }
+    },
+    "note": "current weights and gates re-applied to every snapshot; in-sample if those weights were calibrated on this corpus"
+  }
+}
