@@ -1568,7 +1568,8 @@ def _build_hist_payload(rows, prices_dir=None):
             tk = r.get('ticker')
             if not tk:
                 continue
-            eh = adjust_for_ticker(r.get('edgar_history') or {}, tk, prices_dir)
+            eh = adjust_for_ticker(r.get('edgar_history') or {}, tk, prices_dir,
+                                   r.get('shares_out'))
             tick_hist = {}
             has_any = False
             for src_key, out_key in _hist_fields:
