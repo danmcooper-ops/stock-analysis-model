@@ -13,8 +13,8 @@ def _sec(symbol, name, first, last, cusip='X', months=12, price=5.0):
                 months=months, price=price)
 
 
-def _match(rec, *secs):
-    return di.match_security(rec, *di.index_securities(list(secs)))
+def _rows(rec, *secs, listed=False):
+    return di.identify({'sic': '', 'former': [], **rec}, *di.index_securities(list(secs)), listed)
 
 
 BBBY = {'cik': '0000886158', 'name': '20230930-DK-Butterfly-1, Inc.', 'sic': '5700',
@@ -25,18 +25,76 @@ BBBY = {'cik': '0000886158', 'name': '20230930-DK-Butterfly-1, Inc.', 'sic': '57
 
 
 def test_renamed_shell_matches_on_former_name():
-    s, how = _match(BBBY, _sec('BBBY', 'BED BATH & BEYOND INC', '20090701', '20230502'))
-    assert (s['symbol'], how) == ('BBBY', 'name+ticker')
+    r, = _rows(BBBY, _sec('BBBY', 'BED BATH & BEYOND INC', '20090701', '20230502'))
+    assert (r['ticker'], r['match'], r['reason']) == ('BBBY', 'name+ticker', 'bankrupt')
 
 
 def test_reused_ticker_is_not_matched():
     """Another company later trades as BBBY: same symbol, wrong name."""
-    assert _match(BBBY, _sec('BBBY', 'OVERSTOCK COM INC', '20230801', '20261101')) == (None, '')
+    r, = _rows(BBBY, _sec('BBBY', 'OVERSTOCK COM INC', '20230601', '20230801'))
+    assert r['ticker'] == ''
 
 
-def test_same_name_outside_its_life_is_not_matched():
-    rec = {**BBBY, 'filings': [_f('10-K', '2012-04-01')]}
-    assert _match(rec, _sec('BBBY', 'BED BATH & BEYOND INC', '20200101', '20230502'))[0] is None
+def test_the_exchange_symbol_is_preferred_to_the_bankrupt_stub():
+    r, = _rows({**BBBY, 'filings': [f for f in BBBY['filings'] if f['form'] != '10-K']},
+               _sec('BBBY', 'BED BATH & BEYOND INC', '20090701', '20230502'),
+               _sec('BBBYQ', 'BED BATH & BEYOND INC', '20230503', '20230928'))
+    assert r['ticker'] == 'BBBY'
+
+
+def test_a_subsidiary_does_not_take_its_living_parents_shares():
+    rec = {'cik': '1', 'name': 'HERTZ CORP', 'filings': [_f('25', '2014-07-21')]}
+    r, = _rows(rec, _sec('HTZ', 'HERTZ GLOBAL HLDGS INC', '20090701', '20261113'),
+               _sec('HTZ', 'HERTZ CORP', '20090701', '20261113'))
+    assert r['ticker'] == ''
+
+
+def test_one_security_has_one_owner():
+    s = _sec('PVA', 'PENN VIRGINIA CORP', '20090701', '20160115')
+    f = [_f('25-NSE', '2016-01-20'), _f('10-K', '2015-03-01', doc='pva-20141231.htm')]
+    rows = di.one_owner(_rows({'cik': '1', 'name': 'PENN VIRGINIA CORP', 'filings': f}, dict(s))
+                        + _rows({'cik': '2', 'name': 'Penn Virginia Corp Holdings',
+                                 'filings': f[:1]}, dict(s)))
+    assert [r['ticker'] for r in rows] == ['PVA', '']
+
+
+CHK = {'cik': '895126', 'name': 'EXPAND ENERGY Corp', 'former': ['CHESAPEAKE ENERGY CORP'],
+       'filings': [_f('8-K', '2020-06-29', '1.03'), _f('8-K', '2020-07-10', '1.03'),
+                   _f('25-NSE', '2020-07-13'), _f('10-K', '2026-02-20')]}
+
+
+def test_a_bankrupt_company_that_came_back_is_still_a_departure():
+    old = _sec('CHK', 'CHESAPEAKE ENERGY CORP COM', '20200430', '20200701', cusip='old')
+    new = _sec('CHK', 'CHESAPEAKE ENERGY CORP COM', '20210226', '20241002', cusip='new')
+    r, = _rows(CHK, old, new, listed=True)
+    assert (r['cusip'], r['reason'], r['relisted']) == ('old', 'bankrupt', 1)
+
+
+def test_a_listed_company_that_never_failed_has_no_departure():
+    assert _rows({**CHK, 'filings': [_f('25-NSE', '2020-07-13')]},
+                 _sec('CHK', 'CHESAPEAKE ENERGY CORP COM', '20200430', '20200701'), listed=True) == []
+
+
+def test_bankruptcy_then_sale_are_two_departures():
+    rec = {**CHK, 'filings': [*CHK['filings'], _f('8-K', '2024-10-01', '2.01,3.01,5.01'),
+                              _f('25-NSE', '2024-10-01')]}
+    rows = _rows(rec, _sec('CHK', 'CHESAPEAKE ENERGY CORP COM', '20200430', '20200701', cusip='old'),
+                 _sec('CHK', 'CHESAPEAKE ENERGY CORP COM', '20210226', '20241002', cusip='new'))
+    assert [(r['cusip'], r['reason']) for r in rows] == [('old', 'bankrupt'), ('new', 'acquired')]
+
+
+def test_a_bond_delisting_is_not_the_exit():
+    rec = {'cik': '1', 'name': 'ACME WIDGET CORP',
+           'filings': [_f('25-NSE', '2020-03-02'), _f('25-NSE', '2023-05-02')]}
+    r, = _rows(rec, _sec('ACME', 'ACME WIDGET CORP', '20090701', '20200227'))
+    assert r['exit_date'] == '2020-03-02'
+
+
+def test_abbreviated_names():
+    k = di.name_key
+    assert di.names_match(k('WHOLE FOODS MARKET INC'), k('WHOLE FOODS MKT INC'))
+    assert di.names_match(k('WHITING PETROLEUM CORP'), k('WHITING PETE CORP COM NEW'))
+    assert not di.names_match(k('AMERICAN EXPRESS CO'), k('AMERICAN EAGLE OUTFITTERS'))
 
 
 def test_truncated_names_match_and_short_ones_do_not():
@@ -49,7 +107,8 @@ def test_warrants_and_preferred_are_left_out():
     import pandas as pd
     df = pd.DataFrame([('C1', 'ABC', '202001', '20200110', 9.0, 'ABC CORP COM'),
                        ('C2', 'ABCW', '202001', '20200110', 1.0, 'ABC CORP WT EXP'),
-                       ('C3', 'ABCP', '202001', '20200110', 25.0, 'ABC CORP 6% PFD')],
+                       ('C3', 'ABCP', '202001', '20200110', 25.0, 'ABC CORP 6% PFD'),
+                       ('C1', 'ABCZZZZ', '202002', '20200210', .01, 'ABC CORP COM')],
                       columns=['cusip', 'symbol', 'month', 'day', 'price', 'name'])
     assert [s['symbol'] for s in di.securities(df)] == ['ABC']
 
@@ -58,6 +117,10 @@ def test_warrants_and_preferred_are_left_out():
     (BBBY['filings'], '2023-07-10', 'bankrupt'),
     ([_f('8-K', '2023-10-13', '2.01,3.01,5.01')], '2023-10-13', 'acquired'),
     ([_f('DEFM14A', '2022-07-26')], '2022-10-28', 'acquired'),
+    # Dynegy: out of bankruptcy in early 2017, bought by Vistra in 2018.
+    ([_f('8-K', '2016-12-09', '1.03'), _f('8-K', '2018-04-09', '2.01,3.01,5.01')], '2018-04-09', 'acquired'),
+    # Control passing to creditors under the plan is still a failure.
+    ([_f('8-K', '2020-06-01', '1.03'), _f('8-K', '2020-07-01', '3.01,5.01')], '2020-07-01', 'bankrupt'),
     # A purchase the company made itself is not its own sale.
     ([_f('8-K', '2016-02-29', '2.01,9.01')], '2016-03-10', 'other'),
     # A bankruptcy it came out of years earlier is not why it left.
@@ -65,12 +128,6 @@ def test_warrants_and_preferred_are_left_out():
     ([_f('10-K', '2012-03-01')], '', 'unknown')])
 def test_reason(filings, left, want):
     assert di.reason_for(filings, left)[0] == want
-
-
-def test_a_bond_delisting_is_not_the_exit():
-    f = [_f('25-NSE', '2017-12-22'), _f('25-NSE', '2023-05-02')]
-    assert di.exit_date(f, '2023-03-27')[0] == '2023-05-02'
-    assert di.exit_date(f, '2017-12-01')[0] == '2017-12-22'
 
 
 def test_fails_keep_the_last_price_of_the_month_and_skip_trailers():

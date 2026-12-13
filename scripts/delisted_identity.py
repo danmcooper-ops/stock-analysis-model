@@ -12,12 +12,20 @@ Steps (each resumes; files under --dir, default output/delisted):
                symbol and CUSIP a dead company's shares carried.
   build        identity.csv, and the coverage table by exit year
 
+One row is one departure, not one company: Chesapeake and American Airlines
+went bankrupt, wiped out their holders and came back under the same CIK, so
+they are listed today and still belong here ('relisted' in the file).
+
 Matching: FTD rows carry no CIK, so a company is matched on its name (current
 or former) and the ticker its own filing names carry ('bbby-20230225.htm'),
-within its filing life. A ticker alone never matches: tickers are reused.
+and the security must stop trading around the exit: that is what separates a
+subsidiary from the parent whose shares trade on. A ticker alone never
+matches, since tickers are reused, and one security belongs to one departure.
+The ticker is the exchange one, not the 'Q' symbol of the bankrupt stub.
 
 Reason, from filings around the exit:
-  bankrupt  8-K Item 1.03 in the two years before the exit or the year after
+  bankrupt  8-K Item 1.03 in the two years before the exit or the year after,
+            unless the company had come out of it and was then sold
   acquired  a merger proxy or tender response in the year before, or 8-K
             items 2.01/3.01 with a change of control (5.01) within 45 days
   other     a Form 25 or 15 and neither of those
@@ -53,7 +61,7 @@ KEEP_FORMS = ('10-K', '10-Q', '20-F', '40-F', '25', '15-', '8-K', 'DEFM14', 'PRE
               'SC 14D9', 'SC 13E3')
 MERGER_FORMS = ('DEFM14', 'PREM14', 'SC 14D9', 'SC 13E3')
 FIELDS = ('cik', 'name', 'ticker', 'cusip', 'match', 'exit_date', 'last_trade', 'last_price',
-          'reason', 'evidence', 'sic', 'sector', 'first_filing', 'last_filing')
+          'reason', 'evidence', 'relisted', 'sic', 'sector', 'first_filing', 'last_filing')
 
 # SIC code ranges -> the model's sector names, first match wins. On 500 sampled
 # snapshot companies (2026-12-13) it agreed with Yahoo's sector for about 85% of
@@ -121,13 +129,30 @@ def name_key(name):
     return tuple(w for w in words if w and w not in _DROP)
 
 
-def names_match(a, b):
-    """Whether two keys name one company, allowing FTD's 30-character cut: the
-    shorter must be the start of the longer and say enough to be a name."""
-    short, long_ = sorted((''.join(a), ''.join(b)), key=len)
-    if not short or a[0] != b[0] and not (len(a) == 1 or len(b) == 1):
+def _abbreviates(x, y):
+    """MKT for MARKET, PETE for PETROLEUM, or a word cut off by the field."""
+    short, long_ = sorted((x, y), key=len)
+    if short == long_:
+        return True
+    if len(short) < 2 or short[0] != long_[0]:
         return False
-    return short == long_ or (len(short) >= 8 and long_.startswith(short))
+    rest = iter(long_)
+    return all(ch in rest for ch in short)
+
+
+def names_match(a, b):
+    """Whether two keys name one company, allowing FTD's 30-character cut (the
+    shorter starts the longer and says enough to be a name) and abbreviations
+    (word for word, with one word whole)."""
+    if not a or not b:
+        return False
+    short, long_ = sorted((''.join(a), ''.join(b)), key=len)
+    if short == long_ or (len(short) >= 8 and long_.startswith(short)
+                          and (a[0] == b[0] or 1 in (len(a), len(b)))):
+        return True
+    n = min(len(a), len(b))
+    return (n >= 2 and abs(len(a) - len(b)) <= 1 and any(x == y and len(x) > 3 for x, y in zip(a, b, strict=False))
+            and all(_abbreviates(x, y) for x, y in zip(a, b, strict=False)))
 
 
 def doc_tickers(filings):
@@ -141,12 +166,16 @@ def doc_tickers(filings):
     return [t for t, _ in n.most_common()]
 
 
-def trim(sub):
-    """The parts of a submissions document this script reads."""
-    r = sub['filings']['recent']
-    rows = [{'form': a, 'date': b, 'items': c, 'doc': d} for a, b, c, d in
+def _filings(r):
+    return [{'form': a, 'date': b, 'items': c, 'doc': d} for a, b, c, d in
             zip(r['form'], r['filingDate'], r['items'], r['primaryDocument'], strict=True)
             if a.startswith(KEEP_FORMS)]
+
+
+def trim(sub, older=()):
+    """The parts of a submissions document this script reads, with the filing
+    pages in *older* (a busy filer's main page holds its newest 1,000)."""
+    rows = [f for page in (sub['filings']['recent'], *older) for f in _filings(page)]
     return {'cik': str(sub['cik']).zfill(10), 'name': sub['name'], 'sic': sub.get('sic') or '',
             'tickers': sub.get('tickers') or [], 'exchanges': sub.get('exchanges') or [],
             'former': [f['name'] for f in sub.get('formerNames') or []], 'filings': rows}
@@ -154,22 +183,6 @@ def trim(sub):
 
 def _day(s):
     return date.fromisoformat(s)
-
-
-def exit_date(filings, last_trade=None):
-    """``(date, form)`` the shares left the exchange, or ``('', '')``.
-
-    Form 25 also removes a single bond or preferred, so with several the one
-    nearest the last trade counts, else the latest."""
-    def pick(prefix):
-        found = [f for f in filings if f['form'].startswith(prefix)]
-        if not found:
-            return None
-        if last_trade:
-            return min(found, key=lambda f: abs((_day(f['date']) - _day(last_trade)).days))
-        return max(found, key=lambda f: f['date'])
-    f = pick('25') or pick('15-')
-    return (f['date'], f['form']) if f else ('', '')
 
 
 def reason_for(filings, left):
@@ -183,16 +196,20 @@ def reason_for(filings, left):
     def around(before, after):
         lo, hi = ((d - timedelta(days=before)).isoformat(), (d + timedelta(days=after)).isoformat())
         return sorted((f for f in filings if lo <= f['date'] <= hi), key=lambda f: f['date'])
-    for f in around(730, 365):
-        if f['form'].startswith('8-K') and '1.03' in f['items'].split(','):
-            return 'bankrupt', f"8-K 1.03 {f['date']}"
-    for f in around(45, 45):
-        items = set(f['items'].split(','))
-        if f['form'].startswith('8-K') and '5.01' in items and items & {'2.01', '3.01'}:
-            return 'acquired', f"8-K change of control {f['date']}"
-    for f in around(365, 30):
-        if f['form'].startswith(MERGER_FORMS):
-            return 'acquired', f"{f['form']} {f['date']}"
+    control = next((f['date'] for f in around(45, 45) if f['form'].startswith('8-K')
+                    and '5.01' in f['items'].split(',')
+                    and {'2.01', '3.01'} & set(f['items'].split(','))), None)
+    merger = next((f for f in around(365, 30) if f['form'].startswith(MERGER_FORMS)), None)
+    failed = next((f['date'] for f in around(730, 365) if f['form'].startswith('8-K')
+                   and '1.03' in f['items'].split(',')), None)
+    # Sold after it came out of bankruptcy, or with holders voting on the deal.
+    sold = control and (merger or failed and (d - _day(failed)).days > 120)
+    if failed and not sold:
+        return 'bankrupt', f'8-K 1.03 {failed}'
+    if control:
+        return 'acquired', f'8-K change of control {control}'
+    if merger:
+        return 'acquired', f"{merger['form']} {merger['date']}"
     return ('other', '') if left else ('unknown', '')
 
 
@@ -228,26 +245,44 @@ def _sec():
     return email, Throttle(SEC_MIN_INTERVAL)
 
 
+def _folder(a, listed):
+    return os.path.join(a.dir, 'submissions_listed' if listed else 'submissions')
+
+
 def cmd_submissions(a):
+    """Filing histories of departed filers, then of listed ones (for those that
+    went bankrupt and came back), each in its own folder."""
     email, throttle = _sec()
     filers = fd.ten_k_filers(range(a.years[0], a.years[1] + 1), email)
-    gone = sorted(set(filers) - fd.listed_ciks(a.issuers))
-    out = os.path.join(a.dir, 'submissions')
+    today = fd.listed_ciks(a.issuers)
+    for listed in (False, True):
+        ciks = sorted(c for c in filers if (c in today) == listed)
+        _fetch_submissions(ciks, filers, _folder(a, listed), listed, email, throttle)
+
+
+def _fetch_submissions(ciks, names, out, older, email, throttle):
     os.makedirs(out, exist_ok=True)
-    todo = [c for c in gone if not os.path.exists(os.path.join(out, f'{c}.json.gz'))]
-    print(f'{len(filers)} 10-K filers, {len(gone)} not listed today, {len(todo)} to fetch', flush=True)
+    todo = [c for c in ciks if not os.path.exists(os.path.join(out, f'{c}.json.gz'))]
+    print(f'{os.path.basename(out)}: {len(ciks)} filers, {len(todo)} to fetch', flush=True)
     failed = 0
     for i, cik in enumerate(todo, 1):
         try:
             body = _fetch(SUBMISSIONS_URL.format(cik=cik), email, throttle)
+            sub = json.loads(body) if body else None
+            pages = []
+            if older and sub:
+                for f in sub['filings']['files']:
+                    if f['filingTo'] >= f'{FAILS_START[:4]}-01-01':
+                        page = _fetch('https://data.sec.gov/submissions/' + f['name'], email, throttle)
+                        pages += [json.loads(page)] if page else []
         except Exception as e:      # one bad filer never ends the sweep
             failed += 1
             print(f'  {cik}: {type(e).__name__}: {e}', file=sys.stderr, flush=True)
             if failed > 50:
                 raise SystemExit('too many failures; stopping') from e
             continue
-        rec = trim(json.loads(body)) if body else {
-            'cik': cik, 'name': filers[cik], 'sic': '', 'tickers': [], 'exchanges': [],
+        rec = trim(sub, pages) if sub else {
+            'cik': cik, 'name': names[cik], 'sic': '', 'tickers': [], 'exchanges': [],
             'former': [], 'filings': []}
         path = os.path.join(out, f'{cik}.json.gz')
         with gzip.open(path + '.tmp', 'wt', encoding='utf-8') as f:
@@ -255,7 +290,7 @@ def cmd_submissions(a):
         os.replace(path + '.tmp', path)
         if i % 1000 == 0:
             print(f'  {i}/{len(todo)}', flush=True)
-    print(f'submissions done, {failed} failed')
+    print(f'  done, {failed} failed', flush=True)
 
 
 def read_fails(text):
@@ -313,61 +348,126 @@ def securities(df):
     g = df.sort_values('day').groupby(['cusip', 'symbol'])
     s = g.agg(first=('day', 'min'), last=('day', 'max'), months=('month', 'nunique'),
               price=('price', 'last'), name=('name', 'last')).reset_index()
-    return [r for r in s.to_dict('records') if not _NOT_COMMON.search(r['name'].upper())]
+    # Over five letters is a settlement placeholder (TPLZZZZ) or a preferred.
+    return [r for r in s.to_dict('records') if re.fullmatch(r'[A-Z]{1,5}', r['symbol'])
+            and not _NOT_COMMON.search(r['name'].upper())]
 
 
 def index_securities(secs):
     by_word, by_symbol = defaultdict(list), defaultdict(list)
     for s in secs:
         s['key'] = name_key(s['name'])
+        s['first_day'], s['last_day'] = (_day(f'{d[:4]}-{d[4:6]}-{d[6:]}')
+                                         for d in (s['first'], s['last']))
         if s['key']:
-            by_word[s['key'][0][:4]].append(s)
+            by_word[s['key'][0][:2]].append(s)
             by_symbol[s['symbol']].append(s)
     return by_word, by_symbol
 
 
-def match_security(rec, by_word, by_symbol, slack=400):
-    """``(security, how)`` for a submissions record, or ``(None, '')``.
-
-    'name+ticker' when both agree; 'name' alone; 'ticker' needs the first
-    word of the name too, since a ticker by itself proves nothing."""
-    dates = [f['date'] for f in rec['filings'] if f['form'].startswith(('10-K', '10-Q'))]
-    if not dates:
-        return None, ''
-    lo = (_day(min(dates)) - timedelta(days=slack)).strftime('%Y%m%d')
-    hi = (_day(max(dates)) + timedelta(days=slack)).strftime('%Y%m%d')
+def candidates(rec, by_word, by_symbol):
+    """``[(rank, security)]`` whose name fits: 2 when the company's own filing
+    names carry the ticker too, 1 on the name alone, 0 on the ticker and the
+    name's first word."""
     keys = [k for k in map(name_key, [rec['name'], *rec['former']]) if k]
     ticks = doc_tickers(rec['filings'])
     found = {}
     for k in keys:
-        for s in by_word.get(k[0][:4], ()):
-            if s['first'] <= hi and s['last'] >= lo and names_match(k, s['key']):
+        for s in by_word.get(k[0][:2], ()):
+            if names_match(k, s['key']):
                 found[s['cusip'], s['symbol']] = (2 if s['symbol'] in ticks else 1, s)
     for t in ticks:
         for s in by_symbol.get(t, ()):
-            if (s['cusip'], t) not in found and s['first'] <= hi and s['last'] >= lo \
-                    and any(k[0] == s['key'][0] for k in keys):
+            if (s['cusip'], t) not in found and any(k[0] == s['key'][0] for k in keys):
                 found[s['cusip'], t] = (0, s)
-    if not found:
-        return None, ''
-    # Best evidence, then the security seen latest: CUSIPs change on a reverse
-    # split or a rename, and the one in force at the exit is the one wanted.
-    rank, best = max(found.values(), key=lambda v: (v[0], v[1]['last'], v[1]['months']))
-    return best, ('ticker', 'name', 'name+ticker')[rank]
+    return list(found.values())
 
 
-def identify(rec, by_word, by_symbol):
-    sec, how = match_security(rec, by_word, by_symbol)
-    last = f"{sec['last'][:4]}-{sec['last'][4:6]}-{sec['last'][6:]}" if sec else ''
-    left, form = exit_date(rec['filings'], last or None)
-    reason, why = reason_for(rec['filings'], left)
+def security_at(cands, left):
+    """``(rank, security)`` trading up to *left* and not long after, or None.
+
+    FTD shows a stock only on days it has fails, so its last row can precede
+    the exit by months; one still trading 120 days on is somebody else's."""
+    d = _day(left)
+    live = [(r, s) for r, s in cands if s['first_day'] <= d + timedelta(days=10)
+            and d - timedelta(days=365) <= s['last_day'] <= d + timedelta(days=120)]
+    return max(live, default=None, key=lambda c: (
+        c[0], not _stub(c[1]['symbol']), -abs((c[1]['last_day'] - d).days)))
+
+
+def _stub(symbol):
+    return len(symbol) == 5 and symbol.endswith('Q')
+
+
+def departures(rec, cands, listed):
+    """``[(exit date, form, (rank, security) or None, reason, evidence)]``.
+
+    Form 25 also removes a lone bond or preferred, so the exit is the latest
+    one at which the common stock stopped trading. A bankruptcy followed by a
+    Form 25 is a departure of its own, whatever the company did next."""
+    f25 = sorted((f for f in rec['filings'] if f['form'].startswith('25')), key=lambda f: f['date'])
+    out = {}
+    filed = sorted(f['date'] for f in rec['filings']
+                   if f['form'].startswith('8-K') and '1.03' in f['items'].split(','))
+    start = ''
+    for day in filed:
+        if start and (_day(day) - _day(start)).days <= 730:
+            continue
+        start = day
+        lo, hi = _day(day) - timedelta(days=90), _day(day) + timedelta(days=540)
+        for f in f25:
+            got = security_at(cands, f['date']) if lo <= _day(f['date']) <= hi else None
+            if got and reason_for(rec['filings'], f['date'])[0] == 'bankrupt':
+                out[f['date']] = (f['date'], f['form'], got, 'bankrupt', f'8-K 1.03 {day}')
+                break
+    if listed:
+        return list(out.values())
+    hits = [(f, security_at(cands, f['date'])) for f in f25]
+    f, got = next(((f, g) for f, g in reversed(hits) if g), (None, None))
+    if f is None:
+        f = f25[-1] if f25 else max((f for f in rec['filings'] if f['form'].startswith('15-')),
+                                    key=lambda f: f['date'], default=None)
+        got = security_at(cands, f['date']) if f else None
+    left, form = (f['date'], f['form']) if f else ('', '')
+    if left not in out:
+        reason, why = reason_for(rec['filings'], left)
+        if reason == 'bankrupt' and any(why.endswith(e[4][-10:]) for e in out.values()):
+            return list(out.values())       # the same bankruptcy, already recorded
+        out[left] = (left, form, got, reason, why)
+    return list(out.values())
+
+
+def identify(rec, by_word, by_symbol, listed=False):
     dates = [f['date'] for f in rec['filings'] if f['form'].startswith(('10-K', '10-Q'))]
-    return {'cik': rec['cik'], 'name': rec['name'], 'ticker': sec['symbol'] if sec else '',
-            'cusip': sec['cusip'] if sec else '', 'match': how, 'exit_date': left,
-            'last_trade': last, 'last_price': sec['price'] if sec else '', 'reason': reason,
-            'evidence': '; '.join(x for x in (form, why) if x), 'sic': rec['sic'],
-            'sector': sector_for(rec['sic']), 'first_filing': min(dates, default=''),
-            'last_filing': max(dates, default='')}
+    rows = []
+    for left, form, got, reason, why in departures(rec, candidates(rec, by_word, by_symbol), listed):
+        rank, s = got or (None, None)
+        rows.append({
+            'cik': rec['cik'], 'name': rec['name'], 'ticker': s['symbol'] if s else '',
+            'cusip': s['cusip'] if s else '',
+            'match': ('ticker', 'name', 'name+ticker')[rank] if s else '', 'exit_date': left,
+            'last_trade': s['last_day'].isoformat() if s else '',
+            'last_price': s['price'] if s else '', 'reason': reason,
+            'evidence': '; '.join(x for x in (form, why) if x), 'relisted': int(listed),
+            'sic': rec['sic'], 'sector': sector_for(rec['sic']),
+            'first_filing': min(dates, default=''), 'last_filing': max(dates, default='')})
+    return rows
+
+
+def one_owner(rows):
+    """Clear the security on all but its best claim: a holding company and its
+    subsidiaries often share a name, and only one of them had the stock."""
+    strength = {'name+ticker': 2, 'name': 1, 'ticker': 0}
+    claims = defaultdict(list)
+    for r in rows:
+        if r['cusip']:
+            claims[r['cusip'], r['ticker']].append(r)
+    for rs in claims.values():
+        rs.sort(key=lambda r: (strength[r['match']], r['evidence'].startswith('25'),
+                               -abs((_day(r['exit_date']) - _day(r['last_trade'])).days)), reverse=True)
+        for r in rs[1:]:
+            r.update(ticker='', cusip='', match='shared', last_trade='', last_price='')
+    return rows
 
 
 def _records(folder):
@@ -381,7 +481,9 @@ def cmd_build(a):
     import pandas as pd
     by_word, by_symbol = index_securities(securities(
         pd.read_parquet(os.path.join(a.dir, 'fails.parquet'))))
-    rows = [identify(r, by_word, by_symbol) for r in _records(os.path.join(a.dir, 'submissions'))]
+    rows = one_owner([row for listed in (False, True) if os.path.isdir(_folder(a, listed))
+                      for rec in _records(_folder(a, listed))
+                      for row in identify(rec, by_word, by_symbol, listed)])
     path = os.path.join(a.dir, 'identity.csv')
     with open(path + '.tmp', 'w', newline='', encoding='utf-8') as f:
         w = csv.DictWriter(f, FIELDS)
@@ -392,20 +494,24 @@ def cmd_build(a):
     print(f'wrote {path}')
 
 
+NOT_COMPANIES = ('6189', '6221', '6770')   # asset-backed trusts, commodity pools, blank checks
+
+
 def report(df):
-    """Departures by exit year. A Form 25 marks an exchange listing, so the
-    share of those with a ticker is the honest match rate; most other filers
-    (trusts, partnerships, shells) never had a listed stock."""
-    df = df.assign(year=df['exit_date'].where(df['exit_date'] != '', df['last_filing']).str[:4],
-                   listed=df['evidence'].str.startswith('25'), hit=df['ticker'] != '')
-    print(f"{len(df)} departed filers, {df.listed.sum()} with a Form 25, {df.hit.sum()} with a ticker")
-    print('year  filers  form25  matched   rate  ' + '  '.join(
-        f'{r:>8s}' for r in ('bankrupt', 'acquired', 'other', 'unknown')) + '   (form 25 only)')
-    for y, g in df.groupby('year'):
-        x = g[g.listed]
-        rate = f'{x.hit.mean():5.0%}' if len(x) else '    -'
-        print(f"{y or '-':4s}  {len(g):6d}  {len(x):6d}  {x.hit.sum():7d}  {rate}  " + '  '.join(
-            f'{(x.reason == r).sum():8d}' for r in ('bankrupt', 'acquired', 'other', 'unknown')))
+    """Exchange departures (Form 25) of operating companies by exit year."""
+    n = len(df)
+    df = df[df['evidence'].str.startswith('25') & ~df['sic'].isin(NOT_COMPANIES)
+            & (df['exit_date'] >= '2010') & (df['match'] != 'shared')]
+    why = ('bankrupt', 'acquired', 'other')
+    print(f'{n} departures; {len(df)} from an exchange since 2010 by operating companies')
+    print('year  exits  matched   rate  ' + '  '.join(f'{r:>8s} {"rate":>5s}' for r in why))
+    for y, g in [*df.groupby(df['exit_date'].str[:4]), ('all ', df)]:
+        cells = []
+        for r in why:
+            x = g[g.reason == r]
+            cells.append(f"{len(x):8d} {(x.ticker != '').mean() if len(x) else 0:5.0%}")
+        hit = g.ticker != ''
+        print(f'{y}  {len(g):5d}  {hit.sum():7d}  {hit.mean():5.0%}  ' + '  '.join(cells))
 
 
 def main(argv=None):
