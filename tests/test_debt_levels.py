@@ -144,3 +144,17 @@ class TestMissingDebtLine:
 
     def test_annual_debt_is_converted_with_the_info_totals(self):
         assert '_annualDebtExLeases' in _FX_INFO_STATEMENT_FIELDS
+
+    def _no_cash(self, sector):
+        fin = _levered({'totalCash': 120.0, 'sector': sector}, debt=500.0)
+        fin['balance_sheet'] = fin['balance_sheet'].drop('Cash And Cash Equivalents')
+        return fin
+
+    def test_missing_cash_comes_from_info(self):
+        assert get_net_debt(self._no_cash('Energy')) == pytest.approx(380.0)
+
+    def test_lender_is_not_credited_with_info_cash(self):
+        """A lender's info.totalCash is largely deposits (COF, AXP, FITB)."""
+        fin = self._no_cash('Financial Services')
+        assert get_net_debt(fin) == pytest.approx(500.0)
+        assert get_ev_to_equity_bridge(fin) == pytest.approx(500.0)

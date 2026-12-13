@@ -410,8 +410,12 @@ def get_net_debt(financials):
     or no source reports debt (see field_keys.get_total_debt).
 
     None (not 0): leverage is UNKNOWN, and a 0 silently values a levered firm
-    as debt-free in the EV→equity bridges. Unreported cash counts as 0, which
-    understates value rather than inventing it.
+    as debt-free in the EV→equity bridges.
+
+    A missing cash line takes ``info.totalCash``, as the row's own net debt
+    does, else 0. Not for Financial Services: a lender's cash is largely
+    deposits, and crediting it raised COF's DCF from $385 to $472. There a
+    missing line stays 0.
     """
     bs = financials.get('balance_sheet')
     if bs is None or bs.empty:
@@ -421,8 +425,9 @@ def get_net_debt(financials):
     if total_debt is None:
         return None
     cash = _get(latest_bs, CASH_KEYS)
-    if cash is None:
-        cash = (financials.get('info') or {}).get('totalCash')
+    info = financials.get('info') or {}
+    if cash is None and info.get('sector') != 'Financial Services':
+        cash = info.get('totalCash')
     return total_debt - (cash or 0)
 
 

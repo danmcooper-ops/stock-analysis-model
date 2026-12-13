@@ -389,7 +389,9 @@ ruff check .
   frames replace yfinance's, converted with the other info totals;
   `debt_source` 'yf_annual'), the SEC frames' own basis, so a lease-only
   retailer stays debt-free; then `info.totalDebt`, leases included; else
-  unknown, never 0. An unlevered filer carries an explicit 0. The per-year
+  unknown, never 0. An unlevered filer carries an explicit 0. A missing cash
+  line (CVX, SLB) takes `info.totalCash` in `get_net_debt`, except for
+  Financial Services, whose cash is largely deposits. The per-year
   reads (ROIC's invested capital, Piotroski, Beneish) still treat a blank year
   as 0. Tests: `tests/test_debt_levels.py`.
 - **Split restatement (`data/splits.py`):** companyfacts keep each share
