@@ -627,6 +627,12 @@ def measure(frames, returns, horizon, gates=None):
     net of size, beta, volatility and momentum, and the quintile spread.
 
     *frames* is ``{date: frame}``, *returns* ``{(date, horizon): Series}``."""
+    return {k: {s: summarize(v, horizon) for s, v in stats.items()}
+            for k, stats in monthly_stats(frames, returns, horizon, gates).items()}
+
+
+def monthly_stats(frames, returns, horizon, gates=None):
+    """What :func:`measure` averages: ``{label: {stat: {date: value}}}``."""
     names = gates or [g.name for g in REBUILT]
     cols = {n: 's:' + n for n in names}
     acc = {}
@@ -657,8 +663,7 @@ def measure(frames, returns, horizon, gates=None):
     for d in a:
         if d in b:
             add('Gain from dropping Growth', 'ic', d, a[d] - b[d])
-    return {k: {s: summarize(v, horizon) for s, v in stats.items()}
-            for k, stats in acc.items()}
+    return acc
 
 
 KIND = {'bankrupt': 'performance', 'acquired': 'merger'}
