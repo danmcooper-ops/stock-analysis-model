@@ -397,6 +397,18 @@ ruff check .
   took WTFC's DCF from $269 to $184. The per-year
   reads (ROIC's invested capital, Piotroski, Beneish) still treat a blank year
   as 0. Tests: `tests/test_debt_levels.py`.
+- **Capital spending outside PP&E (`SECXBRLClient._resolve_capex_annual`,
+  2026-12-13):** taking the first capex tag read ALK's 2025 as $216M without
+  $1.06B of aircraft, HRI without its rental fleet and EOG without $6.1B of
+  wells, and left FANG, CHRD, SM and RRC with none, so FCF and the DCF were far
+  too high or missing (76 filers on 12-11, 35 of them energy). Per year: PP&E plus
+  rental fleet, plus any aircraft, machinery or drilling line that exceeded
+  PP&E in some year (so is not a part of it), capped by a ProductiveAssets
+  total; that total when PP&E is untagged; else the sum of the separate lines.
+  ProductiveAssets never replaces PP&E, since it can hold acquisitions (SBAC).
+  Gross of fleet disposals, as URI's and Ryder's totals are. Not covered: REIT
+  property purchases, and filers using their own tags (ADT, CAR). Tests:
+  `tests/test_capex_lines.py`.
 - **Split restatement (`data/splits.py`):** companyfacts keep each share
   count and EPS as filed, so a series mixes pre- and post-split bases
   (GOOGL's period-end shares read 691M to FY20, 13.24B from FY21), which
