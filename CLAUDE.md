@@ -1825,12 +1825,13 @@ ruff check .
   neither keep a current operating line (CASY, PSX, NVR). When the newest
   computable year is still 2+ years behind the newest statement the headline is
   None and the row carries `roic_stale`. Two causes, scored differently: inputs
-  (operating income or equity) that are old, or an unreported debt line that
-  would give positive capital (HTZ, VLRS), leave the ROIC gates out
-  (`_stale_inputs`); cash above equity plus debt (`roic_no_capital`: BKNG,
+  (operating income or equity) that are old, or a debt line no source reports,
+  leave the ROIC gates out (`_stale_inputs`); cash above equity plus debt (`roic_no_capital`: BKNG,
   FTNT) means ROIC does not apply, so they score 0 under
   `NA_GATES_SCORE_ZERO`, as for VRSN. Leaving those out too raised loss-making
-  biotechs by 12 points. `_by_year` history is kept.
+  biotechs by 12 points. `_by_year` history is kept. Where the newest year has
+  no capital only because its debt line is blank (HTZ, CERS), the debt comes
+  from `get_total_debt` and ROIC uses the last five fiscal years only.
 - **DCF Monte Carlo is a guide, not a rating input (`MC_PENALTY_ENABLED`,
   2026-10-20):** the composite used to be multiplied by 0.93 when the DCF
   simulation's `mc_cv` exceeded 0.30 and 0.85 above 0.40. That reached only

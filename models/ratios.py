@@ -275,6 +275,23 @@ def calculate_roic(financials):
         cash = _get(bs_year, CASH_KEYS)
         closing_ic[year] = total_equity + (total_debt or 0) - (cash or 0)
 
+    # A blank debt line is not zero debt: HTZ ($20B), VLRS and CERS read as
+    # having no capital only because theirs is untagged. Where the newest year
+    # would be skipped for that, take the debt from get_total_debt and use
+    # only the years around it: the older ones end before a gap.
+    newest_col, filled_debt = ordered[-1], None
+    if (closing_ic.get(newest_col) is not None and closing_ic[newest_col] <= 0
+            and newest_col == bs.columns[0]
+            and _get(bs[newest_col], DEBT_KEYS) is None):
+        filled_debt = get_total_debt(financials)[0]
+        if filled_debt is not None:
+            closing_ic[newest_col] += filled_debt
+            if closing_ic[newest_col] > 0 and _get(
+                    inc[newest_col], OPERATING_INCOME_KEYS) is not None:
+                first = int(str(getattr(newest_col, 'year', newest_col))[:4]) - 4
+                ordered = [y for y in ordered
+                           if int(str(getattr(y, 'year', y))[:4]) >= first]
+
     roic_by_year = {}
     nopat_by_year = {}
     invested_capital_by_year = {}
@@ -325,17 +342,12 @@ def calculate_roic(financials):
                               for y in (max(roic_by_year), newest_inputs, ordered[-1]))
     roic_stale = latest - newest >= ROIC_STALE_LAG_YEARS
     # Current inputs but no positive capital: ROIC does not apply, which is
-    # not the same as an old filing. Scoring treats the two differently.
-    # A blank debt line is not zero debt: HTZ ($20B), VLRS and ALRM read as
-    # having no capital only because theirs is untagged. Take the debt from
-    # get_total_debt there, and claim "no capital" only if that still says so.
-    roic_no_capital = False
-    if roic_stale and latest - inputs < ROIC_STALE_LAG_YEARS:
-        capital = closing_ic[newest_inputs]
-        if _get(bs[newest_inputs], DEBT_KEYS) is None:
-            debt = get_total_debt(financials)[0]
-            capital = None if debt is None else capital + debt
-        roic_no_capital = capital is not None and capital <= 0
+    # not the same as an old filing. Scoring treats the two differently. A
+    # blank debt line proves nothing, so it does not count as "no capital"
+    # unless get_total_debt filled it (filled_debt) or it is another year's.
+    roic_no_capital = (roic_stale and latest - inputs < ROIC_STALE_LAG_YEARS
+                       and (filled_debt is not None
+                            or _get(bs[newest_inputs], DEBT_KEYS) is not None))
     roic_median_5y = None if roic_stale else _trailing_median(roic_by_year, 5)
     return {'roic_by_year': roic_by_year,
             'roic_median_5y': roic_median_5y,

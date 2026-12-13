@@ -251,8 +251,9 @@ class TestStaleRoic:
         fin['balance_sheet'].loc['Total Debt'] = float('nan')
         assert not calculate_roic(fin)['roic_no_capital']           # unknown
         fin['info'] = {'totalDebt': 2000.0}
-        r = calculate_roic(fin)
-        assert r['roic_stale'] and not r['roic_no_capital']
+        r = calculate_roic(fin)                                     # computable
+        assert not r['roic_stale'] and not r['roic_no_capital']
+        assert r['roic_by_year'] == {'2021': 0.2, '2025': 100.0 / 1600.0}
         fin['info'] = {'totalDebt': 50.0}                           # still none
         assert calculate_roic(fin)['roic_no_capital']
 
