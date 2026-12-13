@@ -2308,16 +2308,21 @@ class SECXBRLClient:
             op = op_income.get(y)
             pti = pretax_income.get(y)
             intexp = 0 if lender else (interest_exp.get(y) or 0)
+            if op is None and pti is None:
+                # Neither line tagged: pretax = net income + tax provision,
+                # BEFORE the operating step below so it can use it, the order
+                # fetch_historical_financials derives in. Run afterwards it
+                # left operating income blank for every year past the last
+                # tagged one (CASY, PSX, BNY), so ROIC's newest years were
+                # 2015-2020 while the history had them to date.
+                ni = net_income.get(y)
+                tx = tax_provision.get(y)
+                if ni is not None and tx is not None:
+                    pti = pretax_income[y] = ni + tx
             if op is None and pti is not None:
                 op_income[y] = pti + intexp
             elif pti is None and op is not None:
                 pretax_income[y] = op - intexp
-            # Last-resort derivation: pretax = net_income + tax_provision
-            if pretax_income.get(y) is None:
-                ni = net_income.get(y)
-                tx = tax_provision.get(y)
-                if ni is not None and tx is not None:
-                    pretax_income[y] = ni + tx
 
         # Untagged debt across every component concept = genuinely unlevered
         # filer -> an explicit 0 per year, so net debt reads -cash instead of
