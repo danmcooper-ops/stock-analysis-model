@@ -2,7 +2,7 @@
 """Quality scoring and risk detection: Altman Z, Beneish M, Piotroski F,
 earnings quality, interest coverage, net debt metrics, revenue CAGR."""
 from models.field_keys import (
-    _get, EQUITY_KEYS, DEBT_KEYS, CASH_KEYS, CURRENT_ASSETS_KEYS,
+    _get, get_total_debt, EQUITY_KEYS, DEBT_KEYS, CASH_KEYS, CURRENT_ASSETS_KEYS,
     CURRENT_LIABILITIES_KEYS, NET_INCOME_KEYS, TOTAL_ASSETS_KEYS,
     OPERATING_CF_KEYS, REVENUE_KEYS, INTEREST_KEYS, DA_KEYS, AR_KEYS, PPE_KEYS, SGA_KEYS,
     GROSS_PROFIT_KEYS, LTD_KEYS, MINORITY_INTEREST_KEYS, PREFERRED_STOCK_KEYS,
@@ -406,20 +406,29 @@ def calculate_net_debt_ebitda(financials):
 
 
 def get_net_debt(financials):
-    """Total Debt − Cash, or None when the balance sheet is missing entirely.
+    """Total Debt − Cash, or None when the balance sheet is missing entirely
+    or no source reports debt (see field_keys.get_total_debt).
 
-    None (not 0) on an absent balance sheet: leverage is UNKNOWN, and a 0
-    silently values a levered firm as debt-free in the EV→equity bridges.
-    A present balance sheet with no debt/cash lines still returns 0 (a
-    genuine read of an unlevered or sparsely-tagged filing).
+    None (not 0): leverage is UNKNOWN, and a 0 silently values a levered firm
+    as debt-free in the EV→equity bridges.
+
+    A missing cash line takes ``info.totalCash``, as the row's own net debt
+    does, else 0. Not for Financial Services: a lender's cash is largely
+    deposits, and crediting it raised COF's DCF from $385 to $472. There a
+    missing line stays 0.
     """
     bs = financials.get('balance_sheet')
     if bs is None or bs.empty:
         return None
     latest_bs = bs.iloc[:, 0]
-    total_debt = _get(latest_bs, DEBT_KEYS) or 0
-    cash = _get(latest_bs, CASH_KEYS) or 0
-    return total_debt - cash
+    total_debt, _source = get_total_debt(financials)
+    if total_debt is None:
+        return None
+    cash = _get(latest_bs, CASH_KEYS)
+    info = financials.get('info') or {}
+    if cash is None and info.get('sector') != 'Financial Services':
+        cash = info.get('totalCash')
+    return total_debt - (cash or 0)
 
 
 def get_non_common_claims(financials):
@@ -441,8 +450,8 @@ def get_non_common_claims(financials):
 
 def get_ev_to_equity_bridge(financials):
     """Amount to subtract from enterprise value to reach COMMON equity:
-    net debt + minority interest + preferred stock. None when the balance
-    sheet is missing (leverage unknown), mirroring get_net_debt.
+    net debt + minority interest + preferred stock. None when leverage is
+    unknown, mirroring get_net_debt.
     """
     net_debt = get_net_debt(financials)
     if net_debt is None:
