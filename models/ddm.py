@@ -53,6 +53,17 @@ def ddm_eligibility(div_history, payout, eps, dps, min_years=3, strict_payout=Fa
         result['reason'] = 'No current dividend'
         return result
 
+    # Count consecutive positive years from most recent backward. Before the
+    # EPS exit: the streak is a fact about the dividend, and a loss-making
+    # payer (171 on 2026-12-11) showed 0 years.
+    consecutive = 0
+    for d in reversed([] if div_history is None else list(div_history)):
+        if d is not None and d > 0:
+            consecutive += 1
+        else:
+            break
+    result['consecutive_years'] = consecutive
+
     if eps is None or eps <= 0:
         result['reason'] = 'Non-positive EPS'
         return result
@@ -60,15 +71,6 @@ def ddm_eligibility(div_history, payout, eps, dps, min_years=3, strict_payout=Fa
     if div_history is None or len(div_history) == 0:
         result['reason'] = 'No dividend history'
         return result
-
-    # Count consecutive positive years from most recent backward
-    consecutive = 0
-    for d in reversed(list(div_history)):
-        if d is not None and d > 0:
-            consecutive += 1
-        else:
-            break
-    result['consecutive_years'] = consecutive
 
     if consecutive < min_years:
         result['reason'] = f'Only {consecutive} consecutive years (need {min_years})'

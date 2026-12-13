@@ -87,12 +87,13 @@ from data.fx_convert import (FLOW, STOCK, convert_statement_df, get_spot_fx_rate
                              spot_rebase_factors)
 from data.sec_insider_client import SECInsiderClient
 from data.provenance import ProvenanceRecorder
-from data.price_store import mass_stop, stopped_trading
+from data.price_store import after_last_invalid, mass_stop, stopped_trading
 from data.snapshot_store import (SnapshotStore, prior_snapshot_file, read_snapshot,
                                  sync_snapshot_file, write_snapshot_file)
 from data.culture_client import CultureClient
 
 from scripts.config import (ERP, TERMINAL_GROWTH_RATE, PHASE2_IO_WORKERS,
+                            SHARES_MAX_SPAN_YEARS, STALE_LAG_YEARS,
                             PHASE1_LOCAL_PRICE_MAX_AGE_DAYS, SEC_CIK_PREDECESSORS,
                             CARRY_FORWARD_MAX_PRICE_LAG_BARS,
                             CARRY_FORWARD_STOPPED_MAX_SHARE,
@@ -136,7 +137,7 @@ from scripts.config import (ERP, TERMINAL_GROWTH_RATE, PHASE2_IO_WORKERS,
                             EV_EBITDA_OUTLIER_MAX, MIN_SECTOR_STOCKS,
                             MIN_MORNINGSTAR_SAMPLE,
                             _get_sector_config)
-from scripts.scoring import (_mc_confidence_label, score_and_rate,
+from scripts.scoring import (_mc_confidence_label, latest_reported_year, score_and_rate,
                              _print_validation_stats)
 
 logger = logging.getLogger('analyze_stock')
@@ -246,6 +247,34 @@ def _stock_to_annual(history):
     return {yr: pv[1] for yr, pv in latest.items()}
 
 
+def _shares_cagr_5y(sh_hist, wavg_hists, is_stale):
+    """``(annual share-count change, stale)`` over five years.
+
+    Period-end counts first. They are a balance-sheet instant many filers tag
+    for only a few years or stop tagging (EEFT after 2020), so the weighted
+    averages under the EPS denominators, basic before diluted, take over when
+    they are missing, stale or have no count five years back. Failing that, a
+    period-end gap of up to SHARES_MAX_SPAN_YEARS is annualized over the years it really
+    covers: read as five, AZO's 2016-2026 showed -10.8% a year for -5.6%.
+    """
+    series = [{y: v for y, v in (h or {}).items() if v and v > 0}
+              for h in (sh_hist, *wavg_hists)]
+    fresh = [h for h in series if h and not is_stale(max(h))]
+    for h in fresh:
+        y1 = max(h)
+        if y1 - 5 in h:
+            return (h[y1] / h[y1 - 5]) ** (1 / 5) - 1, False
+    period_end = series[0]
+    if period_end and not is_stale(max(period_end)):
+        y1 = max(period_end)
+        older = [y for y in period_end if 5 < y1 - y <= SHARES_MAX_SPAN_YEARS]
+        if older:
+            y0 = max(older)
+            return (period_end[y1] / period_end[y0]) ** (1 / (y1 - y0)) - 1, False
+    stale = any(h and is_stale(max(h)) and len(h) >= 6 for h in series)
+    return None, stale
+
+
 def derive_edgar_metrics(edgar_history):
     """Derive multi-year CAGRs, margin-trend and decline signals from EDGAR history.
 
@@ -255,6 +284,11 @@ def derive_edgar_metrics(edgar_history):
     shares_cagr_5y, rev_growth_vol, op_margin_avg_10y+years, fcf_edgar,
     int_cov_edgar) plus the value-trap decline detectors (rev_down_years,
     net_debt_slope_3y, div_fcf_ratio_3y, fcf_neg_years_5y).
+
+    A scored field whose newest usable year is STALE_LAG_YEARS or more behind
+    the filer's latest fiscal year is None and named in
+    ``stale_edgar_fields``: the filer stopped tagging the line, so the number
+    describes an old company (INTU's gross-margin trend ended in 2017).
 
     Shared between the live analyze_stock pipeline and rescore_and_render
     so a snapshot whose edgar_history was populated after the fact (e.g.
@@ -272,7 +306,8 @@ def derive_edgar_metrics(edgar_history):
                # scoring.compute_trap_signals; None = insufficient history,
                # which the trap overlay treats as skip, never as bad):
                rev_down_years=None, net_debt_slope_3y=None,
-               div_fcf_ratio_3y=None, fcf_neg_years_5y=None)
+               div_fcf_ratio_3y=None, fcf_neg_years_5y=None,
+               stale_edgar_fields=[])
     if not edgar_history:
         return out
 
@@ -284,6 +319,20 @@ def derive_edgar_metrics(edgar_history):
     sh_hist  = _stock_to_annual(edgar_history.get('shares_history', {}))
     op_hist  = _flow_to_annual(edgar_history.get('operating_income_history', {}))
     ie_hist  = _flow_to_annual(edgar_history.get('interest_expense_history', {}))
+
+    latest_fy = latest_reported_year(edgar_history)
+
+    def _stale(year):
+        return latest_fy is not None and latest_fy - year >= STALE_LAG_YEARS
+
+    def _drop_stale(year, *fields):
+        """Blank *fields* resting on *year* when it is stale."""
+        if not _stale(year):
+            return
+        for f in fields:
+            if out[f] is not None:
+                out[f] = None
+                out['stale_edgar_fields'].append(f)
 
     if rev_hist:
         sy = sorted(rev_hist.keys())
@@ -309,6 +358,7 @@ def derive_edgar_metrics(edgar_history):
             yr10 = rev_hist.get(sy[-1] - 10)
             if yr10 and yr10 > 0:
                 out['rev_cagr_10y'] = (newest_rev / yr10) ** (1 / 10) - 1
+        _drop_stale(sy[-1], 'rev_growth_vol', 'rev_cagr_5y', 'rev_cagr_10y')
         # Consecutive YoY revenue declines ending at the latest fiscal year —
         # the "still shrinking NOW" complement to the CAGRs (a −2% 5y CAGR
         # can hide a business that already re-based and is growing again;
@@ -352,6 +402,7 @@ def derive_edgar_metrics(edgar_history):
             v10 = fcf_hist.get(latest_y - 10)
             if v10 is not None and v10 > 0 and latest_v is not None and latest_v > 0:
                 out['fcf_cagr_10y'] = (latest_v / v10) ** (1 / 10) - 1
+            _drop_stale(latest_y, 'fcf_cagr_5y', 'fcf_cagr_10y')
         # Negative-FCF years among the last ≤5 — chronic cash burn reads
         # differently from one bad year, and the CAGR fields are None for any
         # series that starts or ends negative, which is exactly the cohort a
@@ -391,6 +442,7 @@ def derive_edgar_metrics(edgar_history):
                 out['gross_margin_trend'] = sum(
                     (xs[i] - x_mean) * (margins[i] - y_mean) for i in range(n)
                 ) / denom
+            _drop_stale(common_gy[-1], 'gross_margin_avg_5y', 'gross_margin_trend')
 
     if op_hist and rev_hist:
         # Normalized (through-cycle) operating margin: mean of op-income /
@@ -422,37 +474,29 @@ def derive_edgar_metrics(edgar_history):
             _oi, _ie = op_hist.get(common_iy[-1]), ie_hist.get(common_iy[-1])
             if _oi and _ie and _ie > 0:
                 out['int_cov_edgar'] = _oi / _ie
+            _drop_stale(common_iy[-1], 'int_cov_edgar')
+
+    wavg_hists = [_flow_to_annual(edgar_history.get(k, {}))
+                  for k in ('wavg_basic_history', 'wavg_diluted_history')]
 
     if div_hist:
-        dy = sorted(div_hist.keys())
-        if len(dy) >= 6:
-            d0, d1 = abs(div_hist.get(dy[-6], 0) or 0), abs(div_hist.get(dy[-1], 0) or 0)
-            if d0 > 0 and d1 > 0:
-                out['dividend_cagr_5y'] = (d1 / d0) ** (1 / 5) - 1
+        # Per share, not total dollars: buybacks shrink the total a growing
+        # dividend costs, and share issues inflate it (the total had the wrong
+        # sign for 119 of 1,042 payers checked on 2026-12-11). Weighted
+        # counts are split-restated with the rest of the history
+        # (data/splits.py). Year-keyed, with one share series at both ends.
+        y1 = max(div_hist)
+        d0, d1 = abs(div_hist.get(y1 - 5) or 0), abs(div_hist[y1] or 0)
+        if d0 > 0 and d1 > 0 and not _stale(y1):
+            for w_hist in (*wavg_hists, sh_hist):
+                s0, s1 = w_hist.get(y1 - 5) or 0, w_hist.get(y1) or 0
+                if s0 > 0 and s1 > 0:
+                    out['dividend_cagr_5y'] = ((d1 / s1) / (d0 / s0)) ** (1 / 5) - 1
+                    break
 
-    if sh_hist:
-        shy = sorted(sh_hist.keys())
-        if len(shy) >= 6:
-            s0, s1 = sh_hist.get(shy[-6]), sh_hist.get(shy[-1])
-            if s0 and s0 > 0 and s1 and s1 > 0:
-                out['shares_cagr_5y'] = (s1 / s0) ** (1 / 5) - 1
-    if out['shares_cagr_5y'] is None:
-        # Period-end share counts are a balance-sheet instant that many
-        # filers tag for only a few years (AOS: 2014-2015 against 14 years
-        # of weighted-average counts; USLM: 2022-2024), so Ownership: Share
-        # Shrink read N/A for ~210 EDGAR-backed rows whose 10-Ks carried a
-        # 6+ year share history under the EPS denominators. Fall back to the
-        # weighted-average series, basic before diluted, year-keyed so a
-        # hole in the filing history cannot stretch the 5-year window.
-        for _key in ('wavg_basic_history', 'wavg_diluted_history'):
-            w_hist = _flow_to_annual(edgar_history.get(_key, {}))
-            if not w_hist:
-                continue
-            latest_y = max(w_hist)
-            s0, s1 = w_hist.get(latest_y - 5), w_hist.get(latest_y)
-            if s0 and s0 > 0 and s1 and s1 > 0:
-                out['shares_cagr_5y'] = (s1 / s0) ** (1 / 5) - 1
-                break
+    out['shares_cagr_5y'], _shares_stale = _shares_cagr_5y(sh_hist, wavg_hists, _stale)
+    if _shares_stale:
+        out['stale_edgar_fields'].append('shares_cagr_5y')
 
     # Net-debt trajectory over the last 4 common years, expressed as the
     # per-year build as a fraction of latest revenue — a slope, not a CAGR,
@@ -673,7 +717,7 @@ def _load_local_prices(ticker, prices_dir):
     try:
         df = pd.read_parquet(path)[['Close']].sort_index()
         df.index = pd.to_datetime(df.index).tz_localize(None)
-        return df['Close']
+        return after_last_invalid(df['Close'])
     except Exception as e:
         logger.warning(f"local prices: unreadable Parquet for {ticker} ({e})")
         return None
@@ -797,7 +841,7 @@ def _load_local_ohlcv(ticker, prices_dir):
         if 'Close' not in df.columns or 'Volume' not in df.columns:
             return None
         df.index = pd.to_datetime(df.index).tz_localize(None)
-        return df[['Close', 'Volume']]
+        return after_last_invalid(df[['Close', 'Volume']])
     except Exception as e:
         logger.warning(f"local OHLCV: unreadable Parquet for {ticker} ({e})")
         return None
@@ -1174,6 +1218,8 @@ def select_cost_of_equity(financials, risk_free_rate, yf_client=None, ticker=Non
                     stock_prices = tiingo_client.fetch_history(ticker, period="5y")
                 if market_prices is None or len(market_prices) <= 60:
                     market_prices = tiingo_client.fetch_history('SPY', period="5y")
+            # The network path carries the same bad adjusted closes as the files.
+            stock_prices = after_last_invalid(stock_prices)
             if (stock_prices is not None and market_prices is not None
                     and len(stock_prices) > 60):
                 # WEEKLY returns (5y ≈ 260 obs). Daily single-stock betas are
@@ -5020,6 +5066,9 @@ def _run_phase2_analysis(qualifying, screen_cache, prices_dir,
                 # EDGAR-derived EBIT/interest; scoring uses it as a fallback
                 # for `int_cov` when yfinance has no income statement.
                 'int_cov_edgar': _edgar_metrics.get('int_cov_edgar'),
+                # Fields blanked because their newest year is old; scoring
+                # leaves those gates out (config.STALE_GATES_EXCLUDED).
+                'stale_edgar_fields': _edgar_metrics.get('stale_edgar_fields'),
                 # Revenue-growth volatility (Quality: Rev Volatility gate) and
                 # the run's risk-free rate (Valuation: FCF Yield gate hurdle).
                 'rev_growth_vol': _edgar_metrics.get('rev_growth_vol'),

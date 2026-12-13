@@ -37,7 +37,8 @@ from data.provenance import (append_events, attach_enrichment,
                              enrichment_block, make_event, strip_enrichment)
 from data.sec_legal_client import SECLegalClient
 from data.sec_xbrl_client import SECXBRLClient
-from scripts.config import SEC_CIK_PREDECESSORS
+from scripts.config import SEC_CIK_PREDECESSORS, STALE_LAG_YEARS
+from scripts.scoring import latest_reported_year
 
 # Sectors we enrich. Communication Services included so Meta / Google /
 # Netflix get clean SBC and Tech-style derived KPIs. Industrials added
@@ -190,6 +191,8 @@ _NEW_FIELDS = (
     "debt_maturity_wall_yrs",
     "combined_ratio",
     "float_cost",
+    # Fields left out because the filer's newest figure is old
+    "stale_xbrl_fields",
 )
 
 
@@ -254,21 +257,35 @@ def _compute_one(rec, facts, xbrl_client):
     def _capex(y):
         return capex_h.get(str(y))
 
+    # A company that stops tagging a line leaves its last figure as the
+    # "latest" one (ISRG's backlog: 2018). Anything STALE_LAG_YEARS or more
+    # behind the filer's latest fiscal year is left out and named here.
+    latest_fy = latest_reported_year(eh)
+    stale = []
+
+    def _fresh(year, field):
+        if latest_fy is None or latest_fy - int(year) < STALE_LAG_YEARS:
+            return True
+        stale.append(field)
+        return False
+
     # 1. R&D / Revenue — latest year with both populated
     rd_year, rd_val = _latest(rd)
-    if rd_year and rd_val and _rev(rd_year):
+    if rd_year and rd_val and _rev(rd_year) and _fresh(rd_year, "rd_intensity_xbrl"):
         rec["rd_intensity_xbrl"] = rd_val / _rev(rd_year)
 
     # 2. SBC / Revenue — latest year with both
     sbc_year, sbc_val = _latest(sbc)
-    if sbc_year and sbc_val and _rev(sbc_year):
+    sbc_ok = (sbc_year and sbc_val and _rev(sbc_year)
+              and _fresh(sbc_year, "sbc_pct_rev_xbrl"))
+    if sbc_ok:
         rec["sbc_pct_rev_xbrl"] = sbc_val / _rev(sbc_year)
 
     # 3. FCF Margin ex-SBC — needs CFO + capex + SBC + revenue, latest year
     #    where all four are populated. Capex is reported negative or
     #    positive depending on filer convention; we use abs() so the
     #    subtraction is always "less reinvestment, less compensation".
-    if sbc_year and sbc_val and _rev(sbc_year):
+    if sbc_ok:
         cfo = _cfo(sbc_year)
         capex = _capex(sbc_year)
         if cfo is not None and capex is not None:
@@ -281,7 +298,7 @@ def _compute_one(rec, facts, xbrl_client):
     #    so we're comparing balance-sheet-instants.
     mcap = rec.get("mcap")
     cash_year, cash_val = _latest(cash)
-    if mcap and mcap > 0 and cash_year:
+    if mcap and mcap > 0 and cash_year and _fresh(cash_year, "net_cash_to_mcap"):
         sti_val = sti.get(cash_year) or 0
         # Resolve total debt for the cash-anchor year WITHOUT fabricating
         # zero: a missing debt value made heavily-levered foreign filers
@@ -307,7 +324,9 @@ def _compute_one(rec, facts, xbrl_client):
     if len(dr_total) >= 2:
         years = sorted(dr_total.keys())
         latest, prior = years[-1], years[-2]
-        if dr_total[prior] and dr_total[prior] > 0:
+        # Consecutive years only: a gap is not one year's growth.
+        if (dr_total[prior] and dr_total[prior] > 0 and int(latest) - int(prior) == 1
+                and _fresh(latest, "deferred_rev_growth")):
             rec["deferred_rev_growth"] = (
                 dr_total[latest] / dr_total[prior] - 1
             )
@@ -323,7 +342,8 @@ def _compute_one(rec, facts, xbrl_client):
             latest_y = years_both[-1]
             cap = capex_h.get(latest_y)
             r_v = revs.get(latest_y)
-            if cap is not None and r_v and r_v > 0:
+            if (cap is not None and r_v and r_v > 0
+                    and _fresh(latest_y, "capex_intensity")):
                 rec["capex_intensity"] = abs(cap) / r_v
 
     # 7. Backlog / Revenue — XBRL RemainingPerformanceObligation
@@ -333,7 +353,8 @@ def _compute_one(rec, facts, xbrl_client):
     #    in expressed-as-a-ratio form. >1.0× = strong forward visibility.
     bk = _extract(xbrl_client, facts, "backlog")
     bk_year, bk_val = _latest(bk)
-    if bk_year and bk_val and _rev(bk_year) and _rev(bk_year) > 0:
+    if (bk_year and bk_val and _rev(bk_year) and _rev(bk_year) > 0
+            and _fresh(bk_year, "backlog_to_revenue")):
         rec["backlog_to_revenue"] = bk_val / _rev(bk_year)
 
     # --- Phase 5 ---
@@ -346,7 +367,7 @@ def _compute_one(rec, facts, xbrl_client):
     inv_year, inv_val = _latest(inv)
     if inv_year and inv_val:
         cogs_val = cogs.get(inv_year)
-        if cogs_val and cogs_val > 0:
+        if cogs_val and cogs_val > 0 and _fresh(inv_year, "inventory_days"):
             rec["inventory_days"] = (inv_val / cogs_val) * 365
 
     # 9. Working Capital Days = Inventory Days + Receivables Days −
@@ -359,7 +380,8 @@ def _compute_one(rec, facts, xbrl_client):
     if (wc_year and inv_val and cogs.get(wc_year) and _rev(wc_year) and _rev(wc_year) > 0):
         ar_val = ar.get(wc_year)
         ap_val = ap.get(wc_year)
-        if ar_val is not None and ap_val is not None:
+        if (ar_val is not None and ap_val is not None
+                and _fresh(wc_year, "working_capital_days")):
             cogs_val = cogs.get(wc_year)
             inv_days = (inv_val / cogs_val) * 365
             ar_days = (ar_val / _rev(wc_year)) * 365
@@ -373,7 +395,8 @@ def _compute_one(rec, facts, xbrl_client):
     #     coverage is moderate.
     adv = _extract(xbrl_client, facts, "advertising")
     adv_year, adv_val = _latest(adv)
-    if adv_year and adv_val and _rev(adv_year) and _rev(adv_year) > 0:
+    if (adv_year and adv_val and _rev(adv_year) and _rev(adv_year) > 0
+            and _fresh(adv_year, "brand_spend_pct_rev")):
         rec["brand_spend_pct_rev"] = adv_val / _rev(adv_year)
 
     # --- Phase 6 ---
@@ -392,7 +415,8 @@ def _compute_one(rec, facts, xbrl_client):
         dd_val = dd.get(y)
         cap = _capex(y)
         if dd_val and dd_val > 0 and cap is not None:
-            rec["capex_to_dd_ratio"] = abs(cap) / dd_val
+            if _fresh(y, "capex_to_dd_ratio"):
+                rec["capex_to_dd_ratio"] = abs(cap) / dd_val
             break
 
     # --- Phase 7 ---
@@ -412,7 +436,8 @@ def _compute_one(rec, facts, xbrl_client):
         if len(bk_years) >= 2:
             b_latest, b_prior = bk_years[-1], bk_years[-2]
             rev_l = _rev(b_latest)
-            if (rev_l and rev_l > 0 and bk.get(b_latest) is not None
+            if ("backlog_to_revenue" not in stale
+                    and rev_l and rev_l > 0 and bk.get(b_latest) is not None
                     and bk.get(b_prior) is not None):
                 rec["book_to_bill_proxy"] = (bk[b_latest] - bk[b_prior] + rev_l) / rev_l
 
@@ -425,7 +450,7 @@ def _compute_one(rec, facts, xbrl_client):
             r_v = _rev(y)
             if adv.get(y) is not None and r_v and r_v > 0:
                 ratios.append((int(y), adv[y] / r_v))
-        if len(ratios) >= 2:
+        if len(ratios) >= 2 and "brand_spend_pct_rev" not in stale:
             span = ratios[-1][0] - ratios[0][0]
             if span > 0:
                 rec["brand_spend_trend"] = (ratios[-1][1] - ratios[0][1]) / span
@@ -463,6 +488,9 @@ def _compute_one(rec, facts, xbrl_client):
             cr = 1.0 - (uw / prem_val)
             rec["combined_ratio"] = cr
             rec["float_cost"] = cr - 1.0
+
+    if stale:
+        rec["stale_xbrl_fields"] = stale
 
 
 def enrich(records, verbose=True, events=None):
