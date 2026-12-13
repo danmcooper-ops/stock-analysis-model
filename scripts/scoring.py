@@ -868,6 +868,16 @@ def prepare_scoring_fields(results):
         # field another source filled since is not None, so not stale.
         if r.get('_pool_share_stale'):
             stale.add('pool_share_cagr')
+        if r.get('roic_stale'):
+            # calculate_roic withheld the headline; what is built on the same
+            # old years goes with it.
+            r['incremental_roic'] = None
+            # Left out only when the inputs are old. With cash above equity
+            # plus debt ROIC does not apply, and the gates score as they do
+            # for VRSN or DBX, which never had a computable year: leaving
+            # them out raised loss-making biotechs (NVAX, CERS) by 12 points.
+            if not r.get('roic_no_capital'):
+                stale |= {'spread', 'roic_cv', 'incremental_roic', 'fundamental_growth'}
         r['_stale_inputs'] = sorted(
             f for f in (_STALE_GATE_FIELD.get(f, f) for f in stale)
             if f in _GATE_FIELDS and r.get(f) is None)
@@ -941,7 +951,7 @@ def prepare_scoring_fields(results):
         nopat_by = r.get('_nopat_by_year') or {}
         ic_by = r.get('_ic_by_year') or {}
         common = sorted(set(nopat_by) & set(ic_by))
-        if len(common) >= 2:
+        if len(common) >= 2 and not r.get('roic_stale'):
             first_y, last_y = common[0], common[-1]
             d_nopat = nopat_by[last_y] - nopat_by[first_y]
             d_ic = ic_by[last_y] - ic_by[first_y]
@@ -963,7 +973,7 @@ def prepare_scoring_fields(results):
 
         # ROIC trend slope (last-year minus first-year ROIC)
         roic_by_year = r.get('roic_by_year')
-        if roic_by_year and len(roic_by_year) >= 2:
+        if roic_by_year and len(roic_by_year) >= 2 and not r.get('roic_stale'):
             sorted_years = sorted(roic_by_year.keys())
             r['roic_trend_slope'] = roic_by_year[sorted_years[-1]] - roic_by_year[sorted_years[0]]
         else:

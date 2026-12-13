@@ -109,6 +109,24 @@ class TestOperatingIncomeDerivation:
         assert h['pretax_income_history'] == {y: 190.0 for y in YEARS}
         assert h['operating_income_history'] == {y: 200.0 for y in YEARS}
 
+    def test_shape_follows_the_same_two_steps(self):
+        """The shape builder used to fill pretax after operating income, so
+        CASY's and PSX's statements had no operating income after 2019/2020
+        while the history did."""
+        c = _make_client()
+        c._cache['TEST'] = _company_facts({
+            'Revenues':                {y: 1000.0 for y in YEARS},
+            'NetIncomeLoss':           {y: 150.0 for y in YEARS},
+            'IncomeTaxExpenseBenefit': {y: 40.0 for y in YEARS},
+            'InterestExpense':         {y: 10.0 for y in YEARS},
+            'OperatingIncomeLoss':     {2021: 205.0},
+        })
+        inc = c.build_yfinance_shape('TEST')['income_statement']
+        got = {col.year: inc[col]['Operating Income'] for col in inc.columns}
+        assert got == {2021: 205.0, 2022: 200.0, 2023: 200.0, 2024: 200.0}
+        # a tagged operating line still sets pretax, as before
+        assert inc[inc.columns[-1]]['Pretax Income'] == 195.0
+
     def test_nothing_derived_without_inputs(self):
         h = _history({
             'Revenues':      {y: 1000.0 for y in YEARS},

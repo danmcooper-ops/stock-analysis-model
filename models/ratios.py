@@ -208,6 +208,11 @@ def calculate_wacc(financials, cost_of_equity, *,
     return weight_equity * cost_of_equity + weight_debt * cost_of_debt * (1 - tax_rate)
 
 
+# Years the newest computable ROIC may trail the newest statement before the
+# headline is withheld. Same cutoff as scripts.config.STALE_LAG_YEARS.
+ROIC_STALE_LAG_YEARS = 2
+
+
 def calculate_roic(financials):
     """Per-year ROIC = NOPAT / average invested capital, plus a trailing
     five-year median as the headline figure.
@@ -232,6 +237,11 @@ def calculate_roic(financials):
       roic_by_year               {year: ROIC} over the full statement window
       roic_median_5y             median of the five most recent years - the
                                  headline / screening number
+      roic_stale                 True when the newest computable year is
+                                 ROIC_STALE_LAG_YEARS or more behind the
+                                 newest statement; both headlines are None
+      roic_no_capital            True when that is because invested capital
+                                 is <= 0, not because the inputs are old
       avg_roic                   alias of roic_median_5y kept for callers
                                  written against the old full-window mean
       nopat_by_year              per-year NOPAT (same keys as roic_by_year)
@@ -270,6 +280,7 @@ def calculate_roic(financials):
     avg_ic_by_year = {}
     ic_basis_by_year = {}
     warnings = []
+    newest_inputs = None
     prev_year = None
     for year in ordered:
         inc_year = inc[year]
@@ -278,6 +289,7 @@ def calculate_roic(financials):
         if operating_income is None or closing is None:
             prev_year = year
             continue
+        newest_inputs = year
         year_key = str(year.year) if hasattr(year, 'year') else str(year)
         if closing <= 0:
             warnings.append(
@@ -304,10 +316,22 @@ def calculate_roic(financials):
     if not roic_by_year:
         return None
 
-    roic_median_5y = _trailing_median(roic_by_year, 5)
+    # The newest computable year can be long gone: FTNT's and BKNG's later
+    # years are skipped because cash exceeds equity plus debt, and the median
+    # then described 2017-2021. No headline in that case; the per-year
+    # history stays.
+    newest, inputs, latest = (int(str(getattr(y, 'year', y))[:4])
+                              for y in (max(roic_by_year), newest_inputs, ordered[-1]))
+    roic_stale = latest - newest >= ROIC_STALE_LAG_YEARS
+    # Current inputs but no positive capital: ROIC does not apply, which is
+    # not the same as an old filing. Scoring treats the two differently.
+    roic_no_capital = roic_stale and latest - inputs < ROIC_STALE_LAG_YEARS
+    roic_median_5y = None if roic_stale else _trailing_median(roic_by_year, 5)
     return {'roic_by_year': roic_by_year,
             'roic_median_5y': roic_median_5y,
             'avg_roic': roic_median_5y,
+            'roic_stale': roic_stale,
+            'roic_no_capital': roic_no_capital,
             'warnings': warnings,
             'nopat_by_year': nopat_by_year,
             'invested_capital_by_year': invested_capital_by_year,
