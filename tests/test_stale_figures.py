@@ -243,6 +243,19 @@ class TestStaleRoic:
         assert r['roic_median_5y'] is None and r['avg_roic'] is None
         assert r['roic_no_capital']
 
+    def test_missing_debt_is_not_a_capital_problem(self):
+        """HTZ: $20B of untagged debt read as no invested capital."""
+        years = range(2017, 2026)
+        fin = self._fin(years, dict.fromkeys(years, 100.0),
+                        dict.fromkeys(range(2022, 2026), 900.0))
+        fin['balance_sheet'].loc['Total Debt'] = float('nan')
+        assert not calculate_roic(fin)['roic_no_capital']           # unknown
+        fin['info'] = {'totalDebt': 2000.0}
+        r = calculate_roic(fin)
+        assert r['roic_stale'] and not r['roic_no_capital']
+        fin['info'] = {'totalDebt': 50.0}                           # still none
+        assert calculate_roic(fin)['roic_no_capital']
+
     def test_old_operating_income_is_not_a_capital_problem(self):
         years = range(2017, 2026)
         r = calculate_roic(self._fin(years, dict.fromkeys(range(2017, 2022), 100.0), {}))

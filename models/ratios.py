@@ -241,7 +241,8 @@ def calculate_roic(financials):
                                  ROIC_STALE_LAG_YEARS or more behind the
                                  newest statement; both headlines are None
       roic_no_capital            True when that is because invested capital
-                                 is <= 0, not because the inputs are old
+                                 is <= 0, not because the inputs are old or
+                                 the debt is unreported
       avg_roic                   alias of roic_median_5y kept for callers
                                  written against the old full-window mean
       nopat_by_year              per-year NOPAT (same keys as roic_by_year)
@@ -325,7 +326,16 @@ def calculate_roic(financials):
     roic_stale = latest - newest >= ROIC_STALE_LAG_YEARS
     # Current inputs but no positive capital: ROIC does not apply, which is
     # not the same as an old filing. Scoring treats the two differently.
-    roic_no_capital = roic_stale and latest - inputs < ROIC_STALE_LAG_YEARS
+    # A blank debt line is not zero debt: HTZ ($20B), VLRS and ALRM read as
+    # having no capital only because theirs is untagged. Take the debt from
+    # get_total_debt there, and claim "no capital" only if that still says so.
+    roic_no_capital = False
+    if roic_stale and latest - inputs < ROIC_STALE_LAG_YEARS:
+        capital = closing_ic[newest_inputs]
+        if _get(bs[newest_inputs], DEBT_KEYS) is None:
+            debt = get_total_debt(financials)[0]
+            capital = None if debt is None else capital + debt
+        roic_no_capital = capital is not None and capital <= 0
     roic_median_5y = None if roic_stale else _trailing_median(roic_by_year, 5)
     return {'roic_by_year': roic_by_year,
             'roic_median_5y': roic_median_5y,

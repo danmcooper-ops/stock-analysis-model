@@ -1825,7 +1825,8 @@ ruff check .
   neither keep a current operating line (CASY, PSX, NVR). When the newest
   computable year is still 2+ years behind the newest statement the headline is
   None and the row carries `roic_stale`. Two causes, scored differently: inputs
-  (operating income or equity) that are old leave the ROIC gates out
+  (operating income or equity) that are old, or an unreported debt line that
+  would give positive capital (HTZ, VLRS), leave the ROIC gates out
   (`_stale_inputs`); cash above equity plus debt (`roic_no_capital`: BKNG,
   FTNT) means ROIC does not apply, so they score 0 under
   `NA_GATES_SCORE_ZERO`, as for VRSN. Leaving those out too raised loss-making
