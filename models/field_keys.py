@@ -17,9 +17,56 @@ def _get(series, keys, allow_zero=True):
     return None
 
 
+def annual_debt_ex_leases(balance_sheet):
+    """``(debt, period_end)`` from a yfinance balance sheet's newest column:
+    Total Debt less lease obligations, the basis SEC-built frames use. None
+    for the debt when the column reports none."""
+    if balance_sheet is None or balance_sheet.empty:
+        return None, None
+    col = balance_sheet.columns[0]
+    latest = balance_sheet.iloc[:, 0]
+    debt = _get(latest, ['Total Debt'])
+    if debt is None:
+        return _get(latest, ['Long Term Debt']), col
+    return max(0.0, float(debt) - float(_get(latest, LEASE_KEYS) or 0)), col
+
+
+def get_total_debt(financials):
+    """``(debt, source)``: the one read of the latest total debt, shared by
+    the row's net debt, Net Debt/EBITDA, WACC, D/E and the EV-to-equity bridge.
+
+    A missing line is not zero debt. An SEC filer tagging its borrowings under
+    a concept we do not map (ORCL, F, DE, TEVA) leaves 'Total Debt' blank, and
+    reading that as 0 scored it as net cash and valued it debt-free. An
+    unlevered filer carries an explicit 0. In order:
+
+    1. the newest statement column (source 'statements');
+    2. yfinance's newest annual debt less leases ('yf_annual');
+    3. yfinance ``info.totalDebt``, latest quarter, leases included ('yf_info');
+    4. ``(None, None)``: unknown.
+    """
+    bs = financials.get('balance_sheet')
+    if bs is not None and not bs.empty:
+        debt = _get(bs.iloc[:, 0], DEBT_KEYS)
+        if debt is not None:
+            return debt, 'statements'
+    info = financials.get('info') or {}
+    for key, source in ((INFO_ANNUAL_DEBT, 'yf_annual'), ('totalDebt', 'yf_info')):
+        debt = info.get(key)
+        if debt is not None and pd.notna(debt):
+            return debt, source
+    return None, None
+
+
 # --- Canonical field-key lists (DRY across all functions) ---
 EQUITY_KEYS = ['Stockholders Equity', 'Total Stockholder Equity', 'Common Stock Equity']
 DEBT_KEYS = ['Total Debt', 'Long Term Debt']
+# yfinance's 'Total Debt' includes these (operating and finance leases); the
+# SEC-built frames' does not.
+LEASE_KEYS = ['Capital Lease Obligations']
+# info key holding yfinance's newest annual debt less leases, set when SEC
+# statements replace yfinance's frames (see get_total_debt).
+INFO_ANNUAL_DEBT = '_annualDebtExLeases'
 # Liquid assets for the EV→equity bridge and invested capital. Prefer the
 # cash + short-term-investments total: mega-caps park most of their liquidity
 # in marketable securities, and reading plain cash first overstated net debt

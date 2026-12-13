@@ -502,12 +502,12 @@ class TestGetNetDebt:
         a levered firm as debt-free in the EV→equity bridges."""
         assert get_net_debt({}) is None
 
-    def test_zero_when_bs_present_but_no_debt_or_cash(self):
-        """A present balance sheet with no debt/cash lines is a genuine read
-        of an unlevered / sparsely-tagged filing → 0."""
+    def test_none_when_no_source_reports_debt(self):
+        """A missing debt line is unknown, not zero. Debt-free filers carry
+        an explicit 0 (test_debt_resolution)."""
         import pandas as pd
         bs = pd.DataFrame({pd.Timestamp('2024-12-31'): {'Total Assets': 100.0}})
-        assert get_net_debt({'balance_sheet': bs}) == 0
+        assert get_net_debt({'balance_sheet': bs}) is None
 
     def test_prefers_securities_inclusive_cash(self):
         """Marketable securities are liquid: net them against debt too."""

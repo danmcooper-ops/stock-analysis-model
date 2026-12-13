@@ -65,7 +65,9 @@ from models.nav import tangible_equity_per_share
 from models.portfolio import position_sizes, concentration_analysis
 from models.utils import rank
 from models.field_keys import (OPERATING_CF_KEYS, CAPEX_KEYS, _get,
-                               DEBT_KEYS, CASH_KEYS, NET_INCOME_KEYS, EQUITY_KEYS)
+                               CASH_KEYS, NET_INCOME_KEYS, EQUITY_KEYS,
+                               INFO_ANNUAL_DEBT, annual_debt_ex_leases,
+                               get_total_debt)
 from scripts.report_excel import build_excel
 from scripts.report_html import build_html
 from data.macro_client import MacroClient
@@ -1562,6 +1564,7 @@ _FX_INFO_DOLLAR_FIELDS = (
 _FX_INFO_STATEMENT_FIELDS = (
     'totalDebt', 'totalCash', 'totalRevenue', 'ebitda', 'freeCashflow',
     'operatingCashflow', 'grossProfits', 'netIncomeToCommon',
+    INFO_ANNUAL_DEBT,
 )
 
 
@@ -1673,6 +1676,29 @@ def _convert_financials_to_usd(yf_data, statements_are_usd=False, as_of=None):
         out['info'] = new_info
         fx_meta['fx_rate_info_statement'] = rate_fin
     return out, fx_meta
+
+
+
+
+def _info_with_annual_debt(info, yf_balance_sheet, sec_balance_sheet):
+    """yfinance's info plus its newest annual debt less leases
+    (INFO_ANNUAL_DEBT), kept when SEC statements replace its frames so
+    get_total_debt can fill a debt line the filer tags under a concept we do
+    not map. Still in the statement currency: _convert_financials_to_usd
+    scales it with the other info totals. Left out when yfinance's newest
+    year is more than one away from the SEC frame's."""
+    info = dict(info or {})
+    debt, period_end = annual_debt_ex_leases(yf_balance_sheet)
+    if debt is None or sec_balance_sheet is None or sec_balance_sheet.empty:
+        return info
+    try:
+        gap = abs(pd.Timestamp(period_end).year
+                  - pd.Timestamp(sec_balance_sheet.columns[0]).year)
+    except (TypeError, ValueError):
+        return info
+    if gap <= 1:
+        info[INFO_ANNUAL_DEBT] = float(debt)
+    return info
 
 
 def _value_at_spot(yf_data, fx_meta, data_source, as_of):
@@ -1951,29 +1977,31 @@ def _debt_levels(yf_data):
     """Point-in-time debt levels for the row, in USD: statement frames are
     FX-normalized upstream, and so are the .info fallbacks
     (``_FX_INFO_STATEMENT_FIELDS``; blanked when no rate was available).
-    Statements first; yfinance .info as fallback only, per field (its totalDebt/totalCash are MRQ figures — fine as
-    point-in-time levels, never injected into annual frames). None stays
-    None: unknown ≠ 0.
+    Statements first; yfinance as fallback only, per field: its newest annual
+    debt less leases, then .info (its totalDebt/totalCash are MRQ figures —
+    fine as point-in-time levels, never injected into annual frames). Debt is
+    get_total_debt's, so the row and every model read the same one. None
+    stays None: unknown ≠ 0.
 
     Returns (total_debt, cash, total_liabilities, net_debt, source).
     `source` records where the *known* levels came from: None = statements
     only, 'yf_info' = every known level fell back to .info,
-    'statements+yf_info' = mixed. net_debt is total_debt − cash only when
+    'statements+yf_info' = mixed, with 'yf_annual' in place of 'yf_info' when
+    the debt is yfinance's annual figure. net_debt is total_debt − cash only when
     both sides are known.
     """
-    total_debt_val = cash_val = total_liabilities_val = None
+    cash_val = total_liabilities_val = None
     _bs = yf_data.get('balance_sheet')
     if _bs is not None and not _bs.empty:
         _latest_bs = _bs.iloc[:, 0]
-        total_debt_val = _get(_latest_bs, DEBT_KEYS)
         cash_val = _get(_latest_bs, CASH_KEYS)
         total_liabilities_val = _get(
             _latest_bs,
             ['Total Liabilities Net Minority Interest', 'Total Liab'])
     _yf_info = yf_data.get('info') or {}
     _fallback = []
-    if total_debt_val is None and _yf_info.get('totalDebt') is not None:
-        total_debt_val = _yf_info.get('totalDebt')
+    total_debt_val, _debt_from = get_total_debt(yf_data)
+    if _debt_from in ('yf_annual', 'yf_info'):
         _fallback.append('debt')
     if cash_val is None and _yf_info.get('totalCash') is not None:
         cash_val = _yf_info.get('totalCash')
@@ -1985,6 +2013,8 @@ def _debt_levels(yf_data):
     else:
         _stmt_val = cash_val if _fallback == ['debt'] else total_debt_val
         debt_source = 'statements+yf_info' if _stmt_val is not None else 'yf_info'
+    if debt_source and _debt_from == 'yf_annual':
+        debt_source = debt_source.replace('yf_info', 'yf_annual')
     net_debt_val = (total_debt_val - cash_val
                     if total_debt_val is not None and cash_val is not None
                     else None)
@@ -2402,7 +2432,7 @@ def run_forward_dcf(yf_data, wacc, sector=None, exit_multiple=None, roic_data=No
 
     # EV→COMMON equity bridge: net debt (debt − cash incl. short-term
     # investments) + minority interest + preferred stock. None = balance
-    # sheet absent (leverage unknown); the DCF treats it as 0 (the historical
+    # sheet absent or debt unreported (leverage unknown); the DCF treats it as 0 (the historical
     # behavior for this cohort, which usually also lacks the FCF to compute a
     # DCF at all).
     equity_bridge = get_ev_to_equity_bridge(yf_data) or 0
@@ -3818,7 +3848,9 @@ def _run_phase1_screen(args, _prov, all_tickers, ticker_source, yf_client,
                     'balance_sheet':    xbrl_data['balance_sheet'],
                     'income_statement': xbrl_data['income_statement'],
                     'cash_flow':        xbrl_data['cash_flow'],
-                    'info':             yf_data.get('info') or {},
+                    'info':             _info_with_annual_debt(
+                        yf_data.get('info'), yf_data.get('balance_sheet'),
+                        xbrl_data['balance_sheet']),
                     'growth_estimates': yf_data.get('growth_estimates'),
                     'earnings_history': yf_data.get('earnings_history'),
                     # The currency the frames were translated from (USD for a
@@ -4659,7 +4691,7 @@ def _run_phase2_analysis(qualifying, screen_cache, prices_dir,
             # EPV floor overstated by debt-per-share. Use the row's own
             # net_debt_val (statements first, per-field .info fallback) so
             # the bridge and the reported Net Debt can never disagree; the
-            # balance-sheet-only read (untagged debt = 0) is the fallback.
+            # looser read (unreported cash = 0) is the fallback.
             # None = leverage unknown → disqualify EPV rather than fabricate
             # an unlevered per-share floor, since EPV is the widest-resolving
             # leg of the consensus fallback.

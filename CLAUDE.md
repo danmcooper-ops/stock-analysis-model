@@ -378,6 +378,20 @@ ruff check .
   DCF, two alternative models more than `BLEND_CONFLICT_RATIO` (5x) apart
   give no effective fair value (`_fv_source` `'conflict'`, 17 rows on 10-08)
   rather than their average.
+- **One read of total debt (`models/field_keys.get_total_debt`, 2026-12-13):**
+  an SEC filer tagging its borrowings under a concept we do not map leaves the
+  frame's newest 'Total Debt' blank, and `get_net_debt` read blank as 0. On
+  12-11 that gave 130 non-financial companies (ORCL, F, DE, TEVA) a net-cash
+  Net Debt/EBITDA and 190 a DCF with no debt, while the row's own `net_debt`
+  had the right figure from Yahoo. Net debt, the gate, WACC, D/E and the
+  EV-to-equity bridge now share one lookup: the statement; then yfinance's
+  newest annual debt **less leases** (info key `INFO_ANNUAL_DEBT`, set when SEC
+  frames replace yfinance's, converted with the other info totals;
+  `debt_source` 'yf_annual'), the SEC frames' own basis, so a lease-only
+  retailer stays debt-free; then `info.totalDebt`, leases included; else
+  unknown, never 0. An unlevered filer carries an explicit 0. The per-year
+  reads (ROIC's invested capital, Piotroski, Beneish) still treat a blank year
+  as 0. Tests: `tests/test_debt_levels.py`.
 - **Split restatement (`data/splits.py`):** companyfacts keep each share
   count and EPS as filed, so a series mixes pre- and post-split bases
   (GOOGL's period-end shares read 691M to FY20, 13.24B from FY21), which

@@ -8,8 +8,14 @@ debt_source labeled the row 'yf_info' even when only one of the two
 fields actually fell back.
 """
 import pandas as pd
+import pytest
 
-from scripts.analyze_stock import _debt_levels
+from models.field_keys import get_total_debt
+from models.quality import (calculate_net_debt_ebitda, get_ev_to_equity_bridge,
+                            get_net_debt)
+from models.ratios import calculate_wacc, compute_ratios
+from scripts.analyze_stock import (_FX_INFO_STATEMENT_FIELDS, _debt_levels,
+                                   _info_with_annual_debt)
 
 
 def _bs_frame(rows):
@@ -76,3 +82,65 @@ class TestDebtLevels:
         assert 'net_debt_val = get_net_debt' not in src
         assert 'net_debt_val = get_ev_to_equity_bridge' not in src
         assert '_rev_bridge = get_ev_to_equity_bridge' in src
+
+
+def _levered(info, debt=None):
+    """SEC-shaped frames for a firm with EBITDA 100 and cash 50."""
+    col = pd.Timestamp('2025-12-31')
+    return {
+        'balance_sheet': pd.DataFrame({col: {
+            'Total Debt': debt, 'Cash And Cash Equivalents': 50.0,
+            'Stockholders Equity': 400.0, 'Total Assets': 1000.0}}, dtype=float),
+        'income_statement': pd.DataFrame({col: {
+            'Operating Income': 80.0, 'Net Income': 50.0,
+            'Interest Expense': 15.0}}),
+        'cash_flow': pd.DataFrame({col: {'Depreciation And Amortization': 20.0}}),
+        'info': info,
+    }
+
+
+class TestMissingDebtLine:
+    """An untagged debt line read as zero debt: ORCL, F and DE scored full
+    marks on Net Debt/EBITDA and were valued as holding net cash."""
+
+    def test_every_reader_agrees(self):
+        fin = _levered({'totalDebt': 450.0, 'marketCap': 600.0})
+        assert get_total_debt(fin) == (450.0, 'yf_info')
+        assert get_net_debt(fin) == pytest.approx(400.0)
+        assert get_ev_to_equity_bridge(fin) == pytest.approx(400.0)
+        assert calculate_net_debt_ebitda(fin) == pytest.approx(4.0)
+        assert _debt_levels(fin)[3] == pytest.approx(400.0)
+        assert compute_ratios(fin)['Debt-to-Equity'] == pytest.approx(450 / 400)
+        levered = calculate_wacc(fin, 0.10, risk_free_rate=0.04)
+        assert levered < calculate_wacc(_levered({'marketCap': 600.0}, debt=0.0),
+                                        0.10, risk_free_rate=0.04)
+
+    def test_statement_zero_is_kept(self):
+        """An explicit 0 is a debt-free filer; info must not override it."""
+        fin = _levered({'totalDebt': 450.0}, debt=0.0)
+        assert get_total_debt(fin) == (0.0, 'statements')
+        assert calculate_net_debt_ebitda(fin) == pytest.approx(-0.5)
+
+    def test_unknown_debt_is_not_net_cash(self):
+        fin = _levered({})
+        assert get_total_debt(fin) == (None, None)
+        assert calculate_net_debt_ebitda(fin) is None
+        assert get_ev_to_equity_bridge(fin) is None
+
+    def test_annual_debt_wins_and_excludes_leases(self):
+        """A lease-only retailer (WSM, ULTA) stays debt-free, on the basis
+        SEC-built frames use."""
+        sec = _levered({})['balance_sheet']
+        yf_bs = _bs_frame({'Total Debt': 300.0, 'Capital Lease Obligations': 300.0})
+        fin = _levered(_info_with_annual_debt({'totalDebt': 320.0}, yf_bs, sec))
+        assert get_total_debt(fin) == (0.0, 'yf_annual')
+        assert _debt_levels(fin)[3:] == (-50.0, 'statements+yf_annual')
+
+    def test_annual_debt_needs_a_matching_year(self):
+        sec = _levered({})['balance_sheet']
+        old = pd.DataFrame({pd.Timestamp('2022-12-31'): {'Total Debt': 300.0}})
+        assert '_annualDebtExLeases' not in _info_with_annual_debt({}, old, sec)
+        assert '_annualDebtExLeases' not in _info_with_annual_debt({}, None, sec)
+
+    def test_annual_debt_is_converted_with_the_info_totals(self):
+        assert '_annualDebtExLeases' in _FX_INFO_STATEMENT_FIELDS
