@@ -101,8 +101,11 @@ own nightly summary email as usual; yours still goes out in Step 7.
 ## Step 5 — Health checks (every verdict except STILL RUNNING)
 Run `git -C "$R" fetch -q origin pages-live data/snapshots` first.
 - **Pages current:** `git -C "$R" log -1 --format=%s origin/pages-live` is
-  `Pages: RUNDATE`, and the live site answers 200
-  (`curl -s -o /dev/null -w '%{http_code}' https://danmcooper-ops.github.io/stock-analysis-model/`).
+  `Pages: RUNDATE`, the run summary's `publish_cloudflare` step exited 0 (it
+  signs in and checks that the live site shows RUNDATE), and an anonymous
+  request is sent to the login: 302, never 200
+  (`curl -s -o /dev/null -w '%{http_code}' https://stock-analysis-model.pages.dev/`).
+  A 200 means the report is readable without a login: report it first.
   Skip for a coverage-floor night (not published on purpose).
 - **Archive:** `git -C "$R" log --format=%s origin/data/snapshots --since=36.hours`
   has exactly one `Snapshot: RUNDATE` line.

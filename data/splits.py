@@ -61,6 +61,14 @@ _LOOKAHEAD = timedelta(days=400)
 _RESTATE_REACH = timedelta(days=5 * 366)
 _OLD_BASIS_COST = 0.1
 
+# A spin-off that took at least this share of the company's value makes its
+# last annual report describe a different company (see pending_spin_off).
+SPIN_OFF_MIN_GONE = 0.15
+# Ratios is_split_ratio accepts but that sit further than this from the exact
+# fraction may be a spin-off's price factor (CTVA's 6.665 against 20/3).
+_EXACT_RATIO = 1e-4
+_SHARES_UNMOVED = math.log(1.15)
+
 
 def _to_date(key):
     try:
@@ -94,6 +102,30 @@ def is_split_ratio(r):
         if p > q and abs(x * q - p) <= 5e-4 * x * q:
             return True
     return False
+
+
+def _newest_count(history):
+    """``(date, count)`` of the newest period-end share count, or None."""
+    pts = [(d, float(v)) for k, v in ((history or {}).get('shares_history') or {}).items()
+           if (d := _to_date(k)) and isinstance(v, (int, float)) and v > 0]
+    return max(pts) if pts else None
+
+
+def is_spin_off_factor(ratio, when, history=None, shares_out=None):
+    """True when a ``Stock Splits`` entry is the price factor of a spin-off.
+
+    Any entry that is no split ratio is one. So is a near miss for a ratio
+    when the share count did not move: CTVA's 6.665 on 2026-10-01 passes for
+    20:3, but it had 672M shares before and 667M after."""
+    if not is_split_ratio(ratio):
+        return ratio > 1
+    if ratio <= 1 or any(abs(ratio * q - round(ratio * q)) <= _EXACT_RATIO * ratio * q
+                         for q in (1, 2, 3, 4, 5, 10)):
+        return False
+    last = _newest_count(history)
+    return bool(last and shares_out and shares_out > 0 and last[0] < when
+                and abs(math.log(shares_out / last[1])) <= _SHARES_UNMOVED
+                and math.log(ratio) > 2 * _SHARES_UNMOVED)
 
 
 @functools.lru_cache(maxsize=8192)
@@ -343,17 +375,42 @@ def adjust_history(history, events):
     return out, applied
 
 
-def adjust_for_ticker(history, ticker, prices_dir):
+def pending_spin_off(history, ticker, prices_dir, shares_out=None):
+    """``{'date', 'gone'}`` of a spin-off newer than the last annual report,
+    or None. *gone* is the share of the value that left, from the price factor.
+
+    Until the next annual report the statements still hold the business that
+    left while the price does not: CTVA kept 15% of its value and read a 54%
+    FCF yield. Events under SPIN_OFF_MIN_GONE together are ignored."""
+    if not history or not prices_dir:
+        return None
+    ends = [d for v in (history.get('fy_ends') or {}).values() if (d := _to_date(v))]
+    if not ends:
+        ends = [d for k in (history.get('earnings_history') or {}) if (d := _to_date(k))]
+    if not ends:
+        return None
+    kept, newest = 1.0, None
+    for when, ratio in _actions_for(prices_dir, ticker)[0]:
+        if when > max(ends) and is_spin_off_factor(ratio, when, history, shares_out):
+            kept, newest = kept / ratio, when
+    if newest is None or 1.0 - kept < SPIN_OFF_MIN_GONE:
+        return None
+    return {'date': newest.isoformat(), 'gone': round(1.0 - kept, 4)}
+
+
+def adjust_for_ticker(history, ticker, prices_dir, shares_out=None):
     """``adjust_history`` with the ticker's split events from *prices_dir*.
 
     Returns *history* unchanged when there is no parquet, no split or no
     history; never raises, since a failed restatement must not cost a row.
+    *shares_out*, today's count, tells a spin-off from a split it resembles.
     """
     if not history or not prices_dir:
         return history
     try:
         adj, applied = adjust_history(
-            history, split_events_from_prices(prices_dir, ticker))
+            history, [(d, r) for d, r in split_events_from_prices(prices_dir, ticker)
+                      if not is_spin_off_factor(r, d, history, shares_out)])
     except Exception as e:
         logger.warning("splits: restatement failed for %s (%s); kept as filed",
                        ticker, e)
