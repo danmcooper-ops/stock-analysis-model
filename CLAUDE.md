@@ -391,7 +391,10 @@ ruff check .
   retailer stays debt-free; then `info.totalDebt`, leases included; else
   unknown, never 0. An unlevered filer carries an explicit 0. A missing cash
   line (CVX, SLB) takes `info.totalCash` in `get_net_debt`, except for
-  Financial Services, whose cash is largely deposits. The per-year
+  Financial Services, whose cash is largely deposits. A Financial Services
+  company missing both lines has unknown net debt
+  (`field_keys.get_valuation_debt`, also WACC's read): filling only the debt
+  took WTFC's DCF from $269 to $184. The per-year
   reads (ROIC's invested capital, Piotroski, Beneish) still treat a blank year
   as 0. Tests: `tests/test_debt_levels.py`.
 - **Split restatement (`data/splits.py`):** companyfacts keep each share
