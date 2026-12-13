@@ -397,7 +397,9 @@ ruff check .
   took WTFC's DCF from $269 to $184. A filer with no mapped debt tag gets an
   assumed 0 (`debt_assumed_zero`); `_drop_wrong_zero_debt` blanks it when
   yfinance reports annual debt less leases (GM $130B, AES, DHI: 109
-  non-financials on 12-11), and the lookup takes over. The per-year
+  non-financials on 12-11), and the lookup takes over. For a lender the row
+  shows that debt but valuation treats net debt as unknown: it is the funding
+  behind its loans. The per-year
   reads (ROIC's invested capital, Piotroski, Beneish) still treat a blank year
   as 0. Tests: `tests/test_debt_levels.py`.
 - **Split restatement (`data/splits.py`):** companyfacts keep each share

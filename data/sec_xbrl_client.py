@@ -2415,4 +2415,5 @@ class SECXBRLClient:
             # no mapped debt tag: an assumption, which another source can
             # overrule (analyze_stock._drop_wrong_zero_debt).
             'debt_assumed_zero': not debt_tagged,
+            'lender':            lender,
         }

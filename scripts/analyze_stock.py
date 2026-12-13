@@ -66,7 +66,7 @@ from models.portfolio import position_sizes, concentration_analysis
 from models.utils import rank
 from models.field_keys import (OPERATING_CF_KEYS, CAPEX_KEYS, _get,
                                CASH_KEYS, NET_INCOME_KEYS, EQUITY_KEYS,
-                               INFO_ANNUAL_DEBT, INFO_ZERO_DEBT_WRONG,
+                               INFO_ANNUAL_DEBT, INFO_LENDER, INFO_ZERO_DEBT_WRONG,
                                annual_debt_ex_leases,
                                get_total_debt)
 from scripts.report_excel import build_excel
@@ -1719,7 +1719,19 @@ def _drop_wrong_zero_debt(xbrl_data, info):
         return bs, info
     bs = bs.copy()
     bs.loc['Total Debt'] = float('nan')
-    return bs, {**info, INFO_ZERO_DEBT_WRONG: True}
+    return bs, {**info, INFO_ZERO_DEBT_WRONG: True,
+                INFO_LENDER: bool(xbrl_data.get('lender'))}
+
+
+def _known_debt_history(yf_data):
+    """The debt series for a filer whose assumed zeros were blanked: the one
+    year we know. Not empty, so a company with trivial debt (COCO, MQ) still
+    counts as debt-free for interest coverage (scoring._is_debt_free)."""
+    debt, _source = get_total_debt(yf_data)
+    bs = yf_data.get('balance_sheet')
+    if debt is None or bs is None or bs.empty:
+        return {}
+    return {pd.Timestamp(bs.columns[0]).year: float(debt)}
 
 
 def _value_at_spot(yf_data, fx_meta, data_source, as_of):
@@ -4503,7 +4515,7 @@ def _run_phase2_analysis(qualifying, screen_cache, prices_dir,
             # SEC EDGAR: long-duration revenue/earnings history
             edgar_history = sec_xbrl_client.fetch_historical_financials(ticker, min_years=10)
             if edgar_history and (yf_data.get('info') or {}).get(INFO_ZERO_DEBT_WRONG):
-                edgar_history = {**edgar_history, 'total_debt_history': {}}
+                edgar_history = {**edgar_history, 'total_debt_history': _known_debt_history(yf_data)}
             # Share counts and EPS as filed mix pre- and post-split bases
             # (GOOGL's 691M before FY21, 13.24B after); restate them from
             # the split events in the ticker's price parquet before anything
