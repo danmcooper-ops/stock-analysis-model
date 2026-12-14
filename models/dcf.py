@@ -191,6 +191,16 @@ def fair_value_per_share(enterprise_value, net_debt, shares_outstanding):
     return equity_value / shares_outstanding
 
 
+def fair_value_leg(enterprise_value, net_debt, shares_outstanding):
+    """One terminal-value method's value per share for blend_fair_value_legs:
+    0.0 when the method ran and debt exceeds its value, None only when it could
+    not run. fair_value_per_share gives None for both, and the blend then
+    dropped the bad news and reported the other leg alone."""
+    if enterprise_value is None or shares_outstanding is None or shares_outstanding <= 0:
+        return None
+    return fair_value_per_share(enterprise_value, net_debt, shares_outstanding) or 0.0
+
+
 def two_stage_ev_exit_multiple_valuation(base_fcf, growth_rate, discount_rate,
                                          terminal_growth, base_ebitda, exit_multiple,
                                          total_years=10, stage1_years=5,
@@ -265,13 +275,14 @@ def two_stage_ev_exit_multiple_valuation(base_fcf, growth_rate, discount_rate,
 
 def blend_fair_value_legs(fv_ggm, fv_exit):
     """Combine the GGM and exit-multiple per-share legs into the headline
-    fair value: the average when both are available, otherwise whichever
-    one is. Shared by run_forward_dcf and reverse_dcf so the reverse solve
-    targets the SAME number the forward model reports.
+    fair value: the average when both ran, otherwise the one that did. A leg
+    worth nothing after debt counts as 0 (fair_value_leg); a blend of nothing
+    is no fair value (None). Shared by run_forward_dcf and reverse_dcf so the
+    reverse solve targets the SAME number the forward model reports, and
+    _mc_dcf_eval blends each draw the same way.
     """
-    if fv_ggm and fv_exit:
-        return (fv_ggm + fv_exit) / 2.0
-    return fv_ggm or fv_exit
+    legs = [v for v in (fv_ggm, fv_exit) if v is not None]
+    return (sum(legs) / len(legs) or None) if legs else None
 
 
 def two_stage_ev_exit_multiple(base_fcf, growth_rate, discount_rate,
@@ -381,10 +392,10 @@ def _mc_dcf_eval(u, *, base_fcf, growth_rate, discount_rate, terminal_growth,
     fv_exit = np.where(equity_exit > 0, equity_exit / shares_outstanding, 0)
 
     # --- Average methods ---
-    both_valid = (fv_ggm > 0) & (fv_exit > 0)
-    fv_combined = np.where(both_valid, (fv_ggm + fv_exit) / 2,
-                           np.where(fv_ggm > 0, fv_ggm, fv_exit))
-    return fv_combined, wacc_floor_rate, n_tg_clipped, n_em_floored
+    # A method worth nothing after debt counts as 0, as in the point estimate
+    # (blend_fair_value_legs). Taking the other one alone lifted a draw's value
+    # exactly when things went badly.
+    return (fv_ggm + fv_exit) / 2, wacc_floor_rate, n_tg_clipped, n_em_floored
 
 
 def monte_carlo_dcf(base_fcf, growth_rate, discount_rate, terminal_growth,
@@ -612,13 +623,13 @@ def reverse_dcf(price, fcf, wacc, shares_outstanding, net_debt=0,
             _py_warnings.simplefilter('ignore', RuntimeWarning)
             ev = two_stage_ev(fcf, g, wacc, terminal_g, total_years, stage1_years,
                               stage1_offsets=stage1_offsets)
-            fv_ggm = fair_value_per_share(ev, net_debt, shares_outstanding)
+            fv_ggm = fair_value_leg(ev, net_debt, shares_outstanding)
             fv_exit = None
             if use_exit:
                 ev_exit = two_stage_ev_exit_multiple(
                     fcf, g, wacc, terminal_g, base_ebitda, exit_multiple,
                     total_years, stage1_years, stage1_offsets=stage1_offsets)
-                fv_exit = fair_value_per_share(ev_exit, net_debt, shares_outstanding)
+                fv_exit = fair_value_leg(ev_exit, net_debt, shares_outstanding)
         fv = blend_fair_value_legs(fv_ggm, fv_exit)
         return fv if fv is not None else 0.0
 

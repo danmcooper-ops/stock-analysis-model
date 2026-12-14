@@ -42,7 +42,7 @@ from data.coverage import coverage_check, format_coverage
 from data.issuers import collapse_duplicate_listings, one_listing_per_issuer
 from models.capm import (calculate_beta, r2_diagnostic, ggm_implied_re, buildup_re,
                          weekly_returns, rolling_betas, ROLLING_BETA_WINDOWS)
-from models.dcf import (two_stage_ev_valuation, fair_value_per_share, dcf_sensitivity,
+from models.dcf import (two_stage_ev_valuation, fair_value_leg, dcf_sensitivity,
                         two_stage_ev_exit_multiple_valuation, monte_carlo_dcf,
                         reverse_dcf, blend_fair_value_legs)
 from models.ratios import (compute_ratios, calculate_roic, calculate_wacc,
@@ -2541,7 +2541,7 @@ def run_forward_dcf(yf_data, wacc, sector=None, exit_multiple=None, roic_data=No
     # DCF at all).
     equity_bridge = get_ev_to_equity_bridge(yf_data) or 0
     shares = info.get('sharesOutstanding')
-    fv_ggm = fair_value_per_share(ev_ggm, equity_bridge, shares)
+    fv_ggm = fair_value_leg(ev_ggm, equity_bridge, shares)
 
     # --- Exit multiple cross-check ---
     exit_mult_fv = None
@@ -2586,13 +2586,13 @@ def run_forward_dcf(yf_data, wacc, sector=None, exit_multiple=None, roic_data=No
             stage1_offsets=dcf_off)
         ev_exit = exit_valuation.value
         if ev_exit and ev_exit > 0:
-            exit_mult_fv = fair_value_per_share(ev_exit, equity_bridge, shares)
+            exit_mult_fv = fair_value_leg(ev_exit, equity_bridge, shares)
 
     # Average GGM and exit multiple FVs (shared rule — reverse_dcf solves
     # against the same blend, so implied growth is on the headline's basis)
     fv = blend_fair_value_legs(fv_ggm, exit_mult_fv)
-    if fv_ggm and exit_mult_fv:
-        tv_method_spread = abs(fv_ggm - exit_mult_fv) / fv if fv > 0 else None
+    if fv and fv_ggm is not None and exit_mult_fv is not None:
+        tv_method_spread = abs(fv_ggm - exit_mult_fv) / fv
 
     # Sensitivity range (supplementary)
     sens_range = None

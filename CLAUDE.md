@@ -1924,6 +1924,13 @@ ruff check .
   FTNT) means ROIC does not apply, so they score 0 under
   `NA_GATES_SCORE_ZERO`, as for VRSN. Leaving those out too raised loss-making
   biotechs by 12 points. `_by_year` history is kept.
+- **A DCF method worth nothing after debt counts as 0 (`models/dcf.fair_value_leg`,
+  2026-12-14):** the perpetual-growth and exit-multiple values are averaged, and
+  a negative one used to be dropped, so the other stood alone (ARCO -$1.4 and
+  $11.5 read $11.5 at a $6.5 price) and more debt could raise a fair value. Both
+  negative is still no DCF value. `reverse_dcf` and each Monte Carlo draw blend
+  the same way. On 12-11: 23 of 2,585 fair values fall (scores by a median 0.8,
+  at most 7) and 232 rows' P10 by over 10%. Tests: `tests/test_dcf.py`.
 - **Debt that is one line of several (`_drop_partial_debt`, 2026-12-14):** the
   first debt tag found was taken as the total, so VNO read $2.3B (its notes,
   without $5B of mortgages) and NNN $0.2B of $4.8B: 67 of 1,726 USD
