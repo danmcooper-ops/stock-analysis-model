@@ -192,6 +192,43 @@ class TestMissingDebtLine:
                 'total_assets_history': {'2025': 1000.0},
                 'revenue_history': {'2025': 900.0}}}) is free
 
+    def _roic(self, yahoo, **info):
+        """Five years of equity 100, EBIT 10 and no debt tag, with *yahoo*
+        ({period end: debt}) beside them."""
+        from models.ratios import calculate_roic
+        cols = [pd.Timestamp(year=y, month=12, day=31) for y in range(2025, 2020, -1)]
+        bs = pd.DataFrame({c: {'Stockholders Equity': 100.0, 'Total Debt': 0.0} for c in cols})
+        inc = pd.DataFrame({c: {'Operating Income': 10.0, 'Pretax Income': 10.0,
+                                'Tax Provision': 0.0} for c in cols})
+        yf_bs = pd.DataFrame({pd.Timestamp(d): {'Total Debt': v} for d, v in yahoo.items()})
+        # A January year-end: the column labelled 2025 closes in 2026.
+        full = _info_with_annual_debt(info, yf_bs, bs, {y: f'{y + 1}-01-31' for y in range(2021, 2026)})
+        bs, full = _drop_wrong_zero_debt({'balance_sheet': bs, 'debt_assumed_zero': True}, full)
+        return calculate_roic({'balance_sheet': bs, 'income_statement': inc, 'info': full})
+
+    def test_roic_counts_each_years_debt(self):
+        """GM read 24% on equity alone, about 5% with its debt."""
+        r = self._roic({'2026-01-31': 400.0, '2025-01-31': 300.0, '2024-01-31': 100.0})
+        assert r['invested_capital_by_year'] == {'2023': 200.0, '2024': 400.0, '2025': 500.0}
+        assert r['roic_median_5y'] == pytest.approx(10 / 300)       # 2021-22 are unknown, not debt-free
+
+    def test_roic_keeps_the_years_of_a_trivial_borrower(self):
+        r = self._roic({'2026-01-31': 2.0})
+        assert len(r['roic_by_year']) == 5 and r['invested_capital_by_year']['2021'] == 100.0
+
+    def test_roic_debt_follows_the_converted_newest_year(self):
+        from models.field_keys import debt_by_year
+        col = pd.Timestamp('2025-12-31')
+        bs = pd.DataFrame({c: {'Stockholders Equity': 1.0, 'Total Debt': None}
+                           for c in (col, pd.Timestamp('2024-12-31'))}, dtype=float)
+        got = debt_by_year({'balance_sheet': bs, 'info': {
+            '_annualDebtExLeases': 4.0, '_annualDebtHistory': {2025: 1.0, 2024: .5}}})
+        assert list(got.values()) == [4.0, 2.0]
+
+    def test_roic_of_a_lender_is_unchanged(self):
+        r = self._roic({'2026-01-31': 400.0}, sector='Financial Services')
+        assert r['roic_median_5y'] == pytest.approx(0.1)
+
     def test_real_zeros_are_kept(self):
         for fin in (self._zero(0.0), self._zero(300.0, leases=300.0),
                     self._zero(450.0, assumed=False)):

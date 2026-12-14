@@ -399,8 +399,8 @@ ruff check .
   yfinance reports annual debt less leases (GM $130B, AES, DHI: 109
   non-financials on 12-11), and the lookup takes over. For a lender the row
   shows that debt but valuation treats net debt as unknown: it is the funding
-  behind its loans. The per-year
-  reads (ROIC's invested capital, Piotroski, Beneish) still treat a blank year
+  behind its loans. ROIC has its own per-year lookup (below); the per-year
+  reads in Piotroski and Beneish still treat a blank year
   as 0. Tests: `tests/test_debt_levels.py`.
 - **Spin-offs after the last annual report (`data/splits.pending_spin_off`,
   2026-12-13):** the price drops on the day and the statements do not, so CTVA,
@@ -1908,9 +1908,16 @@ ruff check .
   leave the ROIC gates out (`_stale_inputs`); cash above equity plus debt (`roic_no_capital`: BKNG,
   FTNT) means ROIC does not apply, so they score 0 under
   `NA_GATES_SCORE_ZERO`, as for VRSN. Leaving those out too raised loss-making
-  biotechs by 12 points. `_by_year` history is kept. Where the newest year has
-  no capital only because its debt line is blank (HTZ, CERS), the debt comes
-  from `get_total_debt` and ROIC uses the last five fiscal years only.
+  biotechs by 12 points. `_by_year` history is kept.
+- **ROIC's debt, year by year (`field_keys.debt_by_year`, 2026-12-14):** a blank
+  debt year counted as 0, so GM read 24% on $130B of borrowings and AES 65%.
+  A blank year now takes yfinance's debt for that year (`INFO_DEBT_HISTORY`,
+  less leases, matched on the filer's real period ends, stored as shares of
+  `INFO_ANNUAL_DEBT` so one FX conversion covers it); the newest falls back to
+  `get_total_debt` (HTZ). Where neither covers a year and the company borrows
+  over `DEBT_TRIVIAL` (5%) of equity, the year is skipped, not debt-free.
+  Financial Services keep 0. Piotroski and Beneish still read blanks as 0.
+  Tests: `tests/test_debt_levels.py`.
 - **DCF Monte Carlo is a guide, not a rating input (`MC_PENALTY_ENABLED`,
   2026-10-20):** the composite used to be multiplied by 0.93 when the DCF
   simulation's `mc_cv` exceeded 0.30 and 0.85 above 0.40. That reached only

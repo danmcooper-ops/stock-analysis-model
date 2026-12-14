@@ -3,7 +3,7 @@
 import warnings as _py_warnings
 
 from models.field_keys import (
-    _get, get_total_debt, get_valuation_debt, EQUITY_KEYS, DEBT_KEYS, CASH_KEYS, CURRENT_ASSETS_KEYS,
+    _get, debt_by_year, get_total_debt, get_valuation_debt, EQUITY_KEYS, DEBT_KEYS, CASH_KEYS, CURRENT_ASSETS_KEYS,
     CURRENT_LIABILITIES_KEYS, NET_INCOME_KEYS, TOTAL_ASSETS_KEYS,
     OPERATING_INCOME_KEYS, INTEREST_KEYS, DA_KEYS, REVENUE_KEYS,
 )
@@ -230,7 +230,8 @@ def calculate_roic(financials):
     operating-lease liabilities (finance leases only), while yfinance's
     'Total Debt' includes lease obligations. Operating income is after
     lease expense either way, so leases are left out on the XBRL path
-    rather than added in.
+    rather than added in. A year whose debt line is blank takes yfinance's
+    figure, and is skipped when a company that borrows has none for it.
 
     Returns None when the statements are missing or no year is computable,
     else a dict with:
@@ -265,32 +266,16 @@ def calculate_roic(financials):
     # balance is its predecessor's closing balance. Columns are newest-
     # first by convention, so walk them chronologically.
     ordered = sorted(common_years)
+    # A blank debt line is not zero debt (field_keys.debt_by_year): a year whose
+    # debt is unknown has no invested capital to divide by.
+    debts = debt_by_year(financials)
     closing_ic = {}
     for year in ordered:
         bs_year = bs[year]
         total_equity = _get(bs_year, EQUITY_KEYS, allow_zero=False)
-        if total_equity is None:
+        if total_equity is None or debts[year] is None:
             continue
-        total_debt = _get(bs_year, DEBT_KEYS)
-        cash = _get(bs_year, CASH_KEYS)
-        closing_ic[year] = total_equity + (total_debt or 0) - (cash or 0)
-
-    # A blank debt line is not zero debt: HTZ ($20B), VLRS and CERS read as
-    # having no capital only because theirs is untagged. Where the newest year
-    # would be skipped for that, take the debt from get_total_debt and use
-    # only the years around it: the older ones end before a gap.
-    newest_col, filled_debt = ordered[-1], None
-    if (closing_ic.get(newest_col) is not None and closing_ic[newest_col] <= 0
-            and newest_col == bs.columns[0]
-            and _get(bs[newest_col], DEBT_KEYS) is None):
-        filled_debt = get_total_debt(financials)[0]
-        if filled_debt is not None:
-            closing_ic[newest_col] += filled_debt
-            if closing_ic[newest_col] > 0 and _get(
-                    inc[newest_col], OPERATING_INCOME_KEYS) is not None:
-                first = int(str(getattr(newest_col, 'year', newest_col))[:4]) - 4
-                ordered = [y for y in ordered
-                           if int(str(getattr(y, 'year', y))[:4]) >= first]
+        closing_ic[year] = total_equity + debts[year] - (_get(bs_year, CASH_KEYS) or 0)
 
     roic_by_year = {}
     nopat_by_year = {}
@@ -344,9 +329,9 @@ def calculate_roic(financials):
     # Current inputs but no positive capital: ROIC does not apply, which is
     # not the same as an old filing. Scoring treats the two differently. A
     # blank debt line proves nothing, so it does not count as "no capital"
-    # unless get_total_debt filled it (filled_debt) or it is another year's.
+    # unless some source reports the debt.
     roic_no_capital = (roic_stale and latest - inputs < ROIC_STALE_LAG_YEARS
-                       and (filled_debt is not None
+                       and (get_total_debt(financials)[0] is not None
                             or _get(bs[newest_inputs], DEBT_KEYS) is not None))
     roic_median_5y = None if roic_stale else _trailing_median(roic_by_year, 5)
     return {'roic_by_year': roic_by_year,

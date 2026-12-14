@@ -2588,4 +2588,6 @@ class SECXBRLClient:
             # overrule (analyze_stock._drop_wrong_zero_debt).
             'debt_assumed_zero': not debt_tagged,
             'lender':            lender,
+            # {label year: period end}: the columns say Dec 31 for everyone.
+            'fy_ends':           self.fiscal_year_ends(facts, reporting_ccy) or {},
         }

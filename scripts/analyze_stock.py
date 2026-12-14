@@ -66,7 +66,8 @@ from models.portfolio import position_sizes, concentration_analysis
 from models.utils import rank
 from models.field_keys import (OPERATING_CF_KEYS, CAPEX_KEYS, _get,
                                CASH_KEYS, NET_INCOME_KEYS, EQUITY_KEYS,
-                               INFO_ANNUAL_DEBT, INFO_LENDER, INFO_ZERO_DEBT_WRONG,
+                               INFO_ANNUAL_DEBT, INFO_DEBT_HISTORY, INFO_LENDER,
+                               INFO_ZERO_DEBT_WRONG, annual_debt_history,
                                annual_debt_ex_leases,
                                get_total_debt)
 from scripts.report_excel import build_excel
@@ -1699,13 +1700,14 @@ def _convert_financials_to_usd(yf_data, statements_are_usd=False, as_of=None):
 
 
 
-def _info_with_annual_debt(info, yf_balance_sheet, sec_balance_sheet):
+def _info_with_annual_debt(info, yf_balance_sheet, sec_balance_sheet, fy_ends=None):
     """yfinance's info plus its newest annual debt less leases
     (INFO_ANNUAL_DEBT), kept when SEC statements replace its frames so
     get_total_debt can fill a debt line the filer tags under a concept we do
     not map. Still in the statement currency: _convert_financials_to_usd
     scales it with the other info totals. Left out when yfinance's newest
-    year is more than one away from the SEC frame's."""
+    year is more than one away from the SEC frame's. INFO_DEBT_HISTORY holds
+    its earlier years, matched to the SEC ones by *fy_ends*, for ROIC."""
     info = dict(info or {})
     debt, period_end = annual_debt_ex_leases(yf_balance_sheet)
     if debt is None or sec_balance_sheet is None or sec_balance_sheet.empty:
@@ -1717,6 +1719,7 @@ def _info_with_annual_debt(info, yf_balance_sheet, sec_balance_sheet):
         return info
     if gap <= 1:
         info[INFO_ANNUAL_DEBT] = float(debt)
+        info[INFO_DEBT_HISTORY] = annual_debt_history(yf_balance_sheet, fy_ends)
     return info
 
 
@@ -3897,7 +3900,7 @@ def _run_phase1_screen(args, _prov, all_tickers, ticker_source, yf_client,
             if xbrl_data is not None and yf_data is not None:
                 _bs, _info_debt = _drop_wrong_zero_debt(xbrl_data, _info_with_annual_debt(
                     yf_data.get('info'), yf_data.get('balance_sheet'),
-                    xbrl_data['balance_sheet']))
+                    xbrl_data['balance_sheet'], xbrl_data.get('fy_ends')))
                 yf_data = {
                     'balance_sheet':    _bs,
                     'income_statement': xbrl_data['income_statement'],
