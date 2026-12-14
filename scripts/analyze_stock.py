@@ -431,7 +431,11 @@ def derive_edgar_metrics(edgar_history):
                     out['div_fcf_ratio_3y'] = min(div_sum / fcf_sum, 9.99)
 
     if gp_hist and rev_hist:
-        common_gy = sorted(set(gp_hist) & set(rev_hist))[-5:]
+        all_gy = sorted(set(gp_hist) & set(rev_hist))
+        # Five recent years, one hole allowed, not the last five on file:
+        # PRSU's "trend" ran 2014-2018 and then 2025, across a change of cost
+        # line, and scored 100.
+        common_gy = [y for y in all_gy if y >= all_gy[-1] - 5][-5:] if all_gy else []
         margins = [gp_hist[yr] / rev_hist[yr] for yr in common_gy
                    if rev_hist.get(yr) and rev_hist[yr] > 0]
         if len(margins) >= 3:
@@ -446,6 +450,20 @@ def derive_edgar_metrics(edgar_history):
                     (xs[i] - x_mean) * (margins[i] - y_mean) for i in range(n)
                 ) / denom
             _drop_stale(common_gy[-1], 'gross_margin_avg_5y', 'gross_margin_trend')
+        elif len(all_gy) >= 3:
+            # Enough years on file, too few of them recent: old, not missing.
+            out['stale_edgar_fields'].append('gross_margin_trend')
+
+    # A cost line that leaves costs out gives no margin to score
+    # (SECXBRLClient._partial_cost_years). When it is the latest year's, the
+    # years before it rest on the same line, so the trend goes too. Either way
+    # that is not evidence of a bad margin: the gate is left out like a stale one.
+    partial = {int(y) for y in edgar_history.get('gross_profit_partial_years') or ()}
+    if latest_fy in partial:
+        out['gross_margin_avg_5y'] = out['gross_margin_trend'] = None
+    if (partial and out['gross_margin_trend'] is None
+            and 'gross_margin_trend' not in out['stale_edgar_fields']):
+        out['stale_edgar_fields'].append('gross_margin_trend')
 
     if op_hist and rev_hist:
         # Normalized (through-cycle) operating margin: mean of op-income /
