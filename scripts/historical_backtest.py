@@ -763,12 +763,13 @@ NOT_IN_A_ROW = ('scripts/code_fingerprint', 'data/db/', 'data/news_', 'data/port
                 'scripts/safe_json', 'scripts/score_history')
 
 
-def build_code(departures=None):
+def build_code(departures=None, root=None):
     """``{unit: hash}`` of the code, and the departures data, behind a month
-    built now (scripts/code_fingerprint.py)."""
+    built now by the checkout at *root* (scripts/code_fingerprint.py)."""
     from scripts import code_fingerprint as cf
-    parts = cf.units('scripts.historical_backtest', ('rebuild', 'to_frame', '_calibrated'),
-                     files=[os.path.join(cf.ROOT, 'models', 'growth_v2_params.json')], ignore=NOT_IN_A_ROW)
+    root = root or cf.ROOT
+    parts = cf.units('scripts.historical_backtest', ('rebuild', 'to_frame', '_calibrated'), root=root,
+                     files=[os.path.join(root, 'models', 'growth_v2_params.json')], ignore=NOT_IN_A_ROW)
     if departures:
         with open(os.path.join(departures, 'departures.csv'), 'rb') as f:
             parts['departures.csv'] = cf._digest(f.read())

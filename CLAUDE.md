@@ -1159,6 +1159,15 @@ ruff check .
   `--restart` rebuilds); `report` and `compare_universes.py` warn and name what
   changed. Files listed in `NOT_IN_A_ROW` are left out; add one there only if it
   can never touch a rebuilt row. Tests: `tests/test_code_fingerprint.py`.
+  **Before and after a change (`scripts/change_check.py`, 2026-12-14):** rebuilds
+  the same twelve month-ends (2012-2020, nine months apart) with `--base`
+  (default `origin/main`) and with this checkout, and reports companies gained or
+  lost, score moves, each gate, and the paired change in rank IC. Run it before
+  merging anything that touches how a number is made; about 10 minutes a side,
+  and each side is kept by its code fingerprint in `output/change_check/` (six
+  kept). It refuses months whose returns reach 2022, and will not start during
+  the nightly run. Twelve months show what a change does, not that it helps.
+  Tests: `tests/test_change_check.py`.
   **Companies that left (`--departures output/delisted`, 2026-12-13):** built
   from SEC files alone. `scripts/delisted_identity.py` finds each departed
   10-K filer's ticker, exit date and reason (acquired / bankrupt / other);
