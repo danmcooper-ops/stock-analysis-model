@@ -358,7 +358,8 @@ def unknown_debt_years(shape, interest_paid):
 def _mark_unknown_debt(sec, facts, shape, info):
     """Blank the debt of *unknown_debt_years* in *shape* and make every other
     blank an explicit 0. Returns the years. Financials are left as they are."""
-    if info.get('sector') == 'Financial Services' or shape.get('lender'):
+    from models.field_keys import borrows_to_lend
+    if borrows_to_lend(info, shape.get('lender')):
         return set()
     years = unknown_debt_years(shape, sec._extract_annual_values(
         facts, INTEREST_PAID_TAGS, units_key=shape.get('reporting_currency') or 'USD'))

@@ -15,7 +15,7 @@ from models.quality import (calculate_net_debt_ebitda, get_ev_to_equity_bridge,
                             get_net_debt)
 from models.ratios import calculate_wacc, compute_ratios
 from scripts.analyze_stock import (_FX_INFO_STATEMENT_FIELDS, _debt_levels,
-                                   _drop_wrong_zero_debt,
+                                   _drop_partial_debt, _drop_wrong_zero_debt,
                                    _known_debt_history,
                                    _info_with_annual_debt)
 
@@ -260,3 +260,55 @@ class TestMissingDebtLine:
         fin = self._no_cash('Financial Services')
         assert get_net_debt(fin) == pytest.approx(500.0)
         assert get_ev_to_equity_bridge(fin) == pytest.approx(500.0)
+
+
+class TestPartialDebt:
+    """VNO: $2.3B of tagged notes, $7.2B with the mortgages beside them."""
+
+    def _run(self, ours, yahoo, interest=15e6, ccy='USD', **info):
+        cols = [pd.Timestamp(year=y, month=12, day=31) for y in range(2025, 2025 - len(ours), -1)]
+        bs = pd.DataFrame({c: {'Total Debt': d * 1e6, 'Stockholders Equity': 4e8,
+                               'Cash And Cash Equivalents': 5e7} for c, d in zip(cols, ours, strict=True)})
+        inc = pd.DataFrame({c: {'Interest Expense': interest, 'Operating Income': 8e7,
+                                'Pretax Income': 6e7, 'Tax Provision': 0.0} for c in cols})
+        sec = {'balance_sheet': bs, 'income_statement': inc, 'reporting_currency': ccy}
+        yf_bs = pd.DataFrame({pd.Timestamp(f'{y}-12-31'): {'Total Debt': d * 1e6} for y, d in yahoo.items()})
+        full = _info_with_annual_debt(info, yf_bs, bs, {c.year: f'{c.year}-12-31' for c in cols})
+        bs2, full = _drop_partial_debt(sec, bs, full)
+        assert bs['Total Debt':'Total Debt'].iloc[0].notna().all()      # the input is not touched
+        return {'balance_sheet': bs2, 'income_statement': inc, 'info': full}
+
+    def test_yahoos_larger_debt_takes_over_everywhere(self):
+        from models.ratios import calculate_roic
+        fin = self._run([100, 90, 80], {2025: 300, 2024: 280})
+        assert get_total_debt(fin) == (300e6, 'yf_annual')
+        assert get_net_debt(fin) == pytest.approx(250e6)
+        # 2023 rests on the same one line and Yahoo has no figure: unknown.
+        assert calculate_roic(fin)['invested_capital_by_year'] == {'2024': 630e6, '2025': 650e6}
+        assert fin['info']['_secPartialDebt'] == {2025: 300e6, 2024: pytest.approx(280e6), 2023: None}
+
+    def test_a_year_that_agrees_is_kept_and_so_are_those_before_it(self):
+        fin = self._run([100, 280, 270], {2025: 300, 2024: 280})
+        assert fin['balance_sheet'].loc['Total Debt'].iloc[1:].tolist() == [280e6, 270e6]
+
+    @pytest.mark.parametrize('kw', [
+        {'interest': 100e6}, {'interest': 1e6}, {'interest': None},     # 33%, 0.3%, not filed
+        {'ccy': 'EUR'}, {'financialCurrency': 'JPY'},
+        {'sector': 'Financial Services'}, {'industry': 'REIT - Mortgage'},
+        {'industry': 'Auto & Truck Dealerships'}])
+    def test_ours_is_kept_without_support(self, kw):
+        assert get_total_debt(self._run([100], {2025: 300}, **kw)) == (100e6, 'statements')
+
+    def test_net_interest_income_does_not_make_a_lender(self):
+        from models.field_keys import borrows_to_lend
+        assert not borrows_to_lend({'sector': 'Healthcare', 'industry': 'Diagnostics & Research'}, True)   # WAT
+        assert not borrows_to_lend({'sector': 'Real Estate', 'industry': 'REIT - Retail'}, True)           # BFS
+        assert borrows_to_lend({'sector': 'Real Estate', 'industry': ''}, True)
+
+    def test_ours_is_kept_for_a_small_gap_or_another_year(self):
+        assert get_total_debt(self._run([250], {2025: 300}))[1] == 'statements'
+        assert get_total_debt(self._run([1], {2025: 15}, interest=1e6))[1] == 'statements'
+        assert get_total_debt(self._run([100], {2024: 300}))[1] == 'statements'
+
+    def test_a_smaller_yahoo_figure_never_wins(self):
+        assert get_total_debt(self._run([300], {2025: 100})) == (300e6, 'statements')

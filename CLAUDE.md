@@ -1924,6 +1924,16 @@ ruff check .
   FTNT) means ROIC does not apply, so they score 0 under
   `NA_GATES_SCORE_ZERO`, as for VRSN. Leaving those out too raised loss-making
   biotechs by 12 points. `_by_year` history is kept.
+- **Debt that is one line of several (`_drop_partial_debt`, 2026-12-14):** the
+  first debt tag found was taken as the total, so VNO read $2.3B (its notes,
+  without $5B of mortgages) and NNN $0.2B of $4.8B: 67 of 1,726 USD
+  non-financials on 12-11 were 25%+ short of yfinance's same-year debt less
+  leases. yfinance's now takes over, year by year, when the period ends match,
+  it is over 1.25x ours and $20M more, and reported interest is 1-15% of it;
+  otherwise ours stays. Not applied to companies that borrow to lend
+  (`field_keys.borrows_to_lend`: Financial Services, mortgage REITs), non-USD
+  filers or car dealers (floor-plan loans are left out on purpose). The row
+  carries `debt_partial`. Tests: `tests/test_debt_levels.py`.
 - **ROIC's debt, year by year (`field_keys.debt_by_year`, 2026-12-14):** a blank
   debt year counted as 0, so GM read 24% on $130B of borrowings and AES 65%.
   A blank year now takes yfinance's debt for that year (`INFO_DEBT_HISTORY`,

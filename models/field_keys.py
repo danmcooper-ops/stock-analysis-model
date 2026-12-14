@@ -78,6 +78,16 @@ def annual_debt_history(balance_sheet, fy_ends):
     return out
 
 
+def borrows_to_lend(info, net_interest_filer=False):
+    """Whether a company's debt funds loans rather than its business: Financial
+    Services and mortgage REITs. Reporting net interest income does not make
+    one by itself (WAT, CAR and BFAM do); it decides only for a Real Estate
+    company with no industry on file."""
+    sector, industry = info.get('sector'), info.get('industry')
+    return (sector == 'Financial Services' or industry == 'REIT - Mortgage'
+            or sector == 'Real Estate' and not industry and net_interest_filer)
+
+
 def debt_by_year(financials):
     """``{balance-sheet column: debt, or None when unknown}``.
 
@@ -152,6 +162,9 @@ INFO_DEBT_HISTORY = '_annualDebtHistory'
 DEBT_TRIVIAL = 0.05
 # info flag: the SEC frame's 0 debt was only assumed, and yfinance reports some.
 INFO_ZERO_DEBT_WRONG = '_secZeroDebtWrong'
+# info key: {year: debt} for the years whose tagged debt was only one of several
+# lines and yfinance's replaced it (None = no figure for that year).
+INFO_PARTIAL_DEBT = '_secPartialDebt'
 # info flag: the filer reports net interest income (a lender).
 INFO_LENDER = '_secLender'
 # Liquid assets for the EV→equity bridge and invested capital. Prefer the

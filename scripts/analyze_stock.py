@@ -67,7 +67,7 @@ from models.utils import rank
 from models.field_keys import (OPERATING_CF_KEYS, CAPEX_KEYS, _get,
                                CASH_KEYS, NET_INCOME_KEYS, EQUITY_KEYS,
                                INFO_ANNUAL_DEBT, INFO_DEBT_HISTORY, INFO_LENDER,
-                               INFO_ZERO_DEBT_WRONG, annual_debt_history,
+                               INFO_PARTIAL_DEBT, INFO_ZERO_DEBT_WRONG, annual_debt_history, borrows_to_lend,
                                annual_debt_ex_leases,
                                get_total_debt)
 from scripts.report_excel import build_excel
@@ -1742,6 +1742,56 @@ def _drop_wrong_zero_debt(xbrl_data, info):
     bs.loc['Total Debt'] = float('nan')
     return bs, {**info, INFO_ZERO_DEBT_WRONG: True,
                 INFO_LENDER: bool(xbrl_data.get('lender'))}
+
+
+# When yfinance's debt replaces the tagged figure (_drop_partial_debt).
+PARTIAL_DEBT_RATIO = 1.25
+PARTIAL_DEBT_MIN = 20e6
+PARTIAL_DEBT_RATES = (0.01, 0.15)       # interest over debt that makes sense
+# Their gap is floor-plan loans on the cars in stock, left out on purpose.
+FLOOR_PLAN_INDUSTRIES = ('Auto & Truck Dealerships',)
+
+
+def _drop_partial_debt(xbrl_data, bs, info):
+    """``(balance_sheet, info)`` without debt that is one line of several.
+
+    VNO's tagged LongTermDebt is its notes, $2.3B, with $5B of mortgages under
+    another label; NNN, HST and CAR likewise (58 non-financials besides car
+    dealers on 2026-12-11). yfinance's debt less leases takes over when it is
+    for the same year, over PARTIAL_DEBT_RATIO times ours, and the interest
+    the filer reports is 1-15% of it. Without that interest ours is kept: the
+    larger figure is not right by being larger.
+
+    Earlier years go year by year. Those yfinance does not cover go too when
+    the oldest it does was short, since they rest on the same label."""
+    newest, shares = info.get(INFO_ANNUAL_DEBT), info.get(INFO_DEBT_HISTORY) or {}
+    if (not newest or bs is None or bs.empty or 'Total Debt' not in bs.index
+            or (xbrl_data.get('reporting_currency') or 'USD') != 'USD'
+            or (info.get('financialCurrency') or 'USD') != 'USD'
+            or borrows_to_lend(info, xbrl_data.get('lender'))
+            or info.get('industry') in FLOOR_PLAN_INDUSTRIES):
+        return bs, info
+    years = {c: pd.Timestamp(c).year for c in bs.columns}
+    ours = {c: _get(bs[c], ['Total Debt']) for c in bs.columns}
+
+    def short(c):
+        y = shares.get(years[c])
+        return (y is not None and ours[c] is not None
+                and y * newest > PARTIAL_DEBT_RATIO * ours[c]
+                and y * newest - ours[c] > PARTIAL_DEBT_MIN)
+    col, inc = bs.columns[0], xbrl_data['income_statement']
+    paid = _get(inc.iloc[:, 0], ['Interest Expense']) if inc is not None and not inc.empty else None
+    if (not short(col) or shares.get(years[col]) != 1.0 or not paid
+            or not PARTIAL_DEBT_RATES[0] <= abs(paid) / newest <= PARTIAL_DEBT_RATES[1]):
+        return bs, info
+    covered = [c for c in bs.columns if years[c] in shares and ours[c] is not None]
+    gone = [c for c in covered if short(c)]
+    if short(min(covered)):
+        gone += [c for c in bs.columns if c < min(covered)]
+    bs = bs.copy()
+    bs.loc['Total Debt', gone] = float('nan')
+    return bs, {**info, INFO_PARTIAL_DEBT: {
+        years[c]: shares[years[c]] * newest if years[c] in shares else None for c in gone}}
 
 
 def _known_debt_history(yf_data):
@@ -3901,6 +3951,7 @@ def _run_phase1_screen(args, _prov, all_tickers, ticker_source, yf_client,
                 _bs, _info_debt = _drop_wrong_zero_debt(xbrl_data, _info_with_annual_debt(
                     yf_data.get('info'), yf_data.get('balance_sheet'),
                     xbrl_data['balance_sheet'], xbrl_data.get('fy_ends')))
+                _bs, _info_debt = _drop_partial_debt(xbrl_data, _bs, _info_debt)
                 yf_data = {
                     'balance_sheet':    _bs,
                     'income_statement': xbrl_data['income_statement'],
@@ -4537,6 +4588,12 @@ def _run_phase2_analysis(qualifying, screen_cache, prices_dir,
             edgar_history = sec_xbrl_client.fetch_historical_financials(ticker, min_years=10)
             if edgar_history and (yf_data.get('info') or {}).get(INFO_ZERO_DEBT_WRONG):
                 edgar_history = {**edgar_history, 'total_debt_history': _known_debt_history(yf_data)}
+            _partial = (yf_data.get('info') or {}).get(INFO_PARTIAL_DEBT)
+            if edgar_history and _partial:
+                _hist = {int(str(y)[:4]): v for y, v in
+                         (edgar_history.get('total_debt_history') or {}).items()}
+                edgar_history = {**edgar_history, 'total_debt_history': {
+                    y: v for y, v in sorted({**_hist, **_partial}.items()) if v is not None}}
             # Share counts and EPS as filed mix pre- and post-split bases
             # (GOOGL's 691M before FY21, 13.24B after); restate them from
             # the split events in the ticker's price parquet before anything
@@ -5190,6 +5247,7 @@ def _run_phase2_analysis(qualifying, screen_cache, prices_dir,
                 'net_debt': net_debt_val,
                 'cash': cash_val,
                 'total_liabilities': total_liabilities_val,
+                'debt_partial': bool((yf_data.get('info') or {}).get(INFO_PARTIAL_DEBT)),
                 'debt_source': debt_source,
                 # Traditional ratios
                 'roe': ratios.get('ROE'),
