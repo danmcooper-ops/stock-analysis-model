@@ -754,6 +754,66 @@ def monthly_stats(frames, returns, horizon, gates=None):
     return acc
 
 
+# Reached by name only: they never touch a rebuilt row.
+NOT_IN_A_ROW = ('scripts/code_fingerprint', 'data/db/', 'data/news_', 'data/portfolio_nav', 'data/snapshot_store', 'data/yf_session',
+                'data/claude_narrative', 'data/etf_holdings', 'data/paper_account', 'models/paper_',
+                'models/portfolio_', 'models/data_tab_narrative', 'models/etf_lookthrough',
+                'models/factor_ic', 'models/inference', 'models/profile_verdict', 'models/sector_forces',
+                'scripts/macro_dashboard', 'scripts/portfolio', 'scripts/report_', 'scripts/run_checkpoint',
+                'scripts/safe_json', 'scripts/score_history')
+
+
+def build_code(departures=None):
+    """``{unit: hash}`` of the code, and the departures data, behind a month
+    built now (scripts/code_fingerprint.py)."""
+    from scripts import code_fingerprint as cf
+    parts = cf.units('scripts.historical_backtest', ('rebuild', 'to_frame', '_calibrated'),
+                     files=[os.path.join(cf.ROOT, 'models', 'growth_v2_params.json')], ignore=NOT_IN_A_ROW)
+    if departures:
+        with open(os.path.join(departures, 'departures.csv'), 'rb') as f:
+            parts['departures.csv'] = cf._digest(f.read())
+        folder = os.path.join(departures, 'prices')
+        parts['departed prices'] = cf._digest(repr(sorted(
+            (e.name, e.stat().st_size) for e in os.scandir(folder) if e.name != 'SPY.parquet')).encode())
+    return parts
+
+
+def stale_months(meta, dates, now):
+    """``(stale months, what changed)`` among *dates* against the code *now*.
+
+    The scoring hash does not move when an input is read differently, so a
+    build can match it and still be out of date. A month with no record was
+    built before 2026-12-14 and counts as stale."""
+    from scripts import code_fingerprint as cf
+    current, built, codes = cf.combined(now), meta.get('built') or {}, meta.get('code') or {}
+    stale = [d for d in dates if built.get(d) != current]
+    what = set()
+    for d in stale:
+        old = codes.get(built.get(d))
+        what |= set(cf.changed(old, now)) if old else {'built before the code was recorded'}
+    return stale, sorted(what)
+
+
+def describe_stale(out, stale, total, what, show=8):
+    more = f' and {len(what) - show} more' if len(what) > show else ''
+    return (f"{out}: {len(stale)} of {total} months were built by different code "
+            f"({', '.join(what[:show])}{more})")
+
+
+def warn_if_stale(out, dates, departures):
+    """Say so when the months about to be read predate today's code."""
+    try:
+        with open(os.path.join(out, 'meta.json'), encoding='utf-8') as f:
+            meta = json.load(f)
+    except FileNotFoundError:
+        meta = {}
+    stale, what = stale_months(meta, dates, build_code(departures))
+    if stale:
+        print(f'WARNING: {describe_stale(out, stale, len(dates), what)}. '
+              f'Rebuild with --restart before relying on these numbers.')
+    return stale
+
+
 def check_universe(out, departures):
     """Refuse to read or extend a build in the other mode: without --departures
     every departed company's return would be dropped in silence."""
@@ -876,8 +936,17 @@ def cmd_build(a):
     if meta and meta.get('params_hash') != model and not a.restart:
         raise SystemExit(f"{a.out} was built with scoring model {meta.get('params_hash')}, "
                          f"now {model}: pass --restart to rebuild every month")
+    # Taken now: the checkout can move during a build of hours.
+    from scripts import code_fingerprint as cf
+    code = build_code(a.departures)
+    code_id = cf.combined(code)
     if not a.restart:
         check_universe(a.out, a.departures)
+        have = sorted(f[:10] for f in os.listdir(os.path.join(a.out, 'rows')) if f.endswith('.parquet'))
+        stale, what = stale_months(meta, have, code)
+        if stale and not a.mixed:
+            raise SystemExit(f'{describe_stale(a.out, stale, len(have), what)}: pass --restart to '
+                             'rebuild every month, or --mixed to add to them anyway')
     if a.restart:
         shutil.rmtree(os.path.join(a.out, 'rows'))
         os.makedirs(os.path.join(a.out, 'rows'))
@@ -890,6 +959,7 @@ def cmd_build(a):
         _write_json(_meta_path(a), meta)
     universe = _with_departed(env, universe)     # after the calibration: Yahoo has no counts for them
     dates = month_ends(a.start, a.end or snap_date)
+    meta.setdefault('code', {})[code_id] = code
     for i, d in enumerate(dates, 1):
         path = os.path.join(a.out, 'rows', f'{d}.parquet')
         if os.path.exists(path):
@@ -903,6 +973,7 @@ def cmd_build(a):
         to_frame(got).to_parquet(path + '.tmp')
         os.replace(path + '.tmp', path)
         meta.setdefault('outcomes', {})[d] = why
+        meta.setdefault('built', {})[d] = code_id
         _write_json(_meta_path(a), meta)
         print(f'[{i}/{len(dates)}] {d}: {len(got)} rows in {time.time() - t0:.0f}s', flush=True)
 
@@ -945,6 +1016,7 @@ def cmd_report(a):
     else:
         # A window that ends inside the holdout has already seen it.
         dates = [d for d in dates if d < HOLDOUT_START]
+    warn_if_stale(a.out, dates, a.departures)
     frames = {d: pd.read_parquet(os.path.join(a.out, 'rows', f'{d}.parquet')) for d in dates}
     departed = load_departures(a.departures) if a.departures else {}
     names = [g.name for g in REBUILT if not a.gates or any(
@@ -1006,6 +1078,7 @@ def main(argv=None):
     ap.add_argument('--out', default='output/hist_backtest')
     ap.add_argument('--workers', type=int, default=6)
     ap.add_argument('--restart', action='store_true', help='discard the months already built')
+    ap.add_argument('--mixed', action='store_true', help='add months to a build made by other code')
     ap.add_argument('--gates', help='comma-separated name prefixes, e.g. "Growth"')
     ap.add_argument('--holdout', action='store_true',
                     help=f'measure {HOLDOUT_START[:4]} onward (logged)')

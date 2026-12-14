@@ -1150,8 +1150,15 @@ ruff check .
   96% of the time. With the newest year unknown (8-9% of rows),
   `withhold_net_debt` blanks the DCF, EPV and EV figures and leaves their gates
   out. Financials are unchanged. The frames' `x:` columns carry what scoring
-  left out; before them `composite` counted those gates 0, unlike live. The
-  scoring hash does not see either change: rebuild with `--restart`.
+  left out; before them `composite` counted those gates 0, unlike live.
+  **Out-of-date months (`scripts/code_fingerprint.py`, 2026-12-14):** the scoring
+  hash does not move when an input is read differently, so each month records a
+  hash of every function its build reaches by name (~550; comments and
+  docstrings excluded), plus the growth parameters and the departures data.
+  `build` refuses to add to months made by other code (`--mixed` overrides,
+  `--restart` rebuilds); `report` and `compare_universes.py` warn and name what
+  changed. Files listed in `NOT_IN_A_ROW` are left out; add one there only if it
+  can never touch a rebuilt row. Tests: `tests/test_code_fingerprint.py`.
   **Companies that left (`--departures output/delisted`, 2026-12-13):** built
   from SEC files alone. `scripts/delisted_identity.py` finds each departed
   10-K filer's ticker, exit date and reason (acquired / bankrupt / other);
