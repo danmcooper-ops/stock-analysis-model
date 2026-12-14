@@ -221,3 +221,13 @@ class TestBadPrices:
         df.to_parquet(tmp_path / 'T.parquet')
         assert _load_local_prices('T', str(tmp_path)).min() == 1.0
         assert len(_load_local_ohlcv('T', str(tmp_path))) == 4
+
+
+def test_net_cash_uses_the_rows_debt_when_none_is_tagged():
+    """GM and DHI read as holding net cash: no debt tag we map."""
+    facts = {'CashAndCashEquivalentsAtCarryingValue': {2025: 100.0}}
+    for debt, want in ((400.0, -0.3), (0.0, 0.1), (None, 0.1)):
+        rec = {'mcap': 1000.0, 'total_debt': debt,
+               'edgar_history': {'revenue_history': {'2025': 1000.0}}}
+        _compute_one(rec, facts, _Facts())
+        assert rec['net_cash_to_mcap'] == pytest.approx(want)

@@ -67,10 +67,16 @@ def get_valuation_debt(financials):
     borrowings with nothing against them: WTFC's DCF read $269 -> $184. Half a
     net debt is not a net debt; WACC reads the same answer so the two cannot
     disagree about whether the company is levered.
+
+    Also None for a lender whose statement debt was a wrongly assumed 0
+    (INFO_ZERO_DEBT_WRONG): yfinance's figure is the wholesale funding behind
+    its loans, and subtracting it took LYG's DCF from $9 to $2.
     """
     debt, source = get_total_debt(financials)
     info = financials.get('info') or {}
     if source not in (None, 'statements') and info.get('sector') == 'Financial Services':
+        if info.get(INFO_ZERO_DEBT_WRONG) and info.get(INFO_LENDER):
+            return None
         bs = financials.get('balance_sheet')
         if bs is None or bs.empty or _get(bs.iloc[:, 0], CASH_KEYS) is None:
             return None
@@ -86,6 +92,10 @@ LEASE_KEYS = ['Capital Lease Obligations']
 # info key holding yfinance's newest annual debt less leases, set when SEC
 # statements replace yfinance's frames (see get_total_debt).
 INFO_ANNUAL_DEBT = '_annualDebtExLeases'
+# info flag: the SEC frame's 0 debt was only assumed, and yfinance reports some.
+INFO_ZERO_DEBT_WRONG = '_secZeroDebtWrong'
+# info flag: the filer reports net interest income (a lender).
+INFO_LENDER = '_secLender'
 # Liquid assets for the EV→equity bridge and invested capital. Prefer the
 # cash + short-term-investments total: mega-caps park most of their liquidity
 # in marketable securities, and reading plain cash first overstated net debt

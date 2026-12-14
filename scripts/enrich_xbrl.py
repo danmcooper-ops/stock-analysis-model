@@ -309,7 +309,9 @@ def _compute_one(rec, facts, xbrl_client):
         debt_series, debt_tagged = xbrl_client._resolve_total_debt_annual(facts)
         debt_val = debt_series.get(cash_year)
         if debt_val is None and not debt_tagged:
-            debt_val = 0.0
+            # No debt tag we map: the row's own figure, which falls back to
+            # yfinance (GM, DHI), and 0 only for a row without one.
+            debt_val = rec.get("total_debt") or 0.0
         if debt_val is not None:
             net_cash = (cash_val or 0) + sti_val - debt_val
             rec["net_cash_to_mcap"] = net_cash / mcap

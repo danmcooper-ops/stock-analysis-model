@@ -15,7 +15,11 @@ from models.quality import (calculate_net_debt_ebitda, get_ev_to_equity_bridge,
                             get_net_debt)
 from models.ratios import calculate_wacc, compute_ratios
 from scripts.analyze_stock import (_FX_INFO_STATEMENT_FIELDS, _debt_levels,
+                                   _drop_wrong_zero_debt,
+                                   _known_debt_history,
                                    _info_with_annual_debt)
+
+from scripts.scoring import _is_debt_free
 
 
 def _bs_frame(rows):
@@ -152,6 +156,47 @@ class TestMissingDebtLine:
 
     def test_missing_cash_comes_from_info(self):
         assert get_net_debt(self._no_cash('Energy')) == pytest.approx(380.0)
+
+    def _zero(self, yahoo_debt, leases=0.0, assumed=True):
+        sec = _levered({}, debt=0.0)
+        info = _info_with_annual_debt({'marketCap': 600.0}, _bs_frame({
+            'Total Debt': yahoo_debt, 'Capital Lease Obligations': leases}),
+            sec['balance_sheet'])
+        bs, info = _drop_wrong_zero_debt(
+            {'balance_sheet': sec['balance_sheet'], 'debt_assumed_zero': assumed}, info)
+        assert get_net_debt(sec) == -50.0       # the input frame is not touched
+        return {**sec, 'balance_sheet': bs, 'info': info}
+
+    def test_assumed_zero_gives_way_to_yahoo(self):
+        """GM: $0 from SEC, $130B at yfinance."""
+        fin = self._zero(450.0)
+        assert get_total_debt(fin) == (450.0, 'yf_annual')
+        assert get_net_debt(fin) == pytest.approx(400.0)
+        assert fin['info']['_secZeroDebtWrong']
+
+    def test_lender_shows_the_debt_but_is_not_valued_on_it(self):
+        """LYG: wholesale funding took its DCF from $9 to $2."""
+        fin = self._zero(450.0)
+        fin['info'].update(sector='Financial Services', _secLender=True)
+        assert _debt_levels(fin)[0] == 450.0
+        assert get_net_debt(fin) is None and get_ev_to_equity_bridge(fin) is None
+        fin['info']['_secLender'] = False       # an insurer's is real debt
+        assert get_net_debt(fin) == pytest.approx(400.0)
+
+    def test_trivial_debt_still_counts_as_debt_free(self):
+        for debt, free in ((5.0, True), (450.0, False)):
+            hist = _known_debt_history(self._zero(debt))
+            assert hist == {2025: debt}
+            assert _is_debt_free({'edgar_history': {
+                'total_debt_history': {'2025': debt},
+                'total_assets_history': {'2025': 1000.0},
+                'revenue_history': {'2025': 900.0}}}) is free
+
+    def test_real_zeros_are_kept(self):
+        for fin in (self._zero(0.0), self._zero(300.0, leases=300.0),
+                    self._zero(450.0, assumed=False)):
+            assert get_total_debt(fin) == (0.0, 'statements')
+            assert '_secZeroDebtWrong' not in fin['info']
 
     def test_lender_missing_both_lines_has_unknown_net_debt(self):
         """WTFC: its debt was subtracted with no cash against it."""
