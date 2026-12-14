@@ -9,7 +9,8 @@ went bankrupt better than the rest. What the files lack is rebuilt here:
   splits       a jump between two prices close to a whole split ratio, kept
                only when the filed share count moves by the same ratio
   dividends    per-share amounts declared, from the filer's XBRL facts, dated
-               to the quarter's end (the filing has no ex-date)
+               to the quarter's end (the filing has no ex-date); a drop that
+               matches a filed payout is that payout (find_payouts)
   bad prints   a price 3x away from both neighbours is dropped, and so is
                everything before a 20x step up that is no split
 
@@ -57,6 +58,9 @@ MAX_GAP_DAYS = 20           # between the prices either side of a split
 SPIKE = 3.0
 PLACEHOLDER = 20.0          # a step this large that no split explains is not trading
 MAX_DIVIDEND = 0.5          # of the price; above it the filing has its units wrong
+PAYOUT_MIN_SHARE = 0.25     # of the price: a drop this large may be cash paid out
+PAYOUT_MIN = 1.0            # dollars a share; under it a match is too easily luck
+PAYOUT_TOLERANCE = 0.12     # the day also carries an ordinary move
 DIVIDEND_TAGS = ('CommonStockDividendsPerShareDeclared', 'CommonStockDividendsPerShareCashPaid',
                  'DistributionMadeToLimitedPartnerDistributionsPaidPerUnit',
                  'DistributionMadeToLimitedPartnerDistributionsDeclaredPerUnit')
@@ -263,6 +267,85 @@ def filed_dividends(facts):
     return pd.Series(list(paid.values()), dtype=float, index=pd.DatetimeIndex(list(paid))).sort_index()
 
 
+def _ordinary(a, b, v, spans):
+    """Whether *v*, paid over *a*..*b*, is a run of regular payments: in March
+    2020 a pipeline partnership's year of them equalled its one-day crash.
+    True when a part of the period paid less and none paid it all, or when a
+    year within two of it paid at least half as much."""
+    if (b - a).days <= 100:
+        return False
+    parts = [w for x, y, w in spans if a <= x and y <= b and (y - x).days <= 100]
+    if parts and max(parts) < 0.8 * v:
+        return True
+    return any((y - x).days > 300 and 300 < abs((y - b).days) < 800 and w >= 0.5 * v
+               for x, y, w in spans)
+
+
+def filed_payouts(facts):
+    """``[(first day, last day, dollars a share)]`` for every distribution in
+    the filing, as stated per share or as cash over the filed share count."""
+    out = []
+    gaap = (facts.get('facts') or {}).get('us-gaap') or {}
+    counts = list(filed_counts(facts).values())
+
+    def entries(tags, unit):
+        for tag in tags:
+            es = [e for e in gaap.get(tag, {}).get('units', {}).get(unit, [])
+                  if e.get('val') and e['val'] > 0 and e.get('filed')]
+            spans = [(pd.Timestamp(e.get('start') or e['end']), pd.Timestamp(e['end']), float(e['val']))
+                     for e in es]
+            first = {}          # a year-to-date total repeats what an earlier period paid
+            for e in es:
+                first[e['val']] = min(first.get(e['val'], e['end']), e['end'])
+            for e, (a, b, v) in zip(es, spans, strict=True):
+                if e['end'] == first[e['val']] and not _ordinary(a, b, v, spans):
+                    yield a, b, v
+    # Per-share figures are often dated to the declaration, weeks before.
+    for a, b, v in entries(DIVIDEND_TAGS, 'USD/shares'):
+        out.append((a - pd.Timedelta(days=45), b + pd.Timedelta(days=45), v))
+    for a, b, v in entries((*CASH_DIVIDEND_TAGS, 'PaymentsOfCapitalDistribution'), 'USD'):
+        for s in counts:
+            near = s[(s.index >= a - pd.Timedelta(days=200)) & (s.index <= b + pd.Timedelta(days=100))]
+            out += [(a, b + pd.Timedelta(days=15), v / n) for n in set(near)]
+    return out
+
+
+def find_payouts(s, facts, splits):
+    """``{date: dollars a share}``: large drops that are cash handed to
+    holders, not losses.
+
+    A company winding up pays out most of its price in one day (HLSS: $16.61
+    of $17.18), which MAX_DIVIDEND would reject as a filing in the wrong
+    units. The price confirms it here: the drop and the filed amount agree."""
+    out, filed = {}, None
+    v = s.to_numpy()
+    for i in range(1, len(v)):
+        drop, day = v[i - 1] - v[i], s.index[i]
+        if (drop < max(PAYOUT_MIN, PAYOUT_MIN_SHARE * v[i - 1]) or day in splits
+                or (day - s.index[i - 1]).days > MAX_GAP_DAYS):
+            continue
+        filed = filed_payouts(facts) if filed is None else filed
+        fits = [p for a, b, p in filed if a <= day <= b and p < v[i - 1]
+                and abs(p / drop - 1) <= PAYOUT_TOLERANCE]
+        if fits:
+            out[day] = min(fits, key=lambda p: abs(p / drop - 1))
+    return out
+
+
+def _same_payout(days, share):
+    """Whether a filed dividend is a payout already counted: at its quarter's
+    end, or spread evenly over its year's two to four open quarters."""
+    return (days <= 100 and abs(share - 1) <= 0.15) or (
+        days <= 400 and any(abs(share - 1 / k) <= 0.02 for k in (2, 3, 4)))
+
+
+def drop_last_cents(raw):
+    """*raw* without a final price at a twentieth or less of the one before: an
+    acquired company's shares marked to cents after the deal (Sterling
+    Bancshares, $7.70 then $0.05 on its last day)."""
+    return raw.iloc[:-1] if len(raw) > 1 and raw.iloc[-1] * PLACEHOLDER <= raw.iloc[-2] else raw
+
+
 def build_series(raw, facts, sessions, new_cusip=()):
     """A Yahoo-shaped frame from raw prices by settlement day, or None."""
     s = drop_spikes(to_close_dates(raw.sort_index(), sessions))
@@ -274,7 +357,12 @@ def build_series(raw, facts, sessions, new_cusip=()):
         return None
     splits = {d: f for d, f in splits.items() if d > s.index[0]}
     div = pd.Series(0.0, index=s.index)
+    payouts = find_payouts(s, facts, splits)
+    for d, v in payouts.items():
+        div[d] = v
     for d, v in filed_dividends(facts).items():
+        if any(_same_payout(abs((d - p).days), v / paid) for p, paid in payouts.items()):
+            continue
         i = s.index.searchsorted(d)
         if 0 < i < len(s) and (s.index[i] - d).days <= 15 and v < MAX_DIVIDEND * s.iloc[i - 1]:
             div.iloc[i] += v
@@ -389,6 +477,8 @@ def cmd_build(a):
         raw = raw[~raw.index.duplicated(keep='last')]
         # A settlement day prices the session before it; two days of grace.
         raw = raw[raw.index <= left + pd.Timedelta(days=4)]
+        if r['reason'] == 'acquired':
+            raw = drop_last_cents(raw)
         if floor is not None:
             raw = raw[raw.index > pd.Timestamp(floor)]
         df = build_series(raw, _facts(facts), sessions, [p.index[0] for p in parts[1:]]) \

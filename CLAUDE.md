@@ -1163,8 +1163,13 @@ ruff check .
   read only in the mode it was made (`check_universe`).
   `scripts/compare_universes.py` sets the two builds side by side, before 2022
   only. Limits: about 17% of exits have no price, splits under 1.5 are not
-  detected, a liquidation paid out in cash (HLSS, Riviera Resources) reads as
-  a loss, no volume. Tests: `tests/test_sec_prices.py`,
+  detected, no volume.
+  A one-day drop of 25%+ that matches a payout in the filings (per share, or
+  cash over the share count) is that payout, not a loss (`find_payouts`: HLSS,
+  SMTA, TheStreet; 25 series). A total over 100 days counts only when it is no
+  run of regular payments (`_ordinary`), or March 2020 crashes match. Still read
+  as losses: payouts the filer did not tag (Riviera Resources, Macquarie
+  Infrastructure) and Gyrodyne's, two large years running. Tests: `tests/test_sec_prices.py`,
   `tests/test_delisted_identity.py`, `tests/test_compare_universes.py`.
 - **Subprojects `bonds/` and `currencies/` (2026-10-28):** the bond model and
   the currency screener came in by `git subtree add` with their full history
