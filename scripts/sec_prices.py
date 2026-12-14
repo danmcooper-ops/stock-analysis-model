@@ -10,7 +10,8 @@ went bankrupt better than the rest. What the files lack is rebuilt here:
                only when the filed share count moves by the same ratio
   dividends    per-share amounts declared, from the filer's XBRL facts, dated
                to the quarter's end (the filing has no ex-date)
-  bad prints   a price 3x away from both neighbours is dropped
+  bad prints   a price 3x away from both neighbours is dropped, and so is
+               everything before a 20x step up that is no split
 
 The output has the columns and adjustment of a Yahoo parquet (Close adjusted
 for later splits and dividends, plus Dividends and Stock Splits), so the
@@ -54,6 +55,7 @@ SHARE_TOLERANCE = 0.10      # and the count some issuance
 REVERSE_TOLERANCE = 0.20    # a reverse split day often a large one
 MAX_GAP_DAYS = 20           # between the prices either side of a split
 SPIKE = 3.0
+PLACEHOLDER = 20.0          # a step this large that no split explains is not trading
 MAX_DIVIDEND = 0.5          # of the price; above it the filing has its units wrong
 DIVIDEND_TAGS = ('CommonStockDividendsPerShareDeclared', 'CommonStockDividendsPerShareCashPaid',
                  'DistributionMadeToLimitedPartnerDistributionsPaidPerUnit',
@@ -142,6 +144,18 @@ def drop_spikes(s, ratio=SPIKE):
     up, down = v[1:-1] / v[:-2], v[1:-1] / v[2:]
     bad = ((up > ratio) & (down > ratio)) | ((up < 1 / ratio) & (down < 1 / ratio))
     return s[np.concatenate([[True], ~bad, [True]])]
+
+
+def drop_placeholders(s, splits):
+    """*s* from its last unexplained step up of PLACEHOLDER times or more.
+
+    Around a listing, a merger or a bankruptcy exit the files carry a cent or
+    two for shares not yet trading (Avangrid: $0.01, then $36), and the shares
+    before a bankruptcy exit are another security. One such step makes a year
+    of momentum and volatility meaningless."""
+    v = s.to_numpy()
+    up = [i for i in range(1, len(v)) if v[i] >= PLACEHOLDER * v[i - 1] and s.index[i] not in splits]
+    return s.iloc[up[-1]:] if up else s
 
 
 def filed_counts(facts):
@@ -255,6 +269,10 @@ def build_series(raw, facts, sessions, new_cusip=()):
     if len(s) < 2:
         return None
     splits = find_splits(s, filed_counts(facts), new_cusip)
+    s = drop_placeholders(s, splits)
+    if len(s) < 2:
+        return None
+    splits = {d: f for d, f in splits.items() if d > s.index[0]}
     div = pd.Series(0.0, index=s.index)
     for d, v in filed_dividends(facts).items():
         i = s.index.searchsorted(d)

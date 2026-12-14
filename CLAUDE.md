@@ -1137,6 +1137,20 @@ ruff check .
   -0.007..+0.004); Share Shrink, Rev Volatility, Incr ROIC and Spread hold up
   net of factors, P/TBV and SBC Dilution run the wrong way. Not an input to any
   weight. Tests: `tests/test_historical_backtest.py`.
+  **Companies that left (`--departures output/delisted`, 2026-12-13):** built
+  from SEC files alone. `scripts/delisted_identity.py` finds each departed
+  10-K filer's ticker, exit date and reason (acquired / bankrupt / other);
+  `scripts/sec_prices.py` rebuilds its closes from the fails-to-deliver files
+  (splits and dividends from its own filings; on listed companies 30-365 day
+  returns rank 0.93-0.98 against Yahoo's). A departure is keyed
+  `CIK<cik>-<exit date>` and its return runs through the exit
+  (`backtest.terminal_returns`), then SPY. Use a separate `--out`; a build is
+  read only in the mode it was made (`check_universe`).
+  `scripts/compare_universes.py` sets the two builds side by side, before 2022
+  only. Limits: about 17% of exits have no price, splits under 1.5 are not
+  detected, a liquidation paid out in cash (HLSS, Riviera Resources) reads as
+  a loss, no volume. Tests: `tests/test_sec_prices.py`,
+  `tests/test_delisted_identity.py`, `tests/test_compare_universes.py`.
 - **Subprojects `bonds/` and `currencies/` (2026-10-28):** the bond model and
   the currency screener came in by `git subtree add` with their full history
   (the two "Add '<dir>/'" commits; their old commits are that merge's second

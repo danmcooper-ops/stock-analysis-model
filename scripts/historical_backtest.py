@@ -670,6 +670,19 @@ def monthly_stats(frames, returns, horizon, gates=None):
     return acc
 
 
+def check_universe(out, departures):
+    """Refuse to read or extend a build in the other mode: without --departures
+    every departed company's return would be dropped in silence."""
+    rows = os.path.join(out, 'rows')
+    first = next((f for f in sorted(os.listdir(rows)) if f.endswith('.parquet')), None)
+    if not first:
+        return
+    built = pd.read_parquet(os.path.join(rows, first), columns=['ticker'])['ticker'].str.startswith('CIK').any()
+    if built != bool(departures):
+        raise SystemExit(f"{out} was built {'with' if built else 'without'} --departures: "
+                         f"{'pass it again' if built else 'use a separate --out'}")
+
+
 KIND = {'bankrupt': 'performance', 'acquired': 'merger'}
 
 
@@ -779,6 +792,8 @@ def cmd_build(a):
     if meta and meta.get('params_hash') != model and not a.restart:
         raise SystemExit(f"{a.out} was built with scoring model {meta.get('params_hash')}, "
                          f"now {model}: pass --restart to rebuild every month")
+    if not a.restart:
+        check_universe(a.out, a.departures)
     if a.restart:
         shutil.rmtree(os.path.join(a.out, 'rows'))
         os.makedirs(os.path.join(a.out, 'rows'))
@@ -834,6 +849,7 @@ def cmd_validate(a):
 
 
 def cmd_report(a):
+    check_universe(a.out, a.departures)
     meta = _read_meta(a)
     files = sorted(os.listdir(os.path.join(a.out, 'rows')))
     dates = [f[:10] for f in files if f.endswith('.parquet')]

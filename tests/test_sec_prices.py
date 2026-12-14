@@ -123,3 +123,14 @@ def test_a_dividend_filed_in_the_wrong_units_is_ignored():
     div = [('2020-01-01', '2020-03-31', 4000.0, '2020-05-01')]
     df = sp.build_series(_raw([10.0] * 100), _facts(dividends=div), DAYS)
     assert df['Dividends'].sum() == 0 and df['Close'].iloc[0] == 10.0
+
+
+def test_cents_before_the_shares_traded_are_dropped():
+    df = sp.build_series(_raw([50.0] * 10 + [.01] * 5 + [36.0] * 30), _facts(), DAYS)
+    assert len(df) == 30 and df['Close'].min() == 36.0
+
+
+def test_a_large_reverse_split_keeps_its_history():
+    raw = _raw([1.0] * 50 + [30.0] * 50)
+    df = sp.build_series(raw, _facts(), DAYS, [raw.index[50]])
+    assert len(df) == 100 and df['Close'].iloc[0] == pytest.approx(30.0)

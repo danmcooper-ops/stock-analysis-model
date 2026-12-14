@@ -248,3 +248,13 @@ class TestDepartures:
     def test_without_departures_nothing_changes(self, stores):
         live, _, _ = stores
         assert list(hb.forward_returns(live, ['LIVE', 'BUST'], '2017-06-30', 90).index) == ['LIVE']
+
+
+def test_a_build_is_read_only_in_the_mode_it_was_made(tmp_path):
+    (tmp_path / 'rows').mkdir()
+    hb.check_universe(str(tmp_path), None)      # nothing built yet
+    pd.DataFrame({'ticker': ['KO', 'CIK0000000001-20150101']}).to_parquet(
+        tmp_path / 'rows' / '2014-01-31.parquet')
+    hb.check_universe(str(tmp_path), 'output/delisted')
+    with pytest.raises(SystemExit, match='pass it again'):
+        hb.check_universe(str(tmp_path), None)
