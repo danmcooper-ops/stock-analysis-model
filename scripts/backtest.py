@@ -651,8 +651,13 @@ def terminal_returns(prices_dir, tickers, run_dt, eval_dt, delisted):
             if not p:
                 continue
             start, last_close = p['start'], p['end']
-            kind = delisting_kind(start, last_close)
-            end_value = last_close * (1 + DELIST_PERF_RETURN) if kind == 'performance' else last_close
+            # A departure whose reason or first price off the exchange is on
+            # file (scripts/sec_prices.py) uses them; the rest are inferred.
+            kind = delisted[t].get('kind') or delisting_kind(start, last_close)
+            haircut = delisted[t].get('delist_return')
+            if haircut is None:
+                haircut = DELIST_PERF_RETURN if kind == 'performance' else 0.0
+            end_value = last_close * (1 + haircut)
             ret = end_value / start * carry - 1
             if math.isfinite(ret):
                 out[t] = {'ret': ret, 'start': start, 'end': end_value,

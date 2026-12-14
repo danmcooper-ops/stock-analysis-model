@@ -188,7 +188,7 @@ class TestHoldout:
         for d in ('2021-06-30', '2021-12-31', '2022-06-30'):
             _frame().to_parquet(tmp_path / 'rows' / f'{d}.parquet')
         monkeypatch.setattr(hb, 'forward_returns',
-                            lambda p, t, d, h: asked.append((d, h)))
+                            lambda p, t, d, h, *_: asked.append((d, h)))
         hb.main(['report', '--out', str(tmp_path), *flags])
         return asked
 
@@ -205,3 +205,56 @@ class TestHoldout:
         import json
         meta = json.loads((tmp_path / 'meta.json').read_text(encoding='utf-8'))
         assert meta['holdout_reads'][0]['gates'] == 'Growth'
+
+
+class TestDepartures:
+    """Companies that left the exchange, measured through the day they did."""
+
+    @pytest.fixture
+    def stores(self, tmp_path, monkeypatch):
+        monkeypatch.setattr(hb, 'MIN_ROWS', 1)
+        live, gone = tmp_path / 'live', tmp_path / 'gone'
+        (gone / 'prices').mkdir(parents=True)
+        live.mkdir()
+        idx = pd.bdate_range('2017-06-01', '2017-12-29', name='Date')
+
+        def write(folder, name, close):
+            pd.DataFrame({'Close': close}, index=idx[:len(close)]).to_parquet(folder / f'{name}.parquet')
+        rise = list(np.linspace(100, 110, len(idx)))
+        for folder in (live, gone / 'prices'):
+            write(folder, 'SPY', rise)
+        write(live, 'LIVE', rise)
+        for k in ('BUST', 'STUB', 'DEAL'):
+            write(gone / 'prices', k, list(np.linspace(10, 9, 40)))
+
+        def rec(key, kind, haircut=None):
+            return {'key': key, 'last_date': idx[39].date().isoformat(), 'kind': kind,
+                    'delist_return': haircut}
+        return str(live), str(gone), {'BUST': rec('BUST', 'performance'), 'DEAL': rec('DEAL', 'merger'),
+                                      'STUB': rec('STUB', 'performance', -0.9)}
+
+    def test_returns_by_reason(self, stores):
+        live, gone, dep = stores
+        r = hb.forward_returns(live, ['LIVE', 'BUST', 'STUB', 'DEAL'], '2017-06-30', 90, dep, gone)
+        assert r['BUST'] / r['DEAL'] > 1 and r['DEAL'] > -0.1      # to the last price, then SPY
+        assert (1 + r['BUST']) / (1 + r['DEAL']) == pytest.approx(0.7)
+        assert (1 + r['STUB']) / (1 + r['DEAL']) == pytest.approx(0.1)
+
+    def test_still_trading_at_the_end_of_the_window(self, stores):
+        live, gone, dep = stores
+        r = hb.forward_returns(live, ['LIVE', 'BUST'], '2017-06-05', 30, dep, gone)
+        assert -0.1 < r['BUST'] < 0
+
+    def test_without_departures_nothing_changes(self, stores):
+        live, _, _ = stores
+        assert list(hb.forward_returns(live, ['LIVE', 'BUST'], '2017-06-30', 90).index) == ['LIVE']
+
+
+def test_a_build_is_read_only_in_the_mode_it_was_made(tmp_path):
+    (tmp_path / 'rows').mkdir()
+    hb.check_universe(str(tmp_path), None)      # nothing built yet
+    pd.DataFrame({'ticker': ['KO', 'CIK0000000001-20150101']}).to_parquet(
+        tmp_path / 'rows' / '2014-01-31.parquet')
+    hb.check_universe(str(tmp_path), 'output/delisted')
+    with pytest.raises(SystemExit, match='pass it again'):
+        hb.check_universe(str(tmp_path), None)

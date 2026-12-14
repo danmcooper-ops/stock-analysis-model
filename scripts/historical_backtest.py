@@ -19,8 +19,12 @@ Not rebuilt: analyst forecasts (the DCF grows on history alone), insider
 ownership and Form 4 buying (both gates are left out), the macro overlay
 (neutral), Yahoo's fallback debt. Sector and industry are today's.
 
-Limits: companies listed today only, so failures are missing (absolute returns
-are flattered; a cross-sectional ranking less so), and 10-K filers only.
+Limits: 10-K filers only, and by default companies listed today only, so
+failures are missing. --departures adds the companies that have left the
+exchange since (scripts/delisted_identity.py, scripts/sec_prices.py): each is
+in every month it traded, under a key of its own, and its return runs through
+the day it left. Use a separate --out; sector medians move with the universe,
+so the months are rebuilt whole, not topped up.
 
 Samples: dates before HOLDOUT_START are for exploring. The holdout is refused
 without --holdout, and each look is logged in meta.json: reading it while
@@ -48,7 +52,7 @@ import tempfile
 import time
 import warnings
 from concurrent.futures import ProcessPoolExecutor
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 
 import numpy as np
 import pandas as pd
@@ -262,8 +266,11 @@ _CTX = {}    # set per date before the worker pool forks
 
 def _load_facts(ticker):
     cik = _CTX['cik'].get(ticker)
-    cik = SEC_CIK_PREDECESSORS.get(cik, cik)
-    path = os.path.join(_CTX['facts_dir'], f'{cik}.json.gz')
+    if ticker in _CTX['departed']:
+        path = os.path.join(_CTX['departed_dir'], 'sec_facts', f'{cik}.json.gz')
+    else:
+        cik = SEC_CIK_PREDECESSORS.get(cik, cik)
+        path = os.path.join(_CTX['facts_dir'], f'{cik}.json.gz')
     if not cik or not os.path.exists(path):
         return None
     with gzip.open(path) as f:
@@ -312,7 +319,14 @@ def _prepare(job):
 def _prepare_ticker(ticker, ident):
     _quiet()
     mod, as_of, rf = _as_of_module(), _CTX['as_of'], _CTX['rf']
-    path = os.path.join(_CTX['prices_dir'], f'{ticker}.parquet')
+    gone = _CTX['departed'].get(ticker)
+    if gone and gone['exit_date'] <= as_of:
+        return ticker, 'had left', None
+    if as_of < _CTX['relisted'].get(ticker, ''):
+        # Before its bankruptcy the departure's own row stands for this company.
+        return ticker, 'replaced by its departure', None
+    path = os.path.join(os.path.join(_CTX['departed_dir'], 'prices') if gone
+                        else _CTX['prices_dir'], f'{ticker}.parquet')
     got = prices_as_of(pd.read_parquet(path), as_of) if os.path.exists(path) else None
     if got is None:
         return ticker, 'no price', None
@@ -336,6 +350,8 @@ def _prepare_ticker(ticker, ident):
                           px['Stock Splits'], as_of)
     if _CTX.get('calibrate'):
         return ticker, 'counts', counts
+    if gone and len(counts) > 1 and max(counts.values()) > 2 * min(counts.values()):
+        return ticker, 'share counts disagree', None    # no Yahoo count to settle it
     shares = pick_shares(counts, _CTX['scale'].get(ticker))
     if not shares:
         return ticker, 'no share count', None
@@ -615,6 +631,12 @@ def measure(frames, returns, horizon, gates=None):
     net of size, beta, volatility and momentum, and the quintile spread.
 
     *frames* is ``{date: frame}``, *returns* ``{(date, horizon): Series}``."""
+    return {k: {s: summarize(v, horizon) for s, v in stats.items()}
+            for k, stats in monthly_stats(frames, returns, horizon, gates).items()}
+
+
+def monthly_stats(frames, returns, horizon, gates=None):
+    """What :func:`measure` averages: ``{label: {stat: {date: value}}}``."""
     names = gates or [g.name for g in REBUILT]
     cols = {n: 's:' + n for n in names}
     acc = {}
@@ -645,19 +667,59 @@ def measure(frames, returns, horizon, gates=None):
     for d in a:
         if d in b:
             add('Gain from dropping Growth', 'ic', d, a[d] - b[d])
-    return {k: {s: summarize(v, horizon) for s, v in stats.items()}
-            for k, stats in acc.items()}
+    return acc
 
 
-def forward_returns(prices_dir, tickers, d, horizon):
+def check_universe(out, departures):
+    """Refuse to read or extend a build in the other mode: without --departures
+    every departed company's return would be dropped in silence."""
+    rows = os.path.join(out, 'rows')
+    first = next((f for f in sorted(os.listdir(rows)) if f.endswith('.parquet')), None)
+    if not first:
+        return
+    built = pd.read_parquet(os.path.join(rows, first), columns=['ticker'])['ticker'].str.startswith('CIK').any()
+    if built != bool(departures):
+        raise SystemExit(f"{out} was built {'with' if built else 'without'} --departures: "
+                         f"{'pass it again' if built else 'use a separate --out'}")
+
+
+KIND = {'bankrupt': 'performance', 'acquired': 'merger'}
+
+
+def load_departures(folder):
+    """``{key: record}`` from departures.csv, as terminal_returns reads them."""
+    with open(os.path.join(folder, 'departures.csv'), encoding='utf-8') as f:
+        # A holding-company change is not a departure: the new CIK's row already
+        # reads the old one's filings.
+        carried = set(SEC_CIK_PREDECESSORS.values())
+        return {r['key']: {**r, 'kind': KIND.get(r['reason']),
+                           'delist_return': float(r['delist_return']) if r['delist_return'] else None}
+                for r in csv.DictReader(f) if r['cik'] not in carried}
+
+
+def forward_returns(prices_dir, tickers, d, horizon, departed=None, departed_dir=None):
     """Total return from *d* to *d* + *horizon* days per ticker, on the live
-    backtest's bar rules, or None while the window is still open."""
+    backtest's bar rules, or None while the window is still open. One of the
+    *departed* that leaves inside the window is measured to its last price and
+    what followed, its proceeds then held in SPY."""
     from data.price_store import window_closes
     end = date.fromisoformat(d) + timedelta(days=horizon)
-    got = window_closes(prices_dir, d, end, tickers)
+    departed = departed or {}
+    got = window_closes(prices_dir, d, end, [t for t in tickers if t not in departed])
     if not got:
         return None
     r = {t: v['end'] / v['start'] - 1 for t, v in got.items()}
+    gone = [t for t in tickers if t in departed]
+    if gone:
+        from scripts.backtest import terminal_returns
+        folder = os.path.join(departed_dir, 'prices')
+        stay = [t for t in gone if departed[t]['last_date'] >= end.isoformat()]
+        if stay:
+            r.update({t: v['end'] / v['start'] - 1
+                      for t, v in (window_closes(folder, d, end, stay) or {}).items()})
+        start = datetime.fromisoformat(d)
+        r.update({t: v['ret'] for t, v in terminal_returns(
+            folder, gone, start, start + timedelta(days=horizon), departed).items()})
     return pd.Series(r, dtype=float) if len(r) >= MIN_ROWS else None
 
 
@@ -668,8 +730,18 @@ def forward_returns(prices_dir, tickers, d, horizon):
 def _environment(a):
     with open(a.issuers, encoding='utf-8') as f:
         issuers = {r['ticker']: r for r in csv.DictReader(f)}
+    cik = {t: r['cik'].zfill(10) for t, r in issuers.items()}
+    departed = load_departures(a.departures) if a.departures else {}
+    back = {r['cik']: r['exit_date'] for r in departed.values() if r['relisted'] == '1'}
     return {'prices_dir': a.prices_dir, 'facts_dir': a.facts_dir,
-            'cik': {t: r['cik'].zfill(10) for t, r in issuers.items()}}
+            'departed_dir': a.departures, 'departed': departed,
+            'relisted': {t: back[c] for t, c in cik.items() if c in back},
+            'cik': {**cik, **{k: r['cik'] for k, r in departed.items()}}}
+
+
+def _with_departed(env, universe):
+    return universe + [(k, {'sector': r['sector'], 'industry': '', 'country': '',
+                            'shortName': r['name']}) for k, r in env['departed'].items()]
 
 
 def _snapshot(a):
@@ -720,6 +792,8 @@ def cmd_build(a):
     if meta and meta.get('params_hash') != model and not a.restart:
         raise SystemExit(f"{a.out} was built with scoring model {meta.get('params_hash')}, "
                          f"now {model}: pass --restart to rebuild every month")
+    if not a.restart:
+        check_universe(a.out, a.departures)
     if a.restart:
         shutil.rmtree(os.path.join(a.out, 'rows'))
         os.makedirs(os.path.join(a.out, 'rows'))
@@ -730,6 +804,7 @@ def cmd_build(a):
         scaled = sum(any(v != 1 for v in s.values()) for s in meta['share_scale'].values())
         print(f"Share counts: {len(meta['share_scale'])} checked, {scaled} rescaled")
         _write_json(_meta_path(a), meta)
+    universe = _with_departed(env, universe)     # after the calibration: Yahoo has no counts for them
     dates = month_ends(a.start, a.end or snap_date)
     for i, d in enumerate(dates, 1):
         path = os.path.join(a.out, 'rows', f'{d}.parquet')
@@ -774,6 +849,7 @@ def cmd_validate(a):
 
 
 def cmd_report(a):
+    check_universe(a.out, a.departures)
     meta = _read_meta(a)
     files = sorted(os.listdir(os.path.join(a.out, 'rows')))
     dates = [f[:10] for f in files if f.endswith('.parquet')]
@@ -786,20 +862,21 @@ def cmd_report(a):
         # A window that ends inside the holdout has already seen it.
         dates = [d for d in dates if d < HOLDOUT_START]
     frames = {d: pd.read_parquet(os.path.join(a.out, 'rows', f'{d}.parquet')) for d in dates}
+    departed = load_departures(a.departures) if a.departures else {}
     names = [g.name for g in REBUILT if not a.gates or any(
         g.name.lower().startswith(x.strip().lower()) for x in a.gates.split(','))]
     report = {'sample': 'holdout' if a.holdout else 'explore', 'dates': len(dates),
               'params_hash': meta.get('params_hash'), 'horizons': {}}
     print(f"{report['sample'].upper()} sample: {len(dates)} month-ends "
           f"{dates[0] if dates else '-'} .. {dates[-1] if dates else '-'}; "
-          f'survivors only, 10-K filers, no insider gates')
+          f"{'with departed companies' if departed else 'survivors only'}, 10-K filers, no insider gates")
     for h in HORIZONS:
         rets = {}
         for d in dates:
             end = (date.fromisoformat(d) + timedelta(days=h)).isoformat()
             if not a.holdout and end >= HOLDOUT_START:
                 continue
-            r = forward_returns(a.prices_dir, list(frames[d]['ticker']), d, h)
+            r = forward_returns(a.prices_dir, list(frames[d]['ticker']), d, h, departed, a.departures)
             if r is not None:
                 rets[d, h] = r
         res = measure(frames, rets, h, names)
@@ -841,6 +918,7 @@ def main(argv=None):
     ap.add_argument('--prices-dir', default='output/prices')
     ap.add_argument('--facts-dir', default='data/cache/sec_facts')
     ap.add_argument('--issuers', default='data/cache/sec_issuers.csv')
+    ap.add_argument('--departures', help='folder with departures.csv (default: survivors only)')
     ap.add_argument('--out', default='output/hist_backtest')
     ap.add_argument('--workers', type=int, default=6)
     ap.add_argument('--restart', action='store_true', help='discard the months already built')
