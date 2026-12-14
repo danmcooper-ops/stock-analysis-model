@@ -46,8 +46,8 @@
 #              night check (non-blocking)
 #   publish    coverage floor (scripts/check_coverage.py: a run under it is
 #              archived but not published), then copy artifacts to pages-live,
-#              amend, force-push, verify, then Cloudflare Pages when
-#              configured (non-blocking)
+#              amend, force-push, then deploy to Cloudflare Pages and check
+#              the live site there (non-blocking; degraded if unconfigured)
 #   compact    gzip aged output/ artifacts, keeping the newest 5 snapshots plain
 #              (non-blocking; scripts/compact_output.py)
 #
@@ -79,7 +79,6 @@ CCY_PY="${CURRENCIES_PYTHON:-$HOME/.venvs/currencies-model/bin/python}"
 SIDE_WAIT_SEC="${SIDE_WAIT_SEC:-1800}"
 PAGES_WT="$REPO/.claude/worktrees/pages-live"
 SNAP_WT="$REPO/.claude/worktrees/snapshots-data"
-PAGES_URL="https://danmcooper-ops.github.io/stock-analysis-model/"
 LOGDIR="$HOME/Library/Logs/StockModel"
 STEPS=(preflight prices pull sidemodels analyze enrich archive reports publish compact)
 # Cloudflare Pages response headers and the deploy workflow, copied onto
@@ -177,6 +176,9 @@ PYEOF
 )"
 fi
 export SEC_EMAIL="${SEC_EMAIL:-}"
+# The report's address (Cloudflare Pages, behind the Access login): linked from
+# the portfolio alerts and checked by publish_cloudflare. Set after .env loads.
+SITE_URL="${CF_PAGES_URL:-https://${CF_PAGES_PROJECT:-stock-analysis-model}.pages.dev/}"
 
 echo "=== run_daily start $(date) RUNDATE=$RUNDATE from=$FROM dry_run=$DRY_RUN ==="
 [ -z "$SEC_EMAIL" ] && note "SEC_EMAIL is not set (.env) — SEC requests use a placeholder User-Agent"
@@ -475,7 +477,7 @@ if wants enrich; then
   # data/snapshots, where .github/workflows/portfolio-alerts.yml reads it.
   run portfolio_alerts soft "$VPY" scripts/portfolios.py alerts --results-dir output --date "$RUNDATE" \
     --out "output/portfolio_alerts_$RUNDATE.txt" --json output/portfolio_alerts.json \
-    --markdown "output/portfolio_alerts_$RUNDATE.md" --pages-url "$PAGES_URL"
+    --markdown "output/portfolio_alerts_$RUNDATE.md" --pages-url "$SITE_URL"
 fi
 
 # ---------------------------------------------------------------- archive
@@ -667,14 +669,10 @@ publish() {
   else
     git -C "$PAGES_WT" commit -q -m "Pages: $RUNDATE" || return 1
   fi
+  # The live check is publish_cloudflare's: GitHub Pages is being retired
+  # (cloudflare/README.md), so its address is not a sign of a good night.
   git -C "$PAGES_WT" push -q --force origin pages-live || return 1
-  local code
-  for _ in 1 2 3 4 5 6; do
-    sleep 60
-    code="$(curl -sS -o /dev/null -w '%{http_code}' -L "$PAGES_URL")"
-    [ "$code" = 200 ] && { echo "publish: $PAGES_URL -> 200"; return 0; }
-  done
-  echo "publish: $PAGES_URL returned $code after push"; return 1
+  echo "publish: pushed pages-live"
 }
 
 # The same docs/ to Cloudflare Pages (cloud step 08b), behind the Access
@@ -682,7 +680,7 @@ publish() {
 # and fails if an anonymous request gets the report.
 publish_cloudflare() {
   local docs="$PAGES_WT/docs" url code i live
-  [ -s "$docs/index.html" ] || { echo "no $docs/index.html — the GitHub publish did not build the site"; return 1; }
+  [ -s "$docs/index.html" ] || { echo "no $docs/index.html — the publish step did not build the site"; return 1; }
   "$VPY" scripts/stage_pages_worker.py "$docs" \
     || { echo "refusing to deploy: set CF_ACCESS_TEAM_DOMAIN and CF_ACCESS_AUD (cloudflare/README.md)"; return 1; }
   "$VPY" scripts/check_pages_limits.py "$docs" || { rm -f "$docs/_worker.js"; return 1; }
@@ -691,7 +689,7 @@ publish_cloudflare() {
     --branch main --commit-dirty=true --commit-message "Pages: $RUNDATE"
   code=$?; rm -f "$docs/_worker.js"
   [ "$code" = 0 ] || return 1
-  url="${CF_PAGES_URL:-https://$CF_PAGES_PROJECT.pages.dev/}"
+  url="$SITE_URL"
   code="$(curl -sS -o /dev/null -w '%{http_code}' --max-time 30 "$url" 2>/dev/null || true)"
   case "$code" in
     200) echo "ERROR: $url serves the report WITHOUT a login — check the Access application (cloudflare/README.md)"; return 1 ;;
@@ -754,7 +752,11 @@ if wants publish; then
     run publish soft publish || note "publish failed — retry with: scripts/run_daily.sh --from publish --date $RUNDATE"
     if [ -n "${CLOUDFLARE_API_TOKEN:-}" ] && [ -n "${CLOUDFLARE_ACCOUNT_ID:-}" ] && [ -n "${CF_PAGES_PROJECT:-}" ]; then
       run publish_cloudflare soft publish_cloudflare \
-        || note "Cloudflare publish failed — the GitHub Pages site is unaffected"
+        || note "Cloudflare publish failed — the site and the app may still show the last report; retry with: scripts/run_daily.sh --from publish --date $RUNDATE"
+    else
+      # Without it nobody has checked that the report is live anywhere.
+      note "Cloudflare publish is not configured (CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID, CF_PAGES_PROJECT) — the live site was not updated"
+      [ "$DRY_RUN" = 1 ] || SOFT_FAIL=1
     fi
   fi
 fi

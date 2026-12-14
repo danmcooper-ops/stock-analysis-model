@@ -68,5 +68,5 @@ jobs:
         run: |
           python scripts/portfolio_digest.py post "$RUNNER_TEMP/alerts.json" \
             --repo "${{ github.repository }}" \
-            --pages-url "https://danmcooper-ops.github.io/stock-analysis-model/" \
+            --pages-url "https://stock-analysis-model.pages.dev/" \
             ${{ inputs.dry_run && '--dry-run' || '' }}

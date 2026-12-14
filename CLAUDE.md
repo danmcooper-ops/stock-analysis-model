@@ -397,6 +397,18 @@ ruff check .
   took WTFC's DCF from $269 to $184. The per-year
   reads (ROIC's invested capital, Piotroski, Beneish) still treat a blank year
   as 0. Tests: `tests/test_debt_levels.py`.
+- **Spin-offs after the last annual report (`data/splits.pending_spin_off`,
+  2026-12-13):** the price drops on the day and the statements do not, so CTVA,
+  which kept 15% of its value on 2026-10-01, read a 54% FCF yield, a 76% MoS
+  and LEAN BUY. yfinance logs a spin-off's price factor in `Stock Splits`. One
+  that is no split ratio is a spin-off; so is a near miss (CTVA's 6.665 passes
+  for 20:3, and had multiplied its share history) when the share count did not
+  move. A row whose spin-offs since the last fiscal year end took at least
+  `SPIN_OFF_MIN_GONE` (15%) carries `spin_off` {date, gone}; scoring blanks its
+  fair values and price ratios and marks those gates stale, so they leave their
+  category's average, and the flags say why. The next annual report clears it.
+  Quality, Moat and Growth still read the old company. Special dividends are
+  not covered. Tests: `tests/test_spin_offs.py`.
 - **Capital spending outside PP&E (`SECXBRLClient._resolve_capex_annual`,
   2026-12-13):** taking the first capex tag read ALK's 2025 as $216M without
   $1.06B of aircraft, HRI without its rental fleet and EOG without $6.1B of
@@ -1105,6 +1117,26 @@ ruff check .
   matching on fair values: on 10-30, 58 of 71 read and 13 were
   INSUFFICIENT (XBI 34% valued: loss-making biotechs have no fair value;
   the digital-asset and grid funds 60-74%).
+- **Historical gate backtest (`scripts/historical_backtest.py`, 2026-12-13):**
+  rebuilds each month-end's rows from 2011 by running Phase 2, post-processing
+  and scoring themselves on point-in-time inputs: companyfacts entries `filed`
+  by the date, the price parquet cut there with later splits and dividends
+  undone, and share counts scaled where companyfacts cannot see every class
+  (`share_scale`, confirmed on two snapshots). `build` resumes by month (186
+  months, ~1.5 h) into `output/hist_backtest/`, `validate` compares a rebuild
+  with a snapshot (score rank correlation 0.991, 12-11), `report` gives each
+  gate's rank IC, the IC net of size, beta, volatility and momentum, and the
+  top-bottom fifth. Both insider gates and analyst forecasts are not rebuilt;
+  survivors and 10-K filers only, so mean spreads are unreliable (the
+  lowest-scored names that survived include the big rebounds) and the rank IC
+  is the number to read. A gate is reported only in months where half its rows
+  have data; the full score from 2016-06-30. **Months from 2022 are a holdout**:
+  refused without `--holdout`, and each look is logged in `meta.json`.
+  First read (2016-06..2021, 90d): score IC +0.029 (+0.005..+0.051), without
+  the Growth gates +0.027, so dropping them gains nothing (-0.002,
+  -0.007..+0.004); Share Shrink, Rev Volatility, Incr ROIC and Spread hold up
+  net of factors, P/TBV and SBC Dilution run the wrong way. Not an input to any
+  weight. Tests: `tests/test_historical_backtest.py`.
 - **Subprojects `bonds/` and `currencies/` (2026-10-28):** the bond model and
   the currency screener came in by `git subtree add` with their full history
   (the two "Add '<dir>/'" commits; their old commits are that merge's second

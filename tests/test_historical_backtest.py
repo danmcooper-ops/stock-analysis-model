@@ -91,6 +91,12 @@ class TestShares:
                               {}, df['Stock Splits'], df.index[180])
         assert got == {'cover': 400.0}
 
+    def test_a_spin_off_factor_does_not_multiply_the_count(self):
+        df = _px([10.0] * 200, splits={150: 1.437})
+        got = hb.share_counts(self._cover((100, '2015-04-30')), {},
+                              df['Stock Splits'], df.index[180])
+        assert got == {'cover': 100.0}
+
     def test_old_counts_are_dropped(self):
         df = _px([10.0] * 100)
         assert hb.share_counts(self._cover((100, '2012-01-31')),
