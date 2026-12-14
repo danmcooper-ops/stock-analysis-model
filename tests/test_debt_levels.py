@@ -15,7 +15,7 @@ from models.quality import (calculate_net_debt_ebitda, get_ev_to_equity_bridge,
                             get_net_debt)
 from models.ratios import calculate_wacc, compute_ratios
 from scripts.analyze_stock import (_FX_INFO_STATEMENT_FIELDS, _debt_levels,
-                                   _drop_partial_debt, _drop_wrong_zero_debt,
+                                   _debt_replacement, _drop_partial_debt, _drop_wrong_zero_debt,
                                    _known_debt_history,
                                    _info_with_annual_debt)
 
@@ -312,3 +312,44 @@ class TestPartialDebt:
 
     def test_a_smaller_yahoo_figure_never_wins(self):
         assert get_total_debt(self._run([300], {2025: 100})) == (300e6, 'statements')
+
+
+class TestDebtReplacementIsRecorded:
+    SEC = 'sec_xbrl+yfinance'
+
+    def test_each_reason(self):
+        blank = _levered({'totalDebt': 450.0})
+        assert _debt_replacement(blank, self.SEC) == {
+            'reason': 'blank', 'from': None, 'to': 450.0, 'source': 'yf_info'}
+        zero = TestMissingDebtLine()._zero(450.0)
+        assert _debt_replacement(zero, self.SEC) == {
+            'reason': 'assumed_zero', 'from': 0.0, 'to': 450.0, 'source': 'yf_annual'}
+        partial = TestPartialDebt()._run([100], {2025: 300})
+        assert _debt_replacement(partial, self.SEC) == {
+            'reason': 'partial', 'from': 100e6, 'to': 300e6, 'source': 'yf_annual'}
+
+    def test_nothing_to_record(self):
+        assert _debt_replacement(_levered({'totalDebt': 450.0}, debt=100.0), self.SEC) is None    # as filed
+        assert _debt_replacement(_levered({}), self.SEC) is None                                  # unknown
+        assert _debt_replacement(_levered({'totalDebt': 450.0}), 'yfinance') is None              # all Yahoo's
+
+    def test_the_run_counts_them_from_its_rows(self):
+        from data.provenance import ProvenanceRecorder
+        rows = [{'debt_replaced': 'blank'}, {'debt_replaced': 'blank'}, {'debt_replaced': 'partial'}, {}]
+        assert ProvenanceRecorder('2026-12-14').run_block(rows)['debt_replaced'] == {'blank': 2, 'partial': 1}
+        assert ProvenanceRecorder('2026-12-14').run_block([])['debt_replaced'] == {}
+
+    @pytest.mark.parametrize('was, now, warns', [(100, 160, True), (100, 40, True), (100, 115, False),
+                                                 (10, 30, False), (0, 400, False)])
+    def test_a_jump_is_called_out(self, was, now, warns, caplog):
+        import types
+
+        from scripts.analyze_stock import _run_quality_summary
+
+        def rows(n):
+            return [{'ticker': str(i), 'price': 1.0, 'sector': 'Technology', 'company_name': 'X',
+                     'debt_replaced': 'blank' if i < n else None} for i in range(500)]
+        with caplog.at_level('WARNING'):
+            _run_quality_summary(0.05, 'live', types.SimpleNamespace(total=0, fabricated=0),
+                                 results=rows(now), prior_rows=rows(was))
+        assert ('yfinance supplied the debt of' in caplog.text) is warns
