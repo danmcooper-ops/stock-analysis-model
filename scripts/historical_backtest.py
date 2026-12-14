@@ -17,7 +17,9 @@ Phase-2 analysis, post-processing and scoring on point-in-time inputs:
 
 Not rebuilt: analyst forecasts (the DCF grows on history alone), insider
 ownership and Form 4 buying (both gates are left out), the macro overlay
-(neutral), Yahoo's fallback debt. Sector and industry are today's.
+(neutral), Yahoo's fallback debt (a year that pays interest but reports no debt
+is unknown, and what rests on it is left out: unknown_debt_years). Sector and
+industry are today's.
 
 Limits: 10-K filers only, and by default companies listed today only, so
 failures are missing. --departures adds the companies that have left the
@@ -75,7 +77,7 @@ from scripts.config import (  # noqa: E402
     SEC_CIK_PREDECESSORS,
     _get_sector_config,
 )
-from scripts.scoring import GATES, _gate_applicable, _score_key  # noqa: E402
+from scripts.scoring import GATES, _gate_applicable, _gate_stale, _score_key  # noqa: E402
 
 logger = logging.getLogger(__name__)
 
@@ -316,6 +318,73 @@ def _prepare(job):
         return ticker, f'error: {type(e).__name__}', str(e)[:200]
 
 
+# Interest above this share of equity means debt worth counting (5% of equity,
+# field_keys.DEBT_TRIVIAL, at a 5% rate). On 22,883 company-years before 2022
+# that report their debt it catches 96% of the borrowers, and 96% of those it
+# flags are borrowers (2026-12-14).
+INTEREST_SHOWS_DEBT = 0.0025
+INTEREST_PAID_TAGS = ['InterestPaidNet', 'InterestPaid']
+# Values and gates that set enterprise value against equity.
+NEEDS_NET_DEBT = (
+    'dcf_fv', '_dcf_fv_preblend', '_multiples_fv', 'dcf_sens_range', 'epv_fv', 'epv_growth_fv',
+    'mc_p10_fv', 'mc_p90_fv', 'mc_quantiles', 'mc_cv', 'mc_confidence', 'mc_price_pctile',
+    'mc_prob_above_price', 'implied_growth', 'implied_vs_estimated', 'implied_growth_z',
+    'net_debt', 'nd_ebitda', 'ebit_ev', 'mult_vs_hist', 'net_cash_to_mcap')
+
+
+def unknown_debt_years(shape, interest_paid):
+    """Fiscal years whose blank or assumed-zero debt cannot be believed.
+
+    Live, yfinance's debt settles those (field_keys.debt_by_year). It has no
+    history this old, but the filing itself says when a company pays interest.
+    A blank year with no interest figure either is doubted when the company
+    reports real debt in another year."""
+    from models.field_keys import DEBT_TRIVIAL
+    bs, inc = shape['balance_sheet'], shape['income_statement']
+    debt = bs.loc['Total Debt'].astype(float)
+    equity = bs.loc['Stockholders Equity'].astype(float).abs()
+    borrows = bool((debt > DEBT_TRIVIAL * equity).any())
+    out = set()
+    for col in bs.columns:
+        if pd.notna(debt[col]) and not (shape.get('debt_assumed_zero') and debt[col] == 0):
+            continue
+        paid = [abs(float(v)) for v in (inc.loc['Interest Expense', col], interest_paid.get(col.year))
+                if pd.notna(v)]
+        if max(paid) > INTEREST_SHOWS_DEBT * (equity[col] if pd.notna(equity[col]) else 0) if paid else borrows:
+            out.add(col.year)
+    return out
+
+
+def _mark_unknown_debt(sec, facts, shape, info):
+    """Blank the debt of *unknown_debt_years* in *shape* and make every other
+    blank an explicit 0. Returns the years. Financials are left as they are."""
+    if info.get('sector') == 'Financial Services' or shape.get('lender'):
+        return set()
+    years = unknown_debt_years(shape, sec._extract_annual_values(
+        facts, INTEREST_PAID_TAGS, units_key=shape.get('reporting_currency') or 'USD'))
+    bs = shape['balance_sheet'].copy()
+    bs.loc['Total Debt'] = [np.nan if c.year in years else 0.0 if pd.isna(v) else v
+                            for c, v in bs.loc['Total Debt'].items()]
+    shape['balance_sheet'] = bs
+    if years:
+        from models.field_keys import INFO_ZERO_DEBT_WRONG
+        info[INFO_ZERO_DEBT_WRONG] = True
+    return years
+
+
+def withhold_net_debt(row):
+    """Blank what cannot be known without the newest year's debt and leave its
+    gates out of the score, as live does for a figure a filer stopped reporting."""
+    for k in NEEDS_NET_DEBT:
+        if k in row:
+            row[k] = None
+    gates = ['nd_ebitda', 'ebit_ev', 'mult_vs_hist', 'mos', 'fv_dispersion']
+    if row.get('roic') is None:
+        gates += ['spread', 'roic_cv', 'fundamental_growth', 'incremental_roic']
+    row['stale_edgar_fields'] = sorted({*(row.get('stale_edgar_fields') or ()), *gates})
+    row['debt_unknown'] = True
+
+
 def _prepare_ticker(ticker, ident):
     _quiet()
     mod, as_of, rf = _as_of_module(), _CTX['as_of'], _CTX['rf']
@@ -377,6 +446,7 @@ def _prepare_ticker(ticker, ident):
         info['dividendRate'] = float(paid_1y.iloc[-1]) * n if n in (1, 2, 4, 12) else total
         if eps and eps > 0:
             info['payoutRatio'] = total / eps
+    unknown_debt = _mark_unknown_debt(sec, facts, shape, info)
     yf_data = {k: shape[k] for k in ('balance_sheet', 'income_statement', 'cash_flow')}
     yf_data.update(info=info, reporting_currency=shape.get('reporting_currency'))
     yf_data, fx = mod._value_at_spot(yf_data, {}, 'sec_xbrl+yfinance', ts.date())
@@ -400,7 +470,7 @@ def _prepare_ticker(ticker, ident):
     with open(os.path.join(_CTX['work'], f'{ticker}.pk'), 'wb') as f:
         pickle.dump(({'roic_data': roic, 'wacc': wacc, 'cost_of_equity': re,
                       're_method': method, 'yf_data': yf_data, 'beta_diag': beta,
-                      'data_source': 'sec_xbrl+yfinance', 'fx_meta': fx}, paid), f)
+                      'data_source': 'sec_xbrl+yfinance', 'fx_meta': fx}, paid, unknown_debt), f)
     return ticker, 'ok', (info.get('sector'), info.get('enterpriseToEbitda'))
 
 
@@ -435,12 +505,19 @@ def _analyze(batch):
     for ticker in batch:
         facts = _load_facts(ticker)
 
-        def history(t, min_years=10, _facts=facts):
-            sec._cache[t] = _facts
-            return live_history(t, min_years)
-        sec.fetch_historical_financials = history
         with open(os.path.join(_CTX['work'], f'{ticker}.pk'), 'rb') as f:
-            screened, paid = pickle.load(f)
+            screened, paid, unknown_debt = pickle.load(f)
+
+        def history(t, min_years=10, _facts=facts, _unknown=unknown_debt):
+            sec._cache[t] = _facts
+            h = live_history(t, min_years)
+            if h and _unknown:      # an assumed 0 here would pass Int Coverage as debt-free
+                h['total_debt_history'] = {y: v for y, v in (h.get('total_debt_history') or {}).items()
+                                           if int(str(y)[:4]) not in _unknown}
+            return h
+        sec.fetch_historical_financials = history
+        # Read now: Phase 2 takes the statements out of *screened*.
+        newest_unknown = screened['yf_data']['balance_sheet'].columns[0].year in unknown_debt
         off, log = _Offline(), io.StringIO()
         try:
             with contextlib.redirect_stdout(log):
@@ -453,6 +530,8 @@ def _analyze(batch):
                     MC_WACC_SIGMA, 1.0, 0.0, _CTX['rf'], None, {}, io_workers=1)
                 for row in got:
                     _compute_one(row, facts, sec)
+                    if newest_unknown:
+                        withhold_net_debt(row)
             rows.extend(got)
             if not got:
                 errors[ticker] = log.getvalue().strip()[-160:]
@@ -540,7 +619,8 @@ def _number(v):
 
 def to_frame(rows):
     """Compact columns: per gate its score ('s:') and, where the gate applies
-    and has data, its value ('v:'); 'a:' says whether it applies."""
+    and has data, its value ('v:'); 'a:' says whether it applies and 'x:'
+    whether scoring left it out of its category (an old or unknown figure)."""
     out = []
     for r in rows:
         rec = {k: r.get(k) for k in ('ticker', 'sector', 'industry')}
@@ -550,6 +630,7 @@ def to_frame(rows):
             rec['a:' + g.name] = applies
             rec['v:' + g.name] = _number(r.get(g.field)) if applies else np.nan
             rec['s:' + g.name] = _number(r.get(_score_key(g.name)))
+            rec['x:' + g.name] = applies and _gate_stale(g, r)
         out.append(rec)
     df = pd.DataFrame(out)
     df['score'] = composite(df)
@@ -558,21 +639,23 @@ def to_frame(rows):
 
 def composite(df, drop=()):
     """The live composite over the rebuilt gates less *drop*: a gate with no
-    data or that cannot apply counts 0, as in scoring."""
-    total = weight = 0.0
+    data or that cannot apply counts 0, and one left out ('x:') leaves its
+    category's average, as in scoring. Months built before 2026-12-14 have no
+    'x:' columns and count those 0."""
+    total = weight = pd.Series(0.0, index=df.index)
     for cat, w in CATEGORY_WEIGHTS.items():
-        gates = [g for g in REBUILT if g.category == cat and g.name not in drop]
-        if not gates:
-            continue
-        total = total + w * sum(df['s:' + g.name].fillna(0) * g.weight for g in gates) / sum(
-            g.weight for g in gates)
-        weight += w
-    return total / weight
+        points = mass = pd.Series(0.0, index=df.index)
+        for g in REBUILT:
+            if g.category != cat or g.name in drop:
+                continue
+            out = df['x:' + g.name] if 'x:' + g.name in df else pd.Series(False, index=df.index)
+            points = points + (df['s:' + g.name].fillna(0) * g.weight).where(~out, 0.0)
+            mass = mass + (~out) * g.weight
+        has = mass > 0
+        total = total + (w * points / mass.where(has)).fillna(0.0)
+        weight = weight + w * has
+    return total / weight.where(weight > 0)
 
-
-# ---------------------------------------------------------------------------
-# Measuring
-# ---------------------------------------------------------------------------
 
 def rank_ic(x, y):
     from models.inference import _spearman_vec

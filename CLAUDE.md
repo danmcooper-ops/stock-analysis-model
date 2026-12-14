@@ -1142,6 +1142,16 @@ ruff check .
   -0.007..+0.004); Share Shrink, Rev Volatility, Incr ROIC and Spread hold up
   net of factors, P/TBV and SBC Dilution run the wrong way. Not an input to any
   weight. Tests: `tests/test_historical_backtest.py`.
+  **Unknown debt (`unknown_debt_years`, 2026-12-14):** live, yfinance settles a
+  blank or assumed-zero debt line; these months have no such source, and read
+  it as 0. A year whose interest (expensed or paid) exceeds
+  `INTEREST_SHOWS_DEBT` (0.25%) of equity is now unknown: on 22,883 earlier
+  company-years that report debt the rule catches 96% of borrowers and is right
+  96% of the time. With the newest year unknown (8-9% of rows),
+  `withhold_net_debt` blanks the DCF, EPV and EV figures and leaves their gates
+  out. Financials are unchanged. The frames' `x:` columns carry what scoring
+  left out; before them `composite` counted those gates 0, unlike live. The
+  scoring hash does not see either change: rebuild with `--restart`.
   **Companies that left (`--departures output/delisted`, 2026-12-13):** built
   from SEC files alone. `scripts/delisted_identity.py` finds each departed
   10-K filer's ticker, exit date and reason (acquired / bankrupt / other);
