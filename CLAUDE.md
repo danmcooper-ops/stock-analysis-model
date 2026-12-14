@@ -1884,8 +1884,7 @@ ruff check .
   The same change made `dividend_cagr_5y` per share (it was total dollars),
   annualized share-count gaps over their real span, counted dividend streaks
   for loss-making payers, and dropped price history up to the last
-  non-positive close (`price_store.after_last_invalid`). ROIC has the same
-  staleness and is not covered. Tests: `tests/test_stale_figures.py`.
+  non-positive close (`price_store.after_last_invalid`). Tests: `tests/test_stale_figures.py`.
 - **Derived gross profit (2026-12-13):** for the ~555 US filers that tag no
   GrossProfit the history is revenue minus cost, and the cost tags are
   alternatives, so a filer splitting goods and services got one of them (INTU
@@ -1899,6 +1898,19 @@ ruff check .
   five recent years with at most one hole, not the last five on file. The Gross Mgn
   column reads tagged gross profit only and is unaffected. Tests:
   `tests/test_history_derivations.py`.
+- **ROIC from old years (2026-12-13):** `calculate_roic` took its median over
+  the newest years it could compute, however old. `build_yfinance_shape` now
+  derives pretax (net income + tax) BEFORE operating income, so filers tagging
+  neither keep a current operating line (CASY, PSX, NVR). When the newest
+  computable year is still 2+ years behind the newest statement the headline is
+  None and the row carries `roic_stale`. Two causes, scored differently: inputs
+  (operating income or equity) that are old, or a debt line no source reports,
+  leave the ROIC gates out (`_stale_inputs`); cash above equity plus debt (`roic_no_capital`: BKNG,
+  FTNT) means ROIC does not apply, so they score 0 under
+  `NA_GATES_SCORE_ZERO`, as for VRSN. Leaving those out too raised loss-making
+  biotechs by 12 points. `_by_year` history is kept. Where the newest year has
+  no capital only because its debt line is blank (HTZ, CERS), the debt comes
+  from `get_total_debt` and ROIC uses the last five fiscal years only.
 - **DCF Monte Carlo is a guide, not a rating input (`MC_PENALTY_ENABLED`,
   2026-10-20):** the composite used to be multiplied by 0.93 when the DCF
   simulation's `mc_cv` exceeded 0.30 and 0.85 above 0.40. That reached only

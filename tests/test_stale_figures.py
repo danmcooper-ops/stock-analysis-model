@@ -4,6 +4,7 @@ import pytest
 
 from data.price_store import after_last_invalid
 from models.ddm import ddm_eligibility
+from models.ratios import calculate_roic
 from scripts.analyze_stock import (_load_local_ohlcv, _load_local_prices,
                                    derive_edgar_metrics)
 from scripts.config import STALE_LAG_YEARS
@@ -240,3 +241,65 @@ def test_net_cash_uses_the_rows_debt_when_none_is_tagged():
                'edgar_history': {'revenue_history': {'2025': 1000.0}}}
         _compute_one(rec, facts, _Facts())
         assert rec['net_cash_to_mcap'] == pytest.approx(want)
+
+
+class TestStaleRoic:
+    def _fin(self, years, op, cash):
+        cols = [pd.Timestamp(year=y, month=12, day=31) for y in sorted(years, reverse=True)]
+        return {
+            'income_statement': pd.DataFrame({c: {
+                'Operating Income': op.get(c.year), 'Pretax Income': op.get(c.year),
+                'Tax Provision': 0.0, 'Total Revenue': 1000.0} for c in cols}),
+            'balance_sheet': pd.DataFrame({c: {
+                'Stockholders Equity': 500.0, 'Total Debt': 0.0,
+                'Cash And Cash Equivalents': cash.get(c.year, 0.0)} for c in cols})}
+
+    def test_headline_withheld_when_recent_years_have_no_capital(self):
+        years = range(2017, 2026)
+        r = calculate_roic(self._fin(years, dict.fromkeys(years, 100.0),
+                                     dict.fromkeys(range(2022, 2026), 900.0)))
+        assert max(r['roic_by_year']) == '2021' and r['roic_stale']
+        assert r['roic_median_5y'] is None and r['avg_roic'] is None
+        assert r['roic_no_capital']
+
+    def test_missing_debt_is_not_a_capital_problem(self):
+        """HTZ: $20B of untagged debt read as no invested capital."""
+        years = range(2017, 2026)
+        fin = self._fin(years, dict.fromkeys(years, 100.0),
+                        dict.fromkeys(range(2022, 2026), 900.0))
+        fin['balance_sheet'].loc['Total Debt'] = float('nan')
+        assert not calculate_roic(fin)['roic_no_capital']           # unknown
+        fin['info'] = {'totalDebt': 2000.0}
+        r = calculate_roic(fin)                                     # computable
+        assert not r['roic_stale'] and not r['roic_no_capital']
+        assert r['roic_by_year'] == {'2021': 0.2, '2025': 100.0 / 1600.0}
+        fin['info'] = {'totalDebt': 50.0}                           # still none
+        assert calculate_roic(fin)['roic_no_capital']
+
+    def test_old_operating_income_is_not_a_capital_problem(self):
+        years = range(2017, 2026)
+        r = calculate_roic(self._fin(years, dict.fromkeys(range(2017, 2022), 100.0), {}))
+        assert r['roic_stale'] and not r['roic_no_capital']
+
+    def test_one_year_behind_is_current(self):
+        years = range(2017, 2026)
+        r = calculate_roic(self._fin(years, dict.fromkeys(years, 100.0), {2025: 900.0}))
+        assert not r['roic_stale'] and r['roic_median_5y'] == pytest.approx(0.2)
+
+    def test_no_capital_is_not_left_out(self):
+        r = self._row(roic_no_capital=True)
+        score_and_rate([r])
+        assert not r.get('_stale_inputs')
+        assert r['_score_spread'] == 0.0 and r['incremental_roic'] is None
+
+    def _row(self, **extra):
+        return {'ticker': 'X', 'sector': 'Technology', 'roic_stale': True, 'spread': None,
+             'roic_cv': None, 'fundamental_growth': None, 'incremental_roic': 0.4,
+             'roic_by_year': {'2020': 0.3, '2021': 0.4},
+             '_nopat_by_year': {'2020': 1.0, '2021': 9.0}, '_ic_by_year': {'2020': 5.0, '2021': 50.0}, **extra}
+
+    def test_gates_built_on_it_are_left_out(self):
+        r = self._row()
+        score_and_rate([r])
+        assert r['_stale_inputs'] == ['fundamental_growth', 'incremental_roic', 'roic_cv', 'spread']
+        assert r['_score_spread'] is None and r['roic_trend_slope'] is None

@@ -4024,12 +4024,12 @@ def _run_phase1_screen(args, _prov, all_tickers, ticker_source, yf_client,
                 s_cfg = _get_sector_config(sector)
                 wacc = max(s_cfg['wacc_floor'], min(s_cfg['wacc_cap'], wacc))
 
-            spread = (roic_data['roic_median_5y'] - wacc
-                      if (roic_data and wacc is not None) else None)
+            _roic = roic_data['roic_median_5y'] if roic_data else None
+            spread = _roic - wacc if (_roic is not None and wacc is not None) else None
 
             # --- Phase-1 filters (applied before expensive Phase-2 work) ---
             mcap = info.get('marketCap') or 0
-            roic_str = f"ROIC {roic_data['roic_median_5y']:.1%} " if roic_data else "ROIC N/A "
+            roic_str = f"ROIC {_roic:.1%} " if _roic is not None else "ROIC N/A "
             wacc_str = f"WACC {wacc:.1%} " if wacc is not None else "WACC N/A "
             spread_str = f"spread {spread:.1%}" if spread is not None else "spread N/A"
 
@@ -4464,7 +4464,7 @@ def _run_phase2_analysis(qualifying, screen_cache, prices_dir,
             roic_cv = None
             roic_data = roic_data or {}
             roic_years = roic_data.get('roic_by_year') or {}
-            if len(roic_years) >= 2:
+            if len(roic_years) >= 2 and not roic_data.get('roic_stale'):
                 vals = list(roic_years.values())
                 mean_r = sum(vals) / len(vals)
                 if mean_r > 0:
@@ -5039,6 +5039,8 @@ def _run_phase2_analysis(qualifying, screen_cache, prices_dir,
                 'insider_net_value': insider_data.get('net_value_365d') if insider_data and insider_data.get('available') else None,
                 'insider_transactions': (insider_data.get('transactions', [])[:10] if insider_data and insider_data.get('available') else []),
                 'roic_by_year': roic_data.get('roic_by_year'),
+                'roic_stale': bool(roic_data.get('roic_stale')),
+                'roic_no_capital': bool(roic_data.get('roic_no_capital')),
                 # Per-year NOPAT / CLOSING invested capital (Moat: Incr ROIC
                 # gate — scoring derives incremental ROIC = ΔNOPAT/ΔIC from
                 # these; per-year ROIC itself divides by average capital)
