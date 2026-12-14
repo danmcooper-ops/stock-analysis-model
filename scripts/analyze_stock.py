@@ -67,7 +67,7 @@ from models.utils import rank
 from models.field_keys import (OPERATING_CF_KEYS, CAPEX_KEYS, _get,
                                CASH_KEYS, NET_INCOME_KEYS, EQUITY_KEYS,
                                INFO_ANNUAL_DEBT, INFO_DEBT_HISTORY, INFO_LENDER,
-                               INFO_PARTIAL_DEBT, INFO_ZERO_DEBT_WRONG, annual_debt_history, borrows_to_lend,
+                               INFO_PARTIAL_DEBT, INFO_PARTIAL_TAGGED, INFO_ZERO_DEBT_WRONG, annual_debt_history, borrows_to_lend,
                                annual_debt_ex_leases,
                                get_total_debt)
 from scripts.report_excel import build_excel
@@ -1790,8 +1790,28 @@ def _drop_partial_debt(xbrl_data, bs, info):
         gone += [c for c in bs.columns if c < min(covered)]
     bs = bs.copy()
     bs.loc['Total Debt', gone] = float('nan')
-    return bs, {**info, INFO_PARTIAL_DEBT: {
+    return bs, {**info, INFO_PARTIAL_TAGGED: float(ours[col]), INFO_PARTIAL_DEBT: {
         years[c]: shares[years[c]] * newest if years[c] in shares else None for c in gone}}
+
+
+def _debt_replacement(yf_data, data_source):
+    """``{reason, from, to, source}`` when an SEC filer's newest debt came from
+    yfinance, else None. The reasons: ``blank`` (the debt sits under a label we
+    do not map), ``assumed_zero`` (no debt label at all, which we read as 0)
+    and ``partial`` (the label was one line of several)."""
+    if not str(data_source or '').startswith('sec_xbrl'):
+        return None         # every figure is yfinance's
+    debt, source = get_total_debt(yf_data)
+    if source not in ('yf_annual', 'yf_info'):
+        return None
+    info = yf_data.get('info') or {}
+    if info.get(INFO_PARTIAL_DEBT):
+        reason, old = 'partial', info.get(INFO_PARTIAL_TAGGED)
+    elif info.get(INFO_ZERO_DEBT_WRONG):
+        reason, old = 'assumed_zero', 0.0
+    else:
+        reason, old = 'blank', None
+    return {'reason': reason, 'from': old, 'to': float(debt), 'source': source}
 
 
 def _known_debt_history(yf_data):
@@ -3523,7 +3543,8 @@ def fill_identity_from_prior(info, prior_row):
 def _load_carry_forward_rows(prior_date, prior_path):
     """Rows of the most recent prior snapshot for the carry-forward set, the
     market-cap integrity guard and the identity fill, which together need
-    ``ticker``, ``shares_out``, ``mcap`` and ``PRIOR_IDENTITY_KEYS``. Reads those columns from the DuckDB
+    ``ticker``, ``shares_out``, ``mcap`` and ``PRIOR_IDENTITY_KEYS``, plus
+    ``debt_replaced`` for the run-quality summary. Reads those columns from the DuckDB
     snapshot store when it holds that date (milliseconds) instead of parsing
     the ~66 MB JSON; falls back to the file otherwise."""
     try:
@@ -3531,7 +3552,7 @@ def _load_carry_forward_rows(prior_date, prior_path):
         if store is not None:
             with store:
                 if store.has_date(prior_date):
-                    rows = store.rows(prior_date, ['ticker', 'shares_out', 'mcap',
+                    rows = store.rows(prior_date, ['ticker', 'shares_out', 'mcap', 'debt_replaced',
                                                    *PRIOR_IDENTITY_KEYS])
                     print(f"Carry-forward: read {len(rows)} prior rows from snapshot store")
                     return rows
@@ -4744,6 +4765,10 @@ def _run_phase2_analysis(qualifying, screen_cache, prices_dir,
             # per-field .info fallback and provenance rules.
             (total_debt_val, cash_val, total_liabilities_val,
              net_debt_val, debt_source) = _debt_levels(yf_data)
+            _debt_swap = _debt_replacement(yf_data, cached.get('data_source'))
+            if _debt_swap:
+                _prov.record_event('debt_replaced', ticker, _debt_swap['source'], _debt_swap)
+                _prov.record_source(ticker, 'debt', **_debt_swap)
 
             # Traditional ratios
             ratios = compute_ratios(yf_data)
@@ -5247,6 +5272,7 @@ def _run_phase2_analysis(qualifying, screen_cache, prices_dir,
                 'net_debt': net_debt_val,
                 'cash': cash_val,
                 'total_liabilities': total_liabilities_val,
+                'debt_replaced': _debt_swap['reason'] if _debt_swap else None,
                 'debt_partial': bool((yf_data.get('info') or {}).get(INFO_PARTIAL_DEBT)),
                 'debt_source': debt_source,
                 # Traditional ratios
@@ -6128,9 +6154,14 @@ def _write_outputs(results, run_start_date, _prov, risk_free_rate,
 INFO_MISSING_ALERT_SHARE = 0.10
 
 
+# Change in the number of replaced debts that is worth a line in the summary.
+DEBT_REPLACED_JUMP = 0.20
+DEBT_REPLACED_JUMP_MIN = 25
+
+
 def _run_quality_summary(risk_free_rate, risk_free_rate_source,
                          _model_warning_counter, _prov=None, lost_sec=None,
-                         results=None, coverage=None):
+                         results=None, coverage=None, prior_rows=None):
     """End-of-run quality gate: surface substituted/fabricated inputs."""
     # Run-quality gate: surface, in one place, every way this run's numbers
     # rest on substituted rather than observed inputs.
@@ -6190,6 +6221,20 @@ def _run_quality_summary(risk_free_rate, risk_free_rate_source,
                 'missing inputs; the portfolio alerts treat them as data gaps: %s%s',
                 len(_no_info), len(results), 100 * len(_no_info) / len(results),
                 ', '.join(map(str, _no_info[:10])), ', ...' if len(_no_info) > 10 else '')
+    if results:
+        from collections import Counter
+        _now = Counter(r['debt_replaced'] for r in results if r.get('debt_replaced'))
+        _was = sum(1 for r in prior_rows or () if r.get('debt_replaced'))
+        _split = ', '.join(f'{k} {v}' for k, v in sorted(_now.items()))
+        # A night's filings move a handful. No figure from the prior run (the
+        # first night, an ad-hoc list): nothing to compare with.
+        if _was and abs(_now.total() - _was) > max(DEBT_REPLACED_JUMP_MIN, DEBT_REPLACED_JUMP * _was):
+            _log.warning(
+                'RUN QUALITY: yfinance supplied the debt of %d SEC filers (%s), against %d in the '
+                'prior run: a change in how debt is read, or in what Yahoo answers', _now.total(), _split, _was)
+        elif _now:
+            _log.info('Debt from yfinance for %d SEC filers (%s); prior run %s',
+                      _now.total(), _split, _was or 'not recorded')
     if lost_sec:
         _log.warning(
             'RUN QUALITY: %d ticker(s) lost SEC history (dropped from SEC\'s '
@@ -6379,7 +6424,7 @@ def _main():
     _clock.tick('write_outputs')
     _run_quality_summary(risk_free_rate, risk_free_rate_source,
                          _model_warning_counter, _prov, lost_sec=lost_sec,
-                         results=results, coverage=coverage)
+                         results=results, coverage=coverage, prior_rows=_carry_prior_rows)
     print(_clock.table())
 
 

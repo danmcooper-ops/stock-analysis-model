@@ -1956,7 +1956,11 @@ ruff check .
   otherwise ours stays. Not applied to companies that borrow to lend
   (`field_keys.borrows_to_lend`: Financial Services, mortgage REITs), non-USD
   filers or car dealers (floor-plan loans are left out on purpose). The row
-  carries `debt_partial`. Tests: `tests/test_debt_levels.py`.
+  carries `debt_partial`. Every debt an SEC filer takes from yfinance is logged
+  (`_debt_replacement`: row `debt_replaced` = blank / assumed_zero / partial, the
+  old and new figures in `_provenance.sources.debt` and a `debt_replaced` event);
+  the run block counts them from its rows, and the run-quality summary warns when
+  the count moves over 20% (and 25) from the prior run's. Tests: `tests/test_debt_levels.py`.
 - **ROIC's debt, year by year (`field_keys.debt_by_year`, 2026-12-14):** a blank
   debt year counted as 0, so GM read 24% on $130B of borrowings and AES 65%.
   A blank year now takes yfinance's debt for that year (`INFO_DEBT_HISTORY`,

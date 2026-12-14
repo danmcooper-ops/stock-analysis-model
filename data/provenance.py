@@ -47,6 +47,7 @@ EVENT_TYPES = (
     'fx_fetch_failed',
     'insider_fetch_failed',
     'enrichment_skipped',
+    'debt_replaced',
 )
 
 
@@ -181,6 +182,10 @@ class ProvenanceRecorder:
                 'event_counts': self.event_counts(),
                 'events_file': 'events_%s.json' % self.run_date,
             }
+            # From the rows, not the events: a resumed run keeps its rows but
+            # not the events of the process that died.
+            reasons = [r.get('debt_replaced') for r in results_rows or ()]
+            block['debt_replaced'] = {k: reasons.count(k) for k in sorted({x for x in reasons if x})}
             if self.timings:
                 block['timings'] = self.timings
             return block

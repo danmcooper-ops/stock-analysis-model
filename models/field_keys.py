@@ -165,6 +165,8 @@ INFO_ZERO_DEBT_WRONG = '_secZeroDebtWrong'
 # info key: {year: debt} for the years whose tagged debt was only one of several
 # lines and yfinance's replaced it (None = no figure for that year).
 INFO_PARTIAL_DEBT = '_secPartialDebt'
+# info key: the newest year's tagged debt it replaced, for provenance.
+INFO_PARTIAL_TAGGED = '_secPartialDebtTagged'
 # info flag: the filer reports net interest income (a lender).
 INFO_LENDER = '_secLender'
 # Liquid assets for the EV→equity bridge and invested capital. Prefer the
