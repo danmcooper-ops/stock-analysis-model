@@ -351,8 +351,9 @@ def test_analyze_stock_carry_forward_reads_store(results_dir, capsys):
     rows = _load_carry_forward_rows(d, p)
     assert {r['ticker'] for r in rows} == {'AAA', 'BBB', 'CCC'}
     # The identity columns feed the fill for tickers whose .info stays empty.
+    # debt_replaced is compared with the new run's count in the quality summary.
     assert set(rows[0]) == {'ticker', 'shares_out', 'mcap', 'company_name', 'sector',
-                            'industry', 'country'}
+                            'industry', 'country', 'debt_replaced'}
     assert 'snapshot store' in capsys.readouterr().out
 
 

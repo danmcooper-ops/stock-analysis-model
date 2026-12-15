@@ -134,3 +134,61 @@ def test_a_large_reverse_split_keeps_its_history():
     raw = _raw([1.0] * 50 + [30.0] * 50)
     df = sp.build_series(raw, _facts(), DAYS, [raw.index[50]])
     assert len(df) == 100 and df['Close'].iloc[0] == pytest.approx(30.0)
+
+
+def _paid_out(per_share, price_after=1.0):
+    d = DAYS[49].date().isoformat()
+    facts = _facts(dividends=[(d, d, per_share, '2020-05-01')])
+    return sp.build_series(_raw([17.0] * 50 + [price_after] * 50), facts, DAYS)
+
+
+def test_a_drop_that_matches_a_filed_payout_is_no_loss():
+    """HLSS: $17.18 to $0.67 the day it paid $16.61."""
+    df = _paid_out(16.0)
+    assert df['Dividends'].sum() == 16.0
+    assert df['Close'].iloc[0] == pytest.approx(df['Close'].iloc[-1], rel=.01)
+
+
+def test_a_drop_the_payout_does_not_explain_stays_a_loss():
+    df = _paid_out(9.0)
+    assert 16.0 not in set(df['Dividends'])
+    assert df['Close'].iloc[0] > 5.0
+
+
+def test_a_payout_is_counted_once():
+    d = DAYS[49].date().isoformat()
+    facts = _facts(dividends=[(d, d, 6.0, 'a'), ('2020-01-01', '2020-03-31', 6.0, 'b'),
+                              ('2020-01-01', '2020-12-31', 6.0, 'c')])
+    df = sp.build_series(_raw([17.0] * 50 + [11.0] * 69), facts, DAYS)
+    assert df['Dividends'].sum() == 6.0
+
+
+def test_cash_paid_over_the_share_count_is_a_payout_too():
+    day = DAYS[49].date().isoformat()
+    facts = _facts(counts=[('2020-01-15', 10, '2020-02-01'), ('2020-04-15', 10, '2020-05-01')])
+    facts['facts']['us-gaap'] = {'PaymentsOfCapitalDistribution': {'units': {'USD': [
+        {'start': day, 'end': day, 'val': 160.0, 'filed': 'a'}]}}}
+    df = sp.build_series(_raw([17.0] * 50 + [1.0] * 50), facts, DAYS)
+    assert df['Dividends'].sum() == pytest.approx(16.0)
+
+
+def test_an_acquired_companys_final_cents_are_dropped():
+    raw = pd.Series([7.7, 7.7, .05], index=DAYS[:3])
+    assert list(sp.drop_last_cents(raw)) == [7.7, 7.7]
+    assert len(sp.drop_last_cents(raw.iloc[:2])) == 2
+
+
+def test_a_crash_the_size_of_a_years_regular_payments_is_a_loss():
+    """March 2020: Noble Midstream fell by about what it had paid in a year."""
+    q = [(f'{y}-01-01', f'{y}-12-31', 4.0, 'a') for y in (2018, 2019, 2020)]
+    prices = _raw([8.0] * 50 + [4.0] * 50)
+    assert sp.find_payouts(prices, _facts(dividends=q), {}) == {}
+    assert len(sp.find_payouts(prices, _facts(dividends=q[2:]), {})) == 1
+    q = [('2020-01-01', '2020-12-31', 4.0, 'a'), ('2020-01-01', '2020-03-31', 1.0, 'b')]
+    assert sp.find_payouts(prices, _facts(dividends=q), {}) == {}
+
+
+def test_only_the_same_payout_is_dropped():
+    """Loral paid $13.60 in April 2012 and $29 in December."""
+    assert sp._same_payout(60, 1.05) and sp._same_payout(300, .25)
+    assert not sp._same_payout(240, 13.6 / 29.15) and not sp._same_payout(365, 1.0)

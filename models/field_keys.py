@@ -58,6 +58,70 @@ def get_total_debt(financials):
     return None, None
 
 
+def annual_debt_history(balance_sheet, fy_ends):
+    """``{label year: debt / newest year's debt}`` from a yfinance balance
+    sheet, less leases, for the SEC years in *fy_ends* (``{year: period end}``).
+
+    Shares of the newest year rather than amounts, so the one amount that is
+    currency-converted (INFO_ANNUAL_DEBT) carries the rest with it."""
+    newest = annual_debt_ex_leases(balance_sheet)[0]
+    if not newest or newest <= 0:
+        return {}
+    ends = {int(y): pd.Timestamp(e) for y, e in (fy_ends or {}).items() if e}
+    out = {}
+    for i, col in enumerate(balance_sheet.columns):
+        debt = annual_debt_ex_leases(balance_sheet.iloc[:, i:])[0]
+        end = pd.Timestamp(col)
+        year = min(ends, key=lambda y: abs((ends[y] - end).days), default=None)
+        if debt is not None and year is not None and abs((ends[year] - end).days) <= 20:
+            out[year] = float(debt) / float(newest)
+    return out
+
+
+def borrows_to_lend(info, net_interest_filer=False):
+    """Whether a company's debt funds loans rather than its business: Financial
+    Services and mortgage REITs. Reporting net interest income does not make
+    one by itself (WAT, CAR and BFAM do); it decides only for a Real Estate
+    company with no industry on file."""
+    sector, industry = info.get('sector'), info.get('industry')
+    return (sector == 'Financial Services' or industry == 'REIT - Mortgage'
+            or sector == 'Real Estate' and not industry and net_interest_filer)
+
+
+def debt_by_year(financials):
+    """``{balance-sheet column: debt, or None when unknown}``.
+
+    A blank year takes yfinance's figure for that year, then, for the newest
+    only, get_total_debt's. A blank year neither covers is unknown when the
+    company is seen to borrow (GM: $130B from 2022 on, nothing before), since
+    reading it as 0 gave GM a 24% ROIC; otherwise it is 0, as most blank years
+    are. A Financial Services company's blanks all stay 0: its borrowings fund
+    loans (see get_valuation_debt) and its ROIC is not scored."""
+    bs = financials.get('balance_sheet')
+    info = financials.get('info') or {}
+    out = {c: _get(bs[c], DEBT_KEYS) for c in bs.columns}
+    blank = [c for c, v in out.items() if v is None]
+    if not blank:
+        return out
+    if info.get('sector') == 'Financial Services':
+        return {c: v or 0 for c, v in out.items()}
+    newest, shares = info.get(INFO_ANNUAL_DEBT), info.get(INFO_DEBT_HISTORY) or {}
+    if newest is not None and pd.notna(newest):
+        for c in blank:
+            share = shares.get(int(str(getattr(c, 'year', c))[:4]))
+            if share is not None:
+                out[c] = share * newest
+    if out[bs.columns[0]] is None:
+        out[bs.columns[0]] = get_total_debt(financials)[0]
+    borrows = info.get(INFO_ZERO_DEBT_WRONG) or False
+    equity = [_get(bs[c], EQUITY_KEYS, allow_zero=False) for c in blank if out[c]]
+    found = [out[c] for c in blank if out[c]]
+    if found:
+        # Trivial borrowings (COCO, MQ) say nothing about the years before.
+        borrows = any(e is None or d > DEBT_TRIVIAL * abs(e) for d, e in zip(found, equity, strict=True))
+    return {c: (None if borrows else 0) if v is None else v for c, v in out.items()}
+
+
 def get_valuation_debt(financials):
     """Latest total debt for net debt and WACC, or None when unknown.
 
@@ -92,8 +156,17 @@ LEASE_KEYS = ['Capital Lease Obligations']
 # info key holding yfinance's newest annual debt less leases, set when SEC
 # statements replace yfinance's frames (see get_total_debt).
 INFO_ANNUAL_DEBT = '_annualDebtExLeases'
+# info key: the years before it, as shares of it (annual_debt_history).
+INFO_DEBT_HISTORY = '_annualDebtHistory'
+# Debt under this share of equity does not make a company a borrower.
+DEBT_TRIVIAL = 0.05
 # info flag: the SEC frame's 0 debt was only assumed, and yfinance reports some.
 INFO_ZERO_DEBT_WRONG = '_secZeroDebtWrong'
+# info key: {year: debt} for the years whose tagged debt was only one of several
+# lines and yfinance's replaced it (None = no figure for that year).
+INFO_PARTIAL_DEBT = '_secPartialDebt'
+# info key: the newest year's tagged debt it replaced, for provenance.
+INFO_PARTIAL_TAGGED = '_secPartialDebtTagged'
 # info flag: the filer reports net interest income (a lender).
 INFO_LENDER = '_secLender'
 # Liquid assets for the EV→equity bridge and invested capital. Prefer the

@@ -42,7 +42,7 @@ from data.coverage import coverage_check, format_coverage
 from data.issuers import collapse_duplicate_listings, one_listing_per_issuer
 from models.capm import (calculate_beta, r2_diagnostic, ggm_implied_re, buildup_re,
                          weekly_returns, rolling_betas, ROLLING_BETA_WINDOWS)
-from models.dcf import (two_stage_ev_valuation, fair_value_per_share, dcf_sensitivity,
+from models.dcf import (two_stage_ev_valuation, fair_value_leg, dcf_sensitivity,
                         two_stage_ev_exit_multiple_valuation, monte_carlo_dcf,
                         reverse_dcf, blend_fair_value_legs)
 from models.ratios import (compute_ratios, calculate_roic, calculate_wacc,
@@ -66,7 +66,8 @@ from models.portfolio import position_sizes, concentration_analysis
 from models.utils import rank
 from models.field_keys import (OPERATING_CF_KEYS, CAPEX_KEYS, _get,
                                CASH_KEYS, NET_INCOME_KEYS, EQUITY_KEYS,
-                               INFO_ANNUAL_DEBT, INFO_LENDER, INFO_ZERO_DEBT_WRONG,
+                               INFO_ANNUAL_DEBT, INFO_DEBT_HISTORY, INFO_LENDER,
+                               INFO_PARTIAL_DEBT, INFO_PARTIAL_TAGGED, INFO_ZERO_DEBT_WRONG, annual_debt_history, borrows_to_lend,
                                annual_debt_ex_leases,
                                get_total_debt)
 from scripts.report_excel import build_excel
@@ -431,7 +432,11 @@ def derive_edgar_metrics(edgar_history):
                     out['div_fcf_ratio_3y'] = min(div_sum / fcf_sum, 9.99)
 
     if gp_hist and rev_hist:
-        common_gy = sorted(set(gp_hist) & set(rev_hist))[-5:]
+        all_gy = sorted(set(gp_hist) & set(rev_hist))
+        # Five recent years, one hole allowed, not the last five on file:
+        # PRSU's "trend" ran 2014-2018 and then 2025, across a change of cost
+        # line, and scored 100.
+        common_gy = [y for y in all_gy if y >= all_gy[-1] - 5][-5:] if all_gy else []
         margins = [gp_hist[yr] / rev_hist[yr] for yr in common_gy
                    if rev_hist.get(yr) and rev_hist[yr] > 0]
         if len(margins) >= 3:
@@ -446,6 +451,20 @@ def derive_edgar_metrics(edgar_history):
                     (xs[i] - x_mean) * (margins[i] - y_mean) for i in range(n)
                 ) / denom
             _drop_stale(common_gy[-1], 'gross_margin_avg_5y', 'gross_margin_trend')
+        elif len(all_gy) >= 3:
+            # Enough years on file, too few of them recent: old, not missing.
+            out['stale_edgar_fields'].append('gross_margin_trend')
+
+    # A cost line that leaves costs out gives no margin to score
+    # (SECXBRLClient._partial_cost_years). When it is the latest year's, the
+    # years before it rest on the same line, so the trend goes too. Either way
+    # that is not evidence of a bad margin: the gate is left out like a stale one.
+    partial = {int(y) for y in edgar_history.get('gross_profit_partial_years') or ()}
+    if latest_fy in partial:
+        out['gross_margin_avg_5y'] = out['gross_margin_trend'] = None
+    if (partial and out['gross_margin_trend'] is None
+            and 'gross_margin_trend' not in out['stale_edgar_fields']):
+        out['stale_edgar_fields'].append('gross_margin_trend')
 
     if op_hist and rev_hist:
         # Normalized (through-cycle) operating margin: mean of op-income /
@@ -1681,13 +1700,14 @@ def _convert_financials_to_usd(yf_data, statements_are_usd=False, as_of=None):
 
 
 
-def _info_with_annual_debt(info, yf_balance_sheet, sec_balance_sheet):
+def _info_with_annual_debt(info, yf_balance_sheet, sec_balance_sheet, fy_ends=None):
     """yfinance's info plus its newest annual debt less leases
     (INFO_ANNUAL_DEBT), kept when SEC statements replace its frames so
     get_total_debt can fill a debt line the filer tags under a concept we do
     not map. Still in the statement currency: _convert_financials_to_usd
     scales it with the other info totals. Left out when yfinance's newest
-    year is more than one away from the SEC frame's."""
+    year is more than one away from the SEC frame's. INFO_DEBT_HISTORY holds
+    its earlier years, matched to the SEC ones by *fy_ends*, for ROIC."""
     info = dict(info or {})
     debt, period_end = annual_debt_ex_leases(yf_balance_sheet)
     if debt is None or sec_balance_sheet is None or sec_balance_sheet.empty:
@@ -1699,6 +1719,7 @@ def _info_with_annual_debt(info, yf_balance_sheet, sec_balance_sheet):
         return info
     if gap <= 1:
         info[INFO_ANNUAL_DEBT] = float(debt)
+        info[INFO_DEBT_HISTORY] = annual_debt_history(yf_balance_sheet, fy_ends)
     return info
 
 
@@ -1721,6 +1742,76 @@ def _drop_wrong_zero_debt(xbrl_data, info):
     bs.loc['Total Debt'] = float('nan')
     return bs, {**info, INFO_ZERO_DEBT_WRONG: True,
                 INFO_LENDER: bool(xbrl_data.get('lender'))}
+
+
+# When yfinance's debt replaces the tagged figure (_drop_partial_debt).
+PARTIAL_DEBT_RATIO = 1.25
+PARTIAL_DEBT_MIN = 20e6
+PARTIAL_DEBT_RATES = (0.01, 0.15)       # interest over debt that makes sense
+# Their gap is floor-plan loans on the cars in stock, left out on purpose.
+FLOOR_PLAN_INDUSTRIES = ('Auto & Truck Dealerships',)
+
+
+def _drop_partial_debt(xbrl_data, bs, info):
+    """``(balance_sheet, info)`` without debt that is one line of several.
+
+    VNO's tagged LongTermDebt is its notes, $2.3B, with $5B of mortgages under
+    another label; NNN, HST and CAR likewise (58 non-financials besides car
+    dealers on 2026-12-11). yfinance's debt less leases takes over when it is
+    for the same year, over PARTIAL_DEBT_RATIO times ours, and the interest
+    the filer reports is 1-15% of it. Without that interest ours is kept: the
+    larger figure is not right by being larger.
+
+    Earlier years go year by year. Those yfinance does not cover go too when
+    the oldest it does was short, since they rest on the same label."""
+    newest, shares = info.get(INFO_ANNUAL_DEBT), info.get(INFO_DEBT_HISTORY) or {}
+    if (not newest or bs is None or bs.empty or 'Total Debt' not in bs.index
+            or (xbrl_data.get('reporting_currency') or 'USD') != 'USD'
+            or (info.get('financialCurrency') or 'USD') != 'USD'
+            or borrows_to_lend(info, xbrl_data.get('lender'))
+            or info.get('industry') in FLOOR_PLAN_INDUSTRIES):
+        return bs, info
+    years = {c: pd.Timestamp(c).year for c in bs.columns}
+    ours = {c: _get(bs[c], ['Total Debt']) for c in bs.columns}
+
+    def short(c):
+        y = shares.get(years[c])
+        return (y is not None and ours[c] is not None
+                and y * newest > PARTIAL_DEBT_RATIO * ours[c]
+                and y * newest - ours[c] > PARTIAL_DEBT_MIN)
+    col, inc = bs.columns[0], xbrl_data['income_statement']
+    paid = _get(inc.iloc[:, 0], ['Interest Expense']) if inc is not None and not inc.empty else None
+    if (not short(col) or shares.get(years[col]) != 1.0 or not paid
+            or not PARTIAL_DEBT_RATES[0] <= abs(paid) / newest <= PARTIAL_DEBT_RATES[1]):
+        return bs, info
+    covered = [c for c in bs.columns if years[c] in shares and ours[c] is not None]
+    gone = [c for c in covered if short(c)]
+    if short(min(covered)):
+        gone += [c for c in bs.columns if c < min(covered)]
+    bs = bs.copy()
+    bs.loc['Total Debt', gone] = float('nan')
+    return bs, {**info, INFO_PARTIAL_TAGGED: float(ours[col]), INFO_PARTIAL_DEBT: {
+        years[c]: shares[years[c]] * newest if years[c] in shares else None for c in gone}}
+
+
+def _debt_replacement(yf_data, data_source):
+    """``{reason, from, to, source}`` when an SEC filer's newest debt came from
+    yfinance, else None. The reasons: ``blank`` (the debt sits under a label we
+    do not map), ``assumed_zero`` (no debt label at all, which we read as 0)
+    and ``partial`` (the label was one line of several)."""
+    if not str(data_source or '').startswith('sec_xbrl'):
+        return None         # every figure is yfinance's
+    debt, source = get_total_debt(yf_data)
+    if source not in ('yf_annual', 'yf_info'):
+        return None
+    info = yf_data.get('info') or {}
+    if info.get(INFO_PARTIAL_DEBT):
+        reason, old = 'partial', info.get(INFO_PARTIAL_TAGGED)
+    elif info.get(INFO_ZERO_DEBT_WRONG):
+        reason, old = 'assumed_zero', 0.0
+    else:
+        reason, old = 'blank', None
+    return {'reason': reason, 'from': old, 'to': float(debt), 'source': source}
 
 
 def _known_debt_history(yf_data):
@@ -2470,7 +2561,7 @@ def run_forward_dcf(yf_data, wacc, sector=None, exit_multiple=None, roic_data=No
     # DCF at all).
     equity_bridge = get_ev_to_equity_bridge(yf_data) or 0
     shares = info.get('sharesOutstanding')
-    fv_ggm = fair_value_per_share(ev_ggm, equity_bridge, shares)
+    fv_ggm = fair_value_leg(ev_ggm, equity_bridge, shares)
 
     # --- Exit multiple cross-check ---
     exit_mult_fv = None
@@ -2515,13 +2606,13 @@ def run_forward_dcf(yf_data, wacc, sector=None, exit_multiple=None, roic_data=No
             stage1_offsets=dcf_off)
         ev_exit = exit_valuation.value
         if ev_exit and ev_exit > 0:
-            exit_mult_fv = fair_value_per_share(ev_exit, equity_bridge, shares)
+            exit_mult_fv = fair_value_leg(ev_exit, equity_bridge, shares)
 
     # Average GGM and exit multiple FVs (shared rule — reverse_dcf solves
     # against the same blend, so implied growth is on the headline's basis)
     fv = blend_fair_value_legs(fv_ggm, exit_mult_fv)
-    if fv_ggm and exit_mult_fv:
-        tv_method_spread = abs(fv_ggm - exit_mult_fv) / fv if fv > 0 else None
+    if fv and fv_ggm is not None and exit_mult_fv is not None:
+        tv_method_spread = abs(fv_ggm - exit_mult_fv) / fv
 
     # Sensitivity range (supplementary)
     sens_range = None
@@ -3452,7 +3543,8 @@ def fill_identity_from_prior(info, prior_row):
 def _load_carry_forward_rows(prior_date, prior_path):
     """Rows of the most recent prior snapshot for the carry-forward set, the
     market-cap integrity guard and the identity fill, which together need
-    ``ticker``, ``shares_out``, ``mcap`` and ``PRIOR_IDENTITY_KEYS``. Reads those columns from the DuckDB
+    ``ticker``, ``shares_out``, ``mcap`` and ``PRIOR_IDENTITY_KEYS``, plus
+    ``debt_replaced`` for the run-quality summary. Reads those columns from the DuckDB
     snapshot store when it holds that date (milliseconds) instead of parsing
     the ~66 MB JSON; falls back to the file otherwise."""
     try:
@@ -3460,7 +3552,7 @@ def _load_carry_forward_rows(prior_date, prior_path):
         if store is not None:
             with store:
                 if store.has_date(prior_date):
-                    rows = store.rows(prior_date, ['ticker', 'shares_out', 'mcap',
+                    rows = store.rows(prior_date, ['ticker', 'shares_out', 'mcap', 'debt_replaced',
                                                    *PRIOR_IDENTITY_KEYS])
                     print(f"Carry-forward: read {len(rows)} prior rows from snapshot store")
                     return rows
@@ -3879,7 +3971,8 @@ def _run_phase1_screen(args, _prov, all_tickers, ticker_source, yf_client,
             if xbrl_data is not None and yf_data is not None:
                 _bs, _info_debt = _drop_wrong_zero_debt(xbrl_data, _info_with_annual_debt(
                     yf_data.get('info'), yf_data.get('balance_sheet'),
-                    xbrl_data['balance_sheet']))
+                    xbrl_data['balance_sheet'], xbrl_data.get('fy_ends')))
+                _bs, _info_debt = _drop_partial_debt(xbrl_data, _bs, _info_debt)
                 yf_data = {
                     'balance_sheet':    _bs,
                     'income_statement': xbrl_data['income_statement'],
@@ -4006,12 +4099,12 @@ def _run_phase1_screen(args, _prov, all_tickers, ticker_source, yf_client,
                 s_cfg = _get_sector_config(sector)
                 wacc = max(s_cfg['wacc_floor'], min(s_cfg['wacc_cap'], wacc))
 
-            spread = (roic_data['roic_median_5y'] - wacc
-                      if (roic_data and wacc is not None) else None)
+            _roic = roic_data['roic_median_5y'] if roic_data else None
+            spread = _roic - wacc if (_roic is not None and wacc is not None) else None
 
             # --- Phase-1 filters (applied before expensive Phase-2 work) ---
             mcap = info.get('marketCap') or 0
-            roic_str = f"ROIC {roic_data['roic_median_5y']:.1%} " if roic_data else "ROIC N/A "
+            roic_str = f"ROIC {_roic:.1%} " if _roic is not None else "ROIC N/A "
             wacc_str = f"WACC {wacc:.1%} " if wacc is not None else "WACC N/A "
             spread_str = f"spread {spread:.1%}" if spread is not None else "spread N/A"
 
@@ -4446,7 +4539,7 @@ def _run_phase2_analysis(qualifying, screen_cache, prices_dir,
             roic_cv = None
             roic_data = roic_data or {}
             roic_years = roic_data.get('roic_by_year') or {}
-            if len(roic_years) >= 2:
+            if len(roic_years) >= 2 and not roic_data.get('roic_stale'):
                 vals = list(roic_years.values())
                 mean_r = sum(vals) / len(vals)
                 if mean_r > 0:
@@ -4516,6 +4609,12 @@ def _run_phase2_analysis(qualifying, screen_cache, prices_dir,
             edgar_history = sec_xbrl_client.fetch_historical_financials(ticker, min_years=10)
             if edgar_history and (yf_data.get('info') or {}).get(INFO_ZERO_DEBT_WRONG):
                 edgar_history = {**edgar_history, 'total_debt_history': _known_debt_history(yf_data)}
+            _partial = (yf_data.get('info') or {}).get(INFO_PARTIAL_DEBT)
+            if edgar_history and _partial:
+                _hist = {int(str(y)[:4]): v for y, v in
+                         (edgar_history.get('total_debt_history') or {}).items()}
+                edgar_history = {**edgar_history, 'total_debt_history': {
+                    y: v for y, v in sorted({**_hist, **_partial}.items()) if v is not None}}
             # Share counts and EPS as filed mix pre- and post-split bases
             # (GOOGL's 691M before FY21, 13.24B after); restate them from
             # the split events in the ticker's price parquet before anything
@@ -4666,6 +4765,10 @@ def _run_phase2_analysis(qualifying, screen_cache, prices_dir,
             # per-field .info fallback and provenance rules.
             (total_debt_val, cash_val, total_liabilities_val,
              net_debt_val, debt_source) = _debt_levels(yf_data)
+            _debt_swap = _debt_replacement(yf_data, cached.get('data_source'))
+            if _debt_swap:
+                _prov.record_event('debt_replaced', ticker, _debt_swap['source'], _debt_swap)
+                _prov.record_source(ticker, 'debt', **_debt_swap)
 
             # Traditional ratios
             ratios = compute_ratios(yf_data)
@@ -5021,6 +5124,8 @@ def _run_phase2_analysis(qualifying, screen_cache, prices_dir,
                 'insider_net_value': insider_data.get('net_value_365d') if insider_data and insider_data.get('available') else None,
                 'insider_transactions': (insider_data.get('transactions', [])[:10] if insider_data and insider_data.get('available') else []),
                 'roic_by_year': roic_data.get('roic_by_year'),
+                'roic_stale': bool(roic_data.get('roic_stale')),
+                'roic_no_capital': bool(roic_data.get('roic_no_capital')),
                 # Per-year NOPAT / CLOSING invested capital (Moat: Incr ROIC
                 # gate — scoring derives incremental ROIC = ΔNOPAT/ΔIC from
                 # these; per-year ROIC itself divides by average capital)
@@ -5167,6 +5272,8 @@ def _run_phase2_analysis(qualifying, screen_cache, prices_dir,
                 'net_debt': net_debt_val,
                 'cash': cash_val,
                 'total_liabilities': total_liabilities_val,
+                'debt_replaced': _debt_swap['reason'] if _debt_swap else None,
+                'debt_partial': bool((yf_data.get('info') or {}).get(INFO_PARTIAL_DEBT)),
                 'debt_source': debt_source,
                 # Traditional ratios
                 'roe': ratios.get('ROE'),
@@ -6047,9 +6154,14 @@ def _write_outputs(results, run_start_date, _prov, risk_free_rate,
 INFO_MISSING_ALERT_SHARE = 0.10
 
 
+# Change in the number of replaced debts that is worth a line in the summary.
+DEBT_REPLACED_JUMP = 0.20
+DEBT_REPLACED_JUMP_MIN = 25
+
+
 def _run_quality_summary(risk_free_rate, risk_free_rate_source,
                          _model_warning_counter, _prov=None, lost_sec=None,
-                         results=None, coverage=None):
+                         results=None, coverage=None, prior_rows=None):
     """End-of-run quality gate: surface substituted/fabricated inputs."""
     # Run-quality gate: surface, in one place, every way this run's numbers
     # rest on substituted rather than observed inputs.
@@ -6109,6 +6221,20 @@ def _run_quality_summary(risk_free_rate, risk_free_rate_source,
                 'missing inputs; the portfolio alerts treat them as data gaps: %s%s',
                 len(_no_info), len(results), 100 * len(_no_info) / len(results),
                 ', '.join(map(str, _no_info[:10])), ', ...' if len(_no_info) > 10 else '')
+    if results:
+        from collections import Counter
+        _now = Counter(r['debt_replaced'] for r in results if r.get('debt_replaced'))
+        _was = sum(1 for r in prior_rows or () if r.get('debt_replaced'))
+        _split = ', '.join(f'{k} {v}' for k, v in sorted(_now.items()))
+        # A night's filings move a handful. No figure from the prior run (the
+        # first night, an ad-hoc list): nothing to compare with.
+        if _was and abs(_now.total() - _was) > max(DEBT_REPLACED_JUMP_MIN, DEBT_REPLACED_JUMP * _was):
+            _log.warning(
+                'RUN QUALITY: yfinance supplied the debt of %d SEC filers (%s), against %d in the '
+                'prior run: a change in how debt is read, or in what Yahoo answers', _now.total(), _split, _was)
+        elif _now:
+            _log.info('Debt from yfinance for %d SEC filers (%s); prior run %s',
+                      _now.total(), _split, _was or 'not recorded')
     if lost_sec:
         _log.warning(
             'RUN QUALITY: %d ticker(s) lost SEC history (dropped from SEC\'s '
@@ -6298,7 +6424,7 @@ def _main():
     _clock.tick('write_outputs')
     _run_quality_summary(risk_free_rate, risk_free_rate_source,
                          _model_warning_counter, _prov, lost_sec=lost_sec,
-                         results=results, coverage=coverage)
+                         results=results, coverage=coverage, prior_rows=_carry_prior_rows)
     print(_clock.table())
 
 

@@ -191,6 +191,13 @@ def main(argv=None):
     if not dates:
         raise SystemExit('no month is in both builds')
     one, two = ({d: f[d] for d in dates} for f in (one, two))
+    data = {'departures.csv', 'departed prices'}        # only the second build reads them
+    codes = [{tuple(sorted((k, v) for k, v in m['code'][m['built'][d]].items() if k not in data))
+              if d in m.get('built', {}) else None for d in dates} for m in metas]
+    if codes[0] != codes[1]:
+        print('WARNING: the two builds were made by different code; their difference mixes that in.')
+    hb.warn_if_stale(a.survivors, dates, None)
+    hb.warn_if_stale(a.everyone, dates, a.departures)
     rep = {'first': dates[0], 'last': dates[-1], 'months': len(dates),
            'params_hash': metas[0].get('params_hash'),
            'rows': [float(np.mean([len(x) for x in f.values()])) for f in (one, two)],

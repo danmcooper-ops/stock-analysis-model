@@ -9,6 +9,7 @@ from models.dcf import (
     two_stage_ev, fair_value_per_share, dcf_sensitivity,
     two_stage_ev_exit_multiple, monte_carlo_dcf, reverse_dcf,
     blend_fair_value_legs,
+    fair_value_leg,
 )
 
 
@@ -350,6 +351,33 @@ class TestReverseDCFBasis:
         assert blend_fair_value_legs(10.0, None) == 10.0
         assert blend_fair_value_legs(None, 20.0) == 20.0
         assert blend_fair_value_legs(None, None) is None
+
+    def test_a_leg_worth_nothing_after_debt_counts_as_zero(self):
+        """ARCO: -$1.4 on perpetual growth, $11.5 on the exit multiple,
+        reported as $11.5 against a $6.5 price."""
+        assert fair_value_leg(100.0, 150.0, 10.0) == 0.0
+        assert fair_value_leg(None, 150.0, 10.0) is None
+        assert blend_fair_value_legs(0.0, 11.5) == 5.75
+        assert blend_fair_value_legs(11.5, 0.0) == 5.75
+        assert blend_fair_value_legs(0.0, 0.0) is None
+        assert blend_fair_value_legs(0.0, None) is None
+
+    def test_more_debt_never_raises_the_value(self):
+        ev, ev_exit = 100.0, 300.0
+        got = [blend_fair_value_legs(fair_value_leg(ev, d, 10.0), fair_value_leg(ev_exit, d, 10.0)) or 0.0
+               for d in range(0, 400, 10)]
+        assert got == sorted(got, reverse=True)
+
+    def test_simulation_blends_as_the_point_estimate_does(self):
+        kw = dict(base_ebitda=150.0, exit_multiple=12.0, n_iterations=512, growth_sigma=1e-6,
+                  wacc_sigma=1e-6, tg_sigma=1e-6, exit_mult_sigma=1e-6, seed=1)
+        ev = two_stage_ev(50.0, 0.02, 0.09, 0.03)
+        debt = ev * 1.1                         # perpetual growth is worth nothing after debt
+        ev_exit = two_stage_ev_exit_multiple(50.0, 0.02, 0.09, 0.03, 150.0, 12.0)
+        want = blend_fair_value_legs(fair_value_leg(ev, debt, 10.0), fair_value_leg(ev_exit, debt, 10.0))
+        assert want == pytest.approx((ev_exit - debt) / 10.0 / 2)
+        mc = monte_carlo_dcf(50.0, 0.02, 0.09, 0.03, debt, 10.0, **kw)
+        assert mc['median_fv'] == pytest.approx(want, rel=1e-3)
 
 
 class TestRescaleFvBand:
