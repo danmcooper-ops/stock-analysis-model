@@ -331,7 +331,8 @@ class TestBuildMacroPayload:
         cards = {'GC=F', 'SI=F', '^STOXX50E', '^FTSE', '^N225', 'MCHI', 'EEM'}
         assert cards <= set(asked)
         # The market board asks only for what the cards did not fetch, over
-        # its own shorter window.
+        # the same window, so every Macro chart can share one range.
+        assert BOARD_HISTORY_YEARS == DAILY_HISTORY_YEARS
         board = {r['sym'] for p in BOARD for r in p['rows'] if r['src'] == 'yf'}
         assert set(asked) == cards | board
         assert asked['^GSPC'] == as_of - timedelta(
