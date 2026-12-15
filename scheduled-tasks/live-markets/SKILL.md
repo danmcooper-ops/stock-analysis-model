@@ -3,6 +3,10 @@ name: live-markets-board
 description: Start the day's 15-minute live Markets board loop for the iOS app.
 ---
 
+> **DORMANT since 2026-12-15.** launchd starts the loop now
+> (`../mac-mini/com.stockmodel.livemarkets.plist`, weekdays 09:25), and the
+> daily triage reports its result. Run nothing; report this as skipped.
+
 Unattended weekday run (09:25 New York). Work autonomously; never pause.
 
 1. Run `scheduled-tasks/live-markets/mac_run.sh` from the repo root
