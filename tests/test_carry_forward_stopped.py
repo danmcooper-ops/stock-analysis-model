@@ -141,6 +141,23 @@ def test_each_drop_is_logged_and_recorded(prices, caplog):
     assert 'dropped 1 ticker(s)' in buf.getvalue()
 
 
+def test_a_company_off_the_sec_list_goes_after_two_silent_days(prices):
+    """AES: delisted 2026-12-04, off SEC's list by 12-14, and re-scored that
+    night from Yahoo on its frozen price, 41 to 18."""
+    _write(prices, 'GONE', _ending_bars_ago(2))
+    _write(prices, 'LATE', _ending_bars_ago(2))     # on the list: a slow price, not an exit
+    _write(prices, 'OTC', _ending_bars_ago(0))      # deregistered, still trading (SNPMF)
+    _write(prices, 'ONE', _ending_bars_ago(1))      # one day could be a missed download
+    carry, prov = {'GONE', 'LATE', 'OTC', 'ONE'}, _Prov()
+    with redirect_stdout(io.StringIO()):
+        got = _drop_stopped_carry_forwards(carry, str(prices), RUN_DAY, prov, sec_tickers={'LATE': '1'})
+        assert _drop_stopped_carry_forwards(carry, str(prices), RUN_DAY) == set()
+        # The list could not be read: absence from it means nothing.
+        assert _drop_stopped_carry_forwards(carry, str(prices), RUN_DAY, sec_tickers={}) == set()
+    assert got == {'GONE'}
+    assert prov.events[0][3]['off_sec_list'] is True
+
+
 def test_a_mass_stop_reads_as_a_failed_refresh(prices, caplog):
     """Hundreds of names do not delist in one night; a stale price set does."""
     carry = {f'T{i:02d}' for i in range(30)}
