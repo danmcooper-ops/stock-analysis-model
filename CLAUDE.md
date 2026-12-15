@@ -1216,9 +1216,23 @@ ruff check .
   `historical_backtest.py --xbrl-raw output/xbrl/raw` (opt-in so earlier
   builds stay as they were), and the report's Statements tab
   (`report_html._attach_statements`: `st_*` columns, latest fiscal year in
-  USD at the year's average/closing rate, multi-year runs, 10-year share
-  change restated for splits from the price parquets), published in
-  `app/screener.json`. Display and filtering only, never a gate. Limits:
+  USD at the year's average/closing rate; the multi-year runs and the
+  10-year share change, restated for splits from the price parquets, sit on
+  Growth and Ownership), published in `app/screener.json`. Display and
+  filtering only, never a gate.
+- **Screener tabs by pillar (`TC`/`TL` in `templates/report.html`,
+  2026-12-15):** the Financial Data table, and the iOS app's Screener
+  generated from it, has eight tabs in the Gate Matrix's pillar order: Moat
+  (`prof`), Fair Value (`val`, every model output, the DCF's inputs and the
+  DDM), Multiples (`mult`), Quality (`hlth`), Growth, Ownership (`own`, the
+  dividend record too), Statements, Trading (`mkt`). Each figure sits on one
+  tab (Price leads both valuation tabs), every gate's figure is a column on
+  its pillar's tab, and Market Cap and the debt figures are columns, so the
+  Filters panel lost its Debt group. Old keys reopen nearby
+  (`_TSUB_ALIAS`: Projections → Fair Value, Dividends → Ownership). A new
+  column must also be listed in `_row_context`, a whitelist, or it reads
+  N/A everywhere. The Model tab (Gate Matrix) and the Dashboard do not read
+  TC and did not change. Tests: `tests/test_report_screener_tabs.py`. Limits:
   no segments (companyfacts drops dimensions), custom extension tags are
   not read, IFRS filers from 2017-18 only. Tests: `tests/test_xbrl_store.py`.
 - **Subprojects `bonds/` and `currencies/` (2026-10-28):** the bond model and

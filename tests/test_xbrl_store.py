@@ -217,7 +217,8 @@ def test_screener_fields(tmp_path):
     assert a['st_fcf_pos_yrs'] == 6 and a['st_first_fcf_pos'] == 2020
     assert a['st_shares_chg_10y'] == pytest.approx(850 / 950 - 1)
     assert a['st_rev_cagr_15y'] == pytest.approx(0.1)
-    assert a['st_op_margin_chg_5y'] == pytest.approx(0.0)
+    # Published once each, from the nightly: Total Debt, Shares Out, Margin Trend.
+    assert not {'st_op_margin_chg_5y', 'st_shares', 'st_total_debt'} & set(a)
     b = got[2]
     assert b['st_revenue'] == pytest.approx(110) and b['st_cash'] == pytest.approx(12)
     assert 3 not in got
