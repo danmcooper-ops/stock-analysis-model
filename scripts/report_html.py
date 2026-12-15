@@ -1300,6 +1300,51 @@ def _attach_data_summaries(chart_records):
             rec['data_summaries'] = {}
 
 
+def _attach_statements(chart_records, store_dir=None, issuers_csv=None):
+    """The Screener's Statements columns (``st_*``) from the line-item store.
+
+    Latest fiscal year amounts in USD and multi-year measures
+    (data/xbrl_store.screener_fields), matched to a row by its ticker's CIK
+    in SEC's issuer list. Display and filtering only: nothing here feeds a
+    gate or the score. No store (scripts/build_xbrl_store.py has not run),
+    no issuer list or a failed read leaves the rows without them.
+    """
+    store_dir = store_dir or os.environ.get('XBRL_STORE_DIR') or os.path.join(
+        os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'output', 'xbrl')
+    issuers_csv = issuers_csv or os.path.join(
+        os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'data', 'cache', 'sec_issuers.csv')
+    if not os.path.isdir(os.path.join(store_dir, 'items')) or not os.path.exists(issuers_csv):
+        return 0
+    try:
+        import csv as _csv
+
+        from data.xbrl_store import screener_fields
+        with open(issuers_csv, encoding='utf-8') as f:
+            cik_of = {r['ticker'].upper(): int(r['cik']) for r in _csv.DictReader(f) if r.get('cik')}
+        want = {str(r.get('ticker')).upper(): cik_of.get(str(r.get('ticker')).upper())
+                for r in chart_records}
+        from data.splits import split_events_from_prices
+        prices_dir = os.environ.get('PRICES_DIR') or os.path.join(
+            os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'output', 'prices')
+        splits = {}
+        if os.path.isdir(prices_dir):
+            for t, c in want.items():
+                if c and os.path.exists(os.path.join(prices_dir, f'{t}.parquet')):
+                    splits[c] = split_events_from_prices(prices_dir, t)
+        fields = screener_fields(store_dir, {c for c in want.values() if c}, splits=splits)
+    except Exception as exc:
+        logger.warning('report_html: Statements columns skipped: %s', exc)
+        return 0
+    n = 0
+    for rec in chart_records:
+        got = fields.get(want.get(str(rec.get('ticker')).upper()))
+        if got:
+            rec.update(got)
+            n += 1
+    print(f"[report_html] statements columns: {n} of {len(chart_records)} rows")
+    return n
+
+
 def _attach_profiles(chart_records):
     """Add the Summary PDF's company summary (``profile``) to each record:
     score, strengths, weaknesses, red flags and the valuation range, never a
@@ -2374,6 +2419,13 @@ _APP_SCREENER_EXTRA = ('country', 'founder_led', 'r2000', 'rating_chg',
                        'earnings_next_date',
                        # A sector's Trading tab (renderPoolLiquidityInsights).
                        'revenue', 'operating_income', 'pp_revenue_share', 'pp_sector_cr4')
+# The Statements tab (data/xbrl_store.SCREENER_KEYS): the line-item store's
+# latest fiscal year amounts and multi-year measures.
+_APP_SCREENER_FIELDS += (
+    'st_fy', 'st_revenue', 'st_gross_profit', 'st_operating_income', 'st_net_income',
+    'st_ocf', 'st_capex', 'st_fcf', 'st_cash', 'st_total_assets', 'st_total_debt',
+    'st_equity', 'st_shares', 'st_years', 'st_rev_growth_yrs', 'st_fcf_pos_yrs',
+    'st_first_fcf_pos', 'st_shares_chg_10y', 'st_rev_cagr_15y', 'st_op_margin_chg_5y')
 _APP_SCREENER_SIG_DIGITS = 6   # the screener shows at most four
 
 
@@ -3088,6 +3140,7 @@ def build_html(rows, filename, prices_dir=None, run_date=None, run_provenance=No
         _rec['pf'] = _pf_index.get(str(_rec['ticker']).upper(), [])
     _attach_data_summaries(chart_records)
     _attach_profiles(chart_records)
+    _attach_statements(chart_records)
 
     details_payload = _extract_details_payload(chart_records)
 

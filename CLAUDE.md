@@ -1156,6 +1156,40 @@ ruff check .
   detected, a liquidation paid out in cash (HLSS, Riviera Resources) reads as
   a loss, no volume. Tests: `tests/test_sec_prices.py`,
   `tests/test_delisted_identity.py`, `tests/test_compare_universes.py`.
+- **Line-item store (`data/xbrl_store.py`, `scripts/build_xbrl_store.py`,
+  2026-12-14):** every company that traded on a US exchange since 2009
+  (6,042 listed CIKs on Nasdaq/NYSE/CBOE/TXSE + 9,658 departures with an exit
+  date in `output/delisted/identity.csv`; 13,286 have XBRL) as ~65 standard
+  line items, annual and discrete quarterly, with **every filed version**:
+  `facts` (one row per item, period and filing), `items` (per fiscal period:
+  latest value, first filed value, `restated`, `derived` for quarters made
+  from year-to-date and Q4 = FY − 9M), `checks` (balance sheet, gross profit,
+  EPS, cash roll, ten-fold jumps, quarters, gaps) and `companies` (status,
+  tickers, SIC, template industrial/bank/insurer/reit/shell/ifrs, currency).
+  Parquet under `output/xbrl/<table>/bucket=NN/` (64 groups by CIK, ~360 MB)
+  plus `raw/` companyfacts (~1.2 GB), never Supabase Postgres. Tags come from
+  `models/line_items.py`, shared with `SECXBRLClient` (its `_XBRL_TAG_MAP`
+  now points there), plus store-only lender/insurer/REIT items. Periods are
+  keyed on their own dates and labelled as the nightly labels fiscal years;
+  money stays in the reporting currency. `backfill` (once) reads SEC's bulk
+  `companyfacts.zip` (1.4 GB, deleted after); `update` (run_daily step
+  `xbrl_store`, after the analysis) copies the pipeline-cache blobs newer
+  than `raw/` and rebuilds only their groups; `backup` (Saturdays) copies the
+  Parquet to Supabase Storage bucket `xbrl-store`; `report` writes
+  `coverage.json`; `compare` checks it against the nightly extractor (on 300
+  listed industrials 96.6-100% equal to the nightly value or one of its
+  earlier filed versions: the nightly ignores a restatement in the third
+  year's 10-K, and on some filers takes a revenue slice, e.g. Apogee, Hasbro).
+  Readers: `growth_hindcast.py --store-departures` (991 departed companies
+  with complete windows against `histories.jsonl`'s 595),
+  `historical_backtest.py --xbrl-raw output/xbrl/raw` (opt-in so earlier
+  builds stay as they were), and the report's Statements tab
+  (`report_html._attach_statements`: `st_*` columns, latest fiscal year in
+  USD at the year's average/closing rate, multi-year runs, 10-year share
+  change restated for splits from the price parquets), published in
+  `app/screener.json`. Display and filtering only, never a gate. Limits:
+  no segments (companyfacts drops dimensions), custom extension tags are
+  not read, IFRS filers from 2017-18 only. Tests: `tests/test_xbrl_store.py`.
 - **Subprojects `bonds/` and `currencies/` (2026-10-28):** the bond model and
   the currency screener came in by `git subtree add` with their full history
   (the two "Add '<dir>/'" commits; their old commits are that merge's second
