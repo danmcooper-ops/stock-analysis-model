@@ -28,7 +28,9 @@ def test_no_rating_pill_on_any_stock():
                  'rb(r,d)+', 'rb(v)}'):
         assert call not in src, call
     assert "{k:'rating',l:'Rating'" not in src
-    assert src.count("{k:'_composite_score',l:'Score',f:'score'}") == 8
+    # One per Financial Data tab: val, prof, hlth, growth, proj, own, div, mkt
+    # and the line-item store's Statements tab (stmt).
+    assert src.count("{k:'_composite_score',l:'Score',f:'score'}") == 9
 
 
 def test_ticker_header_shows_the_score_not_the_rating():

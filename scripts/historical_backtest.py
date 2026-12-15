@@ -266,6 +266,16 @@ _CTX = {}    # set per date before the worker pool forks
 
 def _load_facts(ticker):
     cik = _CTX['cik'].get(ticker)
+    raw = _CTX.get('xbrl_raw')
+    if raw and cik:
+        # The line-item store's copies (scripts/build_xbrl_store.py): SEC's
+        # bulk file plus each night's refresh, every listed company and
+        # departure. A company it lacks falls through to the caches below.
+        key = cik if ticker in _CTX['departed'] else SEC_CIK_PREDECESSORS.get(cik, cik)
+        path = os.path.join(raw, f'{key}.json.gz')
+        if os.path.exists(path):
+            with gzip.open(path) as f:
+                return facts_as_of(json.load(f), _CTX['as_of'])
     if ticker in _CTX['departed']:
         path = os.path.join(_CTX['departed_dir'], 'sec_facts', f'{cik}.json.gz')
     else:
@@ -734,6 +744,7 @@ def _environment(a):
     departed = load_departures(a.departures) if a.departures else {}
     back = {r['cik']: r['exit_date'] for r in departed.values() if r['relisted'] == '1'}
     return {'prices_dir': a.prices_dir, 'facts_dir': a.facts_dir,
+            'xbrl_raw': getattr(a, 'xbrl_raw', None),
             'departed_dir': a.departures, 'departed': departed,
             'relisted': {t: back[c] for t, c in cik.items() if c in back},
             'cik': {**cik, **{k: r['cik'] for k, r in departed.items()}}}
@@ -917,6 +928,9 @@ def main(argv=None):
     ap.add_argument('--results-dir', default='output')
     ap.add_argument('--prices-dir', default='output/prices')
     ap.add_argument('--facts-dir', default='data/cache/sec_facts')
+    ap.add_argument('--xbrl-raw', metavar='DIR',
+                    help="read companyfacts from the line-item store's copies first "
+                         '(output/xbrl/raw); default: the caches only, as earlier builds')
     ap.add_argument('--issuers', default='data/cache/sec_issuers.csv')
     ap.add_argument('--departures', help='folder with departures.csv (default: survivors only)')
     ap.add_argument('--out', default='output/hist_backtest')

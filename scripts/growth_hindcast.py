@@ -747,6 +747,9 @@ def main(argv=None):
     ap.add_argument('--target', choices=TARGETS, default='fcf')
     ap.add_argument('--extra-rows', metavar='JSONL',
                     help='add rows from scripts/fetch_delisted.py (companies no longer listed)')
+    ap.add_argument('--store-departures', metavar='DIR', nargs='?', const='output/xbrl',
+                    help='add every departed company from the line-item store '
+                         '(scripts/build_xbrl_store.py) in place of --extra-rows')
     ap.add_argument('--survivorship', action='store_true',
                     help='compare survivors with --extra-rows and exit')
     ap.add_argument('--label-cuts', action='store_true',
@@ -768,9 +771,12 @@ def main(argv=None):
     if not a.all_rows:
         rows = [r for r in rows if isinstance(r.get('mc_quantiles'), list)]
     extra = load_extra_rows(a.extra_rows) if a.extra_rows else []
+    if a.store_departures:
+        from data.xbrl_store import edgar_histories
+        extra += edgar_histories(a.store_departures, status='departed')
     if a.survivorship:
         if not extra:
-            raise SystemExit('--survivorship needs --extra-rows')
+            raise SystemExit('--survivorship needs --extra-rows or --store-departures')
         print(json.dumps(survivorship_report(rows, extra), indent=1))
         return
     rows = rows + extra
