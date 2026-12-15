@@ -88,6 +88,7 @@ KV_TTL_SECONDS = 36 * 3600          # a board left over from a dead loop expires
 INTERVAL_MINUTES = 15
 SESSION_START = (9, 30)
 SESSION_END = (16, 15)              # one tick after the close settles the day
+LIVE_HISTORY_YEARS = 5             # enough for every change window and the spark
 LIVE_PANELS = ('eq', 'fx', 'cm')    # rebuilt from Yahoo; the rest are copied
 INTRADAY_PANELS = ('eq', 'fx', 'cm')  # rows that carry the session so far
 CHART_URL = 'https://query1.finance.yahoo.com/v8/finance/chart/{}'
@@ -351,7 +352,6 @@ def load_nightly_board():
 def history_cache(today, yf_syms):
     """Five years of daily closes per Yahoo symbol, fetched once a day."""
     from data.macro_client import fetch_yahoo_closes
-    from scripts.macro_dashboard import BOARD_HISTORY_YEARS
     path = OUT_DIR / f'history-{today.isoformat()}.json'
     try:
         raw = json.loads(path.read_text(encoding='utf-8'))
@@ -363,7 +363,7 @@ def history_cache(today, yf_syms):
         return out
     # Symbols Yahoo returned nothing for are never cached, so a blip at the
     # open is retried next tick instead of costing the row its history all day.
-    start = today - timedelta(days=int(BOARD_HISTORY_YEARS * 365.25))
+    start = today - timedelta(days=int(LIVE_HISTORY_YEARS * 365.25))
     fetched = {s: fetch_yahoo_closes(s, start) for s in missing}
     out.update({s: obs for s, obs in fetched.items() if obs})
     OUT_DIR.mkdir(parents=True, exist_ok=True)
@@ -396,9 +396,9 @@ def recent_closes(symbols):
 
 def fx_histories(today, fx_syms, recent):
     from data.fx_store import FXStore
-    from scripts.macro_dashboard import BOARD_HISTORY_YEARS, _fx_obs
+    from scripts.macro_dashboard import _fx_obs
     store = FXStore()
-    start = today - timedelta(days=int(BOARD_HISTORY_YEARS * 365.25))
+    start = today - timedelta(days=int(LIVE_HISTORY_YEARS * 365.25))
     out = {}
     for ccy, sym in fx_syms.items():
         stored = _fx_obs(store, ccy, start)

@@ -284,3 +284,13 @@ class TestStaleRoic:
         score_and_rate([r])
         assert r['_stale_inputs'] == ['fundamental_growth', 'incremental_roic', 'roic_cv', 'spread']
         assert r['_score_spread'] is None and r['roic_trend_slope'] is None
+
+
+def test_net_cash_uses_the_rows_debt_when_none_is_tagged():
+    """GM and DHI read as holding net cash: no debt tag we map."""
+    facts = {'CashAndCashEquivalentsAtCarryingValue': {2025: 100.0}}
+    for debt, want in ((400.0, -0.3), (0.0, 0.1), (None, 0.1)):
+        rec = {'mcap': 1000.0, 'total_debt': debt,
+               'edgar_history': {'revenue_history': {'2025': 1000.0}}}
+        _compute_one(rec, facts, _Facts())
+        assert rec['net_cash_to_mcap'] == pytest.approx(want)

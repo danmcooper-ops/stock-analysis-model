@@ -2,7 +2,7 @@
 """Quality scoring and risk detection: Altman Z, Beneish M, Piotroski F,
 earnings quality, interest coverage, net debt metrics, revenue CAGR."""
 from models.field_keys import (
-    _get, get_total_debt, EQUITY_KEYS, DEBT_KEYS, CASH_KEYS, CURRENT_ASSETS_KEYS,
+    _get, get_valuation_debt, EQUITY_KEYS, DEBT_KEYS, CASH_KEYS, CURRENT_ASSETS_KEYS,
     CURRENT_LIABILITIES_KEYS, NET_INCOME_KEYS, TOTAL_ASSETS_KEYS,
     OPERATING_CF_KEYS, REVENUE_KEYS, INTEREST_KEYS, DA_KEYS, AR_KEYS, PPE_KEYS, SGA_KEYS,
     GROSS_PROFIT_KEYS, LTD_KEYS, MINORITY_INTEREST_KEYS, PREFERRED_STOCK_KEYS,
@@ -415,13 +415,14 @@ def get_net_debt(financials):
     A missing cash line takes ``info.totalCash``, as the row's own net debt
     does, else 0. Not for Financial Services: a lender's cash is largely
     deposits, and crediting it raised COF's DCF from $385 to $472. There a
-    missing line stays 0.
+    missing line stays 0 beside a debt the statement reports, and leaves net
+    debt unknown when the debt is missing too (get_valuation_debt).
     """
     bs = financials.get('balance_sheet')
     if bs is None or bs.empty:
         return None
     latest_bs = bs.iloc[:, 0]
-    total_debt, _source = get_total_debt(financials)
+    total_debt = get_valuation_debt(financials)
     if total_debt is None:
         return None
     cash = _get(latest_bs, CASH_KEYS)

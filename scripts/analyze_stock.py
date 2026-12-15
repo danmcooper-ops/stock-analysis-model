@@ -66,7 +66,8 @@ from models.portfolio import position_sizes, concentration_analysis
 from models.utils import rank
 from models.field_keys import (OPERATING_CF_KEYS, CAPEX_KEYS, _get,
                                CASH_KEYS, NET_INCOME_KEYS, EQUITY_KEYS,
-                               INFO_ANNUAL_DEBT, annual_debt_ex_leases,
+                               INFO_ANNUAL_DEBT, INFO_LENDER, INFO_ZERO_DEBT_WRONG,
+                               annual_debt_ex_leases,
                                get_total_debt)
 from scripts.report_excel import build_excel
 from scripts.report_html import build_html
@@ -83,7 +84,7 @@ from data.sec_legal_client import SECLegalClient
 from data.finnhub_supply_client import FinnhubSupplyClient
 from data.sec_supply_client import SECSupplyClient
 from data.sec_xbrl_client import SECXBRLClient
-from data.splits import adjust_for_ticker
+from data.splits import adjust_for_ticker, pending_spin_off
 from data.fx_convert import (FLOW, STOCK, convert_statement_df, get_spot_fx_rate,
                              newest_period_end, rebase_statements,
                              spot_rebase_factors)
@@ -1699,6 +1700,38 @@ def _info_with_annual_debt(info, yf_balance_sheet, sec_balance_sheet):
     if gap <= 1:
         info[INFO_ANNUAL_DEBT] = float(debt)
     return info
+
+
+def _drop_wrong_zero_debt(xbrl_data, info):
+    """``(balance_sheet, info)`` with a false "no debt" removed.
+
+    build_yfinance_shape writes 0 for a filer with no debt tag we map. That
+    is right for most (about 326 of 435 non-financials on 2026-12-11) and
+    wrong for GM ($130B), AES, PCAR, DHI and 105 more, whose borrowings sit
+    under NotesPayable, a company's own label or a segment-only fact. Single
+    tags are no substitute (SeniorNotes is the whole debt 1 time in 5), so
+    when yfinance's annual debt less leases is above zero the assumed zeros
+    are blanked, every year of them, and get_total_debt reads yfinance's.
+    A 0 the filer tags itself is kept."""
+    bs = xbrl_data['balance_sheet']
+    if (not xbrl_data.get('debt_assumed_zero') or not (info.get(INFO_ANNUAL_DEBT) or 0) > 0
+            or bs is None or 'Total Debt' not in bs.index):
+        return bs, info
+    bs = bs.copy()
+    bs.loc['Total Debt'] = float('nan')
+    return bs, {**info, INFO_ZERO_DEBT_WRONG: True,
+                INFO_LENDER: bool(xbrl_data.get('lender'))}
+
+
+def _known_debt_history(yf_data):
+    """The debt series for a filer whose assumed zeros were blanked: the one
+    year we know. Not empty, so a company with trivial debt (COCO, MQ) still
+    counts as debt-free for interest coverage (scoring._is_debt_free)."""
+    debt, _source = get_total_debt(yf_data)
+    bs = yf_data.get('balance_sheet')
+    if debt is None or bs is None or bs.empty:
+        return {}
+    return {pd.Timestamp(bs.columns[0]).year: float(debt)}
 
 
 def _value_at_spot(yf_data, fx_meta, data_source, as_of):
@@ -3844,13 +3877,14 @@ def _run_phase1_screen(args, _prov, all_tickers, ticker_source, yf_client,
                 _legs['xbrl'] += time.perf_counter() - _t
 
             if xbrl_data is not None and yf_data is not None:
+                _bs, _info_debt = _drop_wrong_zero_debt(xbrl_data, _info_with_annual_debt(
+                    yf_data.get('info'), yf_data.get('balance_sheet'),
+                    xbrl_data['balance_sheet']))
                 yf_data = {
-                    'balance_sheet':    xbrl_data['balance_sheet'],
+                    'balance_sheet':    _bs,
                     'income_statement': xbrl_data['income_statement'],
                     'cash_flow':        xbrl_data['cash_flow'],
-                    'info':             _info_with_annual_debt(
-                        yf_data.get('info'), yf_data.get('balance_sheet'),
-                        xbrl_data['balance_sheet']),
+                    'info':             _info_debt,
                     'growth_estimates': yf_data.get('growth_estimates'),
                     'earnings_history': yf_data.get('earnings_history'),
                     # The currency the frames were translated from (USD for a
@@ -4480,11 +4514,22 @@ def _run_phase2_analysis(qualifying, screen_cache, prices_dir,
                          'edgar_quality_score': xbrl_validation.get('edgar_quality_score')})
             # SEC EDGAR: long-duration revenue/earnings history
             edgar_history = sec_xbrl_client.fetch_historical_financials(ticker, min_years=10)
+            if edgar_history and (yf_data.get('info') or {}).get(INFO_ZERO_DEBT_WRONG):
+                edgar_history = {**edgar_history, 'total_debt_history': _known_debt_history(yf_data)}
             # Share counts and EPS as filed mix pre- and post-split bases
             # (GOOGL's 691M before FY21, 13.24B after); restate them from
             # the split events in the ticker's price parquet before anything
             # reads them (shares_cagr_5y -> Ownership: Share Shrink).
-            edgar_history = adjust_for_ticker(edgar_history, ticker, prices_dir)
+            edgar_history = adjust_for_ticker(edgar_history, ticker, prices_dir,
+                                              info.get('sharesOutstanding'))
+            # Statements that predate a large spin-off are not valued
+            # (scoring._hold_spin_off_valuation).
+            _spin_off = pending_spin_off(edgar_history, ticker, prices_dir,
+                                         info.get('sharesOutstanding'))
+            if _spin_off:
+                logger.warning("%s: spun off %.0f%% of its value on %s, after its last "
+                               "annual report; valuation held back", ticker,
+                               100 * _spin_off['gone'], _spin_off['date'])
             # A lender's EPV is taken at the equity level (models/epv.py,
             # basis='equity'): decided here, while the companyfacts blob is
             # still cached. Financial Services that tags net interest income
@@ -5103,6 +5148,7 @@ def _run_phase2_analysis(qualifying, screen_cache, prices_dir,
                 # Fields blanked because their newest year is old; scoring
                 # leaves those gates out (config.STALE_GATES_EXCLUDED).
                 'stale_edgar_fields': _edgar_metrics.get('stale_edgar_fields'),
+                'spin_off': _spin_off,
                 # Revenue-growth volatility (Quality: Rev Volatility gate) and
                 # the run's risk-free rate (Valuation: FCF Yield gate hurdle).
                 'rev_growth_vol': _edgar_metrics.get('rev_growth_vol'),

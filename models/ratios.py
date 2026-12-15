@@ -3,7 +3,7 @@
 import warnings as _py_warnings
 
 from models.field_keys import (
-    _get, get_total_debt, EQUITY_KEYS, DEBT_KEYS, CASH_KEYS, CURRENT_ASSETS_KEYS,
+    _get, get_total_debt, get_valuation_debt, EQUITY_KEYS, DEBT_KEYS, CASH_KEYS, CURRENT_ASSETS_KEYS,
     CURRENT_LIABILITIES_KEYS, NET_INCOME_KEYS, TOTAL_ASSETS_KEYS,
     OPERATING_INCOME_KEYS, INTEREST_KEYS, DA_KEYS, REVENUE_KEYS,
 )
@@ -155,7 +155,7 @@ def calculate_wacc(financials, cost_of_equity, *,
     total_equity_book = _get(latest_bs, EQUITY_KEYS, allow_zero=False)
     total_equity = market_cap if (market_cap and market_cap > 0) else total_equity_book
 
-    total_debt = get_total_debt(financials)[0] or 0
+    total_debt = get_valuation_debt(financials) or 0
     interest_expense = _get(latest_inc, INTEREST_KEYS)
 
     if not total_equity or total_equity <= 0:

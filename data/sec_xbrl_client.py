@@ -1430,6 +1430,10 @@ class SECXBRLClient:
         fallback_min_year: see _extract_annual_values.
         """
         ccy = units_key or self._detect_currency(facts_json, concept) or 'USD'
+        if concept == 'capex':
+            vals = self._resolve_capex_annual(facts_json, ccy, fallback_min_year)
+            if vals:
+                return vals, 'us-gaap', ccy
         tie_break = 'max' if concept in self._TIE_BREAK_MAX else 'first'
         for taxonomy_key, tag_map in self._TAXONOMIES:
             tags = tag_map.get(concept, [])
@@ -1441,6 +1445,93 @@ class SECXBRLClient:
             if vals:
                 return vals, taxonomy_key, ccy
         return {}, None, ccy
+
+    # Capital spending filed on its own cash-flow line, beside or instead of
+    # PP&E. Tags within an entry are alternatives, first wins: for oil and gas
+    # the drilling line comes before the one some filers use for acreage bought.
+    _CAPEX_FLEET = ('PaymentsToAcquireEquipmentOnLease',)
+    _CAPEX_LINES = (
+        ('PaymentsForFlightEquipment',),
+        ('PaymentsToAcquireMachineryAndEquipment',),
+        ('PaymentsToExploreAndDevelopOilAndGasProperties',
+         'PaymentsToAcquireOilAndGasPropertyAndEquipment'),
+    )
+    # "Other" than a line above, so always on top of it.
+    _CAPEX_OTHER = (('PaymentsToAcquireOtherPropertyPlantAndEquipment',),
+                    ('PaymentsToAcquireOtherProductiveAssets',))
+    # Used only when a year has none of the others: for most filers these are
+    # net of disposals, or acreage bought rather than wells drilled.
+    _CAPEX_LAST_RESORT = ('PaymentsForProceedsFromProductiveAssets',
+                          'PaymentsToAcquireOilAndGasProperty')
+
+    def _resolve_capex_annual(self, facts_json, units_key, fallback_min_year=None):
+        """Annual capital spending (US-GAAP), adding the lines a filer reports
+        outside PP&E.
+
+        Taking one tag read Alaska Air's 2025 as $216M of other property,
+        without $1.06B of aircraft; Herc as $157M without a $1.1B rental fleet;
+        EOG as $479M without $6.1B of wells. Per fiscal year:
+
+        1. PP&E tagged: PP&E, plus rental fleet (never inside PP&E: Trinity's
+           two sum to its ProductiveAssets total), plus any other line that
+           outgrew PP&E in some year and so cannot be a part of it. A
+           ProductiveAssets total caps the sum. It never replaces PP&E, since
+           it can include acquisitions (SBAC, MTDR).
+        2. Only ProductiveAssets tagged: that total, which holds every line.
+        3. Neither: the sum of the separate lines, or the single-tag read when
+           that is larger.
+
+        {} when no US-GAAP tag resolves; IFRS filers use the plain tag list.
+        """
+        def _read(tags):
+            return self._extract_annual_values(facts_json, list(tags), units_key=units_key)
+
+        def _first(tags):
+            out = {}
+            for tag in tags:
+                for y, v in _read((tag,)).items():
+                    if v > 0:
+                        out.setdefault(y, v)
+            return out
+
+        single = self._extract_annual_values(
+            facts_json, self._XBRL_TAG_MAP['capex'], units_key=units_key,
+            fallback_min_year=fallback_min_year)
+        ppe = _read(('PaymentsToAcquirePropertyPlantAndEquipment',))
+        total = _read(('PaymentsToAcquireProductiveAssets',))
+        fleet = _first(self._CAPEX_FLEET)
+        lines = [_first(tags) for tags in self._CAPEX_LINES]
+        other = [_first(tags) for tags in self._CAPEX_OTHER]
+        last = _first(self._CAPEX_LAST_RESORT)
+        beside_ppe = [fleet] + [
+            h for h in lines if any(v > ppe[y] for y, v in h.items() if y in ppe)]
+
+        out = {}
+        for y in sorted(set(single) | set(last) | set(ppe) | set(total)
+                        | {y for h in (fleet, *lines, *other) for y in h}):
+            if y in ppe:
+                extra = sum(h.get(y, 0.0) for h in beside_ppe)
+                out[y] = single.get(y, ppe[y])
+                if extra > 0:
+                    out[y] = ppe[y] + extra
+                    if total.get(y, 0.0) >= max(ppe[y], extra):
+                        out[y] = min(out[y], total[y])
+            elif y in total:
+                out[y] = single.get(y, total[y])
+            else:
+                parts = sum(h.get(y, 0.0) for h in (fleet, *lines, *other))
+                best = max(parts, single.get(y, 0.0))
+                # A rounding error beside the last resort is a fleet owner's
+                # offices (INSW $1M against $340M of vessels, HTZ $97M
+                # against $2.0B of cars).
+                if best < 0.1 * last.get(y, 0.0):
+                    best = last[y]
+                # A filer that drops its main tag can keep a minor one (GATX:
+                # $30M of $1.7B). Better no figure, as before, than that.
+                before = [out[k] for k in sorted(out)[-3:]]
+                if y in single or not before or best >= 0.2 * max(before):
+                    out[y] = best
+        return out
 
     def _resolve_revenue_annual(self, facts_json, units_key=None):
         """Whole-company revenue per fiscal year, (values, currency).
@@ -2416,4 +2507,9 @@ class SECXBRLClient:
             # foreign filer took the XBRL path at all.
             'reporting_currency': reporting_ccy,
             'fx_converted':      reporting_ccy != 'USD',
+            # True when 'Total Debt' is the 0 written above for a filer with
+            # no mapped debt tag: an assumption, which another source can
+            # overrule (analyze_stock._drop_wrong_zero_debt).
+            'debt_assumed_zero': not debt_tagged,
+            'lender':            lender,
         }

@@ -136,6 +136,14 @@ GitHub Pages (`pages-live`) is still the public primary site until it is
 retired, and the repo is public, so the report stays readable there until you
 do this. Once 08b has been green for a few nights:
 
+The nightly run no longer needs GitHub Pages: `run_daily.sh` takes its live
+check, its alert links and its pass/fail from the Cloudflare site, and the bond
+model's `fetch_equity_snapshot.py` signs in to GitHub. It still pushes
+`pages-live`, which builds `docs/` for both sites. If you keep that push,
+disable the deploy workflow (`gh workflow disable deploy-pages.yml`) when you
+unpublish Pages: its `enablement: true` would otherwise try to turn Pages back on
+every night.
+
 1. Follow the P4c runbook's "Retiring GitHub Pages" step. Make 08b blocking,
    drop the `pages-live` push from step 08, delete
    `.github/workflows/deploy-pages.yml`, unpublish Pages in the repo settings,

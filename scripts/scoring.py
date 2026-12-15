@@ -763,6 +763,31 @@ def _is_debt_free(r):
             and debt / assets < INT_COV_DEBT_FREE_MAX_DEBT_TO_ASSETS)
 
 
+# What a pending spin-off voids: every fair value and every ratio that sets the
+# old company's statements against the new company's price.
+_SPIN_OFF_VOID = (
+    'dcf_fv', '_dcf_fv_preblend', '_multiples_fv', 'dcf_sens_range', 'epv_fv',
+    'epv_growth_fv', 'rim_fv', 'ddm_fv', 'nav_fv', 'nav_mos', '_fv_effective',
+    '_price_fv', 'mos', 'fv_dispersion', 'p_tbv', 'mult_vs_hist', 'fcf_yield',
+    'pfcf', 'ebit_ev', 'shareholder_yield', 'mc_p10_fv', 'mc_p90_fv',
+    'mc_quantiles', 'mc_cv', 'mc_confidence', 'mc_price_pctile',
+    'mc_prob_above_price', 'implied_growth', 'implied_vs_estimated',
+    'implied_growth_z')
+
+
+def _hold_spin_off_valuation(r):
+    """Blank the valuation of a row whose statements predate a large spin-off
+    (data/splits.pending_spin_off) and mark its gates stale, so they leave
+    their category's average instead of scoring 0 or, as CTVA's did, full
+    marks. The next annual report clears it."""
+    for f in _SPIN_OFF_VOID:
+        if f in r:
+            r[f] = None
+    r['_fv_source'] = 'spin_off'
+    r['_stale_inputs'] = sorted(set(r.get('_stale_inputs') or ())
+                                | (_GATE_FIELDS & set(_SPIN_OFF_VOID)))
+
+
 def prepare_scoring_fields(results):
     """Populate derived fields shared by gates and continuous scoring."""
     _compute_pool_share_trajectory(results)
@@ -978,6 +1003,9 @@ def prepare_scoring_fields(results):
             r['roic_trend_slope'] = roic_by_year[sorted_years[-1]] - roic_by_year[sorted_years[0]]
         else:
             r['roic_trend_slope'] = None
+
+        if r.get('spin_off'):
+            _hold_spin_off_valuation(r)
 
     # Trap overlay LAST: it consumes fields derived in the loop above
     # (fv_dispersion, incremental_roic, margin_vs_hist, roic_trend_slope,
@@ -1201,6 +1229,12 @@ def compute_continuous_scores(results, params=None):
         applicable_gates = 0
         covered_gates = 0
         for gate in GATES:
+            # A valuation held back for a spin-off leaves the average whole: a
+            # gate that also cannot apply (MIDD's P/TBV) would otherwise be
+            # all that is left of the category, at 0.
+            if r.get('spin_off') and skip_stale and _gate_stale(gate, r):
+                r[_score_key(gate.name)] = None
+                continue
             if not _gate_applicable(gate, r):
                 # Inapplicable → score stays None so matrix cells render
                 # N/A rather than a misleading 0.0.
@@ -1435,7 +1469,11 @@ def _rating_cap_for_row(row, params=None):
     # fallback when the DCF didn't resolve) — keying on dcf_fv alone
     # unconditionally capped every DCF-less name at HOLD, defeating the
     # consensus fallback's documented purpose.
-    if row.get('price') is None or row.get('_fv_effective') is None:
+    if row.get('spin_off'):
+        add('HOLD', f"spun off {row['spin_off']['gone']:.0%} of its value on "
+                    f"{row['spin_off']['date']}, after its last annual report: "
+                    "no fair value until the next one")
+    elif row.get('price') is None or row.get('_fv_effective') is None:
         add('HOLD', 'missing price or fair value')
     elif mos is not None:
         # MoS carries the price-vs-fair-value signal that Price/FV used to
