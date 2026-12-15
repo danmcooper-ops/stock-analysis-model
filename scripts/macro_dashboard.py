@@ -344,7 +344,9 @@ BOARD_WINDOWS = (('1d', None), ('1w', 7), ('1m', 30), ('ytd', 'ytd'),
 BOARD_BASE_LOOKBACK_DAYS = 10
 BOARD_SOURCE = {'yf': 'Yahoo Finance', 'fred': 'FRED',
                 'fx': 'Yahoo Finance, FRED H.10'}
-BOARD_HISTORY_YEARS = 5
+# The same window as the section pages' daily series, so every Macro chart can
+# be read over one shared range.
+BOARD_HISTORY_YEARS = 20
 BOARD_SPARK_DAYS = 365
 
 # Headline tiles on the Overview sub-tab, in display order.
