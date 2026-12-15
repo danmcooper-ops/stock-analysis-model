@@ -628,12 +628,14 @@ SCREENER_AMOUNTS = (
     ('st_operating_income', 'operating_income', True), ('st_net_income', 'net_income', True),
     ('st_ocf', 'operating_cash_flow', True), ('st_capex', 'capex', True),
     ('st_fcf', 'fcf', True), ('st_cash', 'cash', False),
-    ('st_total_assets', 'total_assets', False), ('st_total_debt', 'total_debt', False),
-    ('st_equity', 'total_equity', False),
+    ('st_total_assets', 'total_assets', False), ('st_equity', 'total_equity', False),
 )
+# Debt, the share count and the operating-margin change are not published:
+# the screener already has Total Debt, Shares Out and Margin Trend from the
+# nightly, and one figure per idea reads better than two that disagree.
 SCREENER_KEYS = tuple(k for k, _i, _f in SCREENER_AMOUNTS) + (
-    'st_shares', 'st_fy', 'st_years', 'st_rev_growth_yrs', 'st_fcf_pos_yrs',
-    'st_first_fcf_pos', 'st_shares_chg_10y', 'st_rev_cagr_15y', 'st_op_margin_chg_5y')
+    'st_fy', 'st_years', 'st_rev_growth_yrs', 'st_fcf_pos_yrs',
+    'st_first_fcf_pos', 'st_shares_chg_10y', 'st_rev_cagr_15y')
 _SCREENER_ITEMS = tuple(i for _k, i, _f in SCREENER_AMOUNTS) + (
     'shares_outstanding', 'wavg_diluted')
 
@@ -708,8 +710,6 @@ def screener_fields(store_dir, ciks, fx=None, splits=None):
                 row[key] = v * rate
         share_item = 'shares_outstanding' if d.get('shares_outstanding') else 'wavg_diluted'
         shares = d.get(share_item) or {}
-        if shares.get(fy):
-            row['st_shares'] = shares[fy]
         old = first.get((cik, share_item), {}).get(fy - 10)
         new_end = first.get((cik, share_item), {}).get(fy, (None, None))[1]
         if old and old[0] and shares.get(fy) and new_end:
@@ -723,16 +723,13 @@ def screener_fields(store_dir, ciks, fx=None, splits=None):
             # 0.55x): more likely an unseen split than ten years of issuance.
             if events is not None or 1 / 1.8 < chg + 1 < 1.8:
                 row['st_shares_chg_10y'] = chg
-        rev, fcf, oi = d.get('revenue', {}), d.get('fcf', {}), d.get('operating_income', {})
+        rev, fcf = d.get('revenue', {}), d.get('fcf', {})
         if fy in rev:
             row['st_rev_growth_yrs'] = _run_length(
                 fy, lambda y, r=rev: y in r and y - 1 in r and r[y] > r[y - 1])
             start = next((y for y in range(fy - 15, fy - 9) if rev.get(y, 0) > 0), None)
             if start is not None and rev[fy] > 0:
                 row['st_rev_cagr_15y'] = (rev[fy] / rev[start]) ** (1 / (fy - start)) - 1
-            if rev.get(fy) and rev.get(fy - 5) and fy in oi and fy - 5 in oi \
-                    and rev[fy] > 0 and rev[fy - 5] > 0:
-                row['st_op_margin_chg_5y'] = oi[fy] / rev[fy] - oi[fy - 5] / rev[fy - 5]
         if fy in fcf:
             run = _run_length(fy, lambda y, f=fcf: f.get(y, 0) > 0)
             row['st_fcf_pos_yrs'] = run

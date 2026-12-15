@@ -325,13 +325,11 @@ def test_a_sectors_failure_costs_only_the_sectors_file(tmp_path, monkeypatch):
 # --- the screener (app/screener.json) ---------------------------------------
 
 def _template_table_columns():
-    """Every column key of the report's Financial Data tabs (TC, plus the
-    separately assigned TC.mkt), as the app's screener spec is generated."""
+    """Every column key of the report's Financial Data tabs (TC), as the
+    app's screener spec is generated."""
     src = open(os.path.join(REPO, 'templates', 'report.html'), encoding='utf-8').read()
     start = src.index('var TC={')
     block = src[start:src.index('\n};', start)]
-    mkt = src.index('TC.mkt=')
-    block += src[mkt:src.index('\n', mkt)]
     return {k for k in re.findall(r"\{k:'([A-Za-z0-9_]+)'", block)} - {'ticker'}
 
 
