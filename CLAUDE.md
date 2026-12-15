@@ -426,6 +426,26 @@ ruff check .
   Gross of fleet disposals, as URI's and Ryder's totals are. Not covered: REIT
   property purchases, and filers using their own tags (ADT, CAR). Tests:
   `tests/test_capex_lines.py`.
+- **Revenue that is one slice of the total (`SECXBRLClient._correct_revenue_slice`,
+  `REVENUE_SLICE_MAX`=0.25, 2026-12-15):** the first revenue tag can hold one
+  line of several (VRRM's product sales, $133M of $979M; ATHM $49M of $966M;
+  CPT $13M of $1.59B), which put operating margins above 100% (FINV 22,856%)
+  and broke revenue growth and volatility. Per year, a figure under 25% of a
+  better total is replaced: the ASC 606 total (SalesRevenueNet before 2018);
+  RevenuesNetOfInterestExpense, also where nothing else is tagged (PFSI, RKT,
+  BFH); for a deposit-taker with no noninterest income line, plus net
+  interest income (FVCB); for a property owner, plus operating lease income
+  (CPT). An IFRS insurer whose Revenue is under half its InsuranceRevenue
+  (MFC) is left blank. Negative totals are kept. An IFRS filer whose gross
+  interest income exceeds its revenue and whose interest expense is over
+  half of that income is a lender (RY, TD tag no net interest line;
+  `_reports_net_interest_income`): RY's deposit interest no longer lands in
+  operating income (margin 145% to 38%), and TD's funding debt is no longer
+  subtracted (effective value $74 to $135). Measured on 58
+  filers, 2026-12-15: 337 scores change, 327 up, median +0.3, range -2.8 to
+  +12.2; companies outside the 58 move at most 0.6. Not covered: sale gains
+  inside REIT figures (CPT's DCF then reads about twice its price). Tests:
+  `tests/test_revenue_slice.py`.
 - **Split restatement (`data/splits.py`):** companyfacts keep each share
   count and EPS as filed, so a series mixes pre- and post-split bases
   (GOOGL's period-end shares read 691M to FY20, 13.24B from FY21), which
