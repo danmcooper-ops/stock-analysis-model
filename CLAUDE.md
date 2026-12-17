@@ -1645,10 +1645,11 @@ ruff check .
   key). Yahoo rows: five years of closes cached per day plus a 5-day batch
   download per tick; FX rows: the FX store plus today's `<CCY>USD=X`; rates
   rows are the nightly ones copied (FRED is daily). Rows carry no `hist`
-  (~22 KB). The app overlays it on the nightly board. Started by the desktop
-  app task `the-live-markets-board` (weekdays 09:25) through
-  `scheduled-tasks/live-markets/mac_run.sh`, which launches the loop detached
-  and reports the previous day's RESULT line. Each tick also uploads
+  (~22 KB). The app overlays it on the nightly board. Started by launchd
+  (`scheduled-tasks/mac-mini/com.stockmodel.livemarkets.plist`, weekdays
+  09:25; the Claude app task `the-live-markets-board` until 2026-12-15)
+  through `scheduled-tasks/live-markets/mac_run.sh`, which launches the loop
+  detached. The daily triage reports the previous session's RESULT line. Each tick also uploads
   **live company prices** (2026-11-22): every ticker in `app/manifest.json`
   quoted through Yahoo's batch `v7/finance/quote` (yfinance's `YfData`, 200
   symbols a call, ~20 calls, ~2 s) as `{as_of, updated, night, q: {TICKER:

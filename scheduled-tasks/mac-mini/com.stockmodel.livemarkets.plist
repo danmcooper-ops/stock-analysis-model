@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  Live Markets board for the iOS app: runs ../live-markets/mac_run.sh at 9:25
+  on weekdays. It starts scripts/live_markets.py (the "loop" mode) detached,
+  which updates every 15 minutes from 9:30 to 16:15 ET and exits. The launcher
+  starts nothing on a market holiday or when a loop is already running.
+  Replaces the Claude app task the-live-markets-board (paused 2026-12-15).
+  Install:
+    cp scheduled-tasks/mac-mini/com.stockmodel.livemarkets.plist ~/Library/LaunchAgents/
+    launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.stockmodel.livemarkets.plist
+  Restart a loop that died mid-session:
+    launchctl kickstart gui/$(id -u)/com.stockmodel.livemarkets
+  launchd fires in the machine's local time, assumed to be America/New_York.
+  Cloudflare keys come from the repo's .env. The daily triage reports the
+  previous session's result from output/live/loop-<date>.log.
+-->
+<plist version="1.0">
+<dict>
+    <key>Label</key>
+    <string>com.stockmodel.livemarkets</string>
+    <key>ProgramArguments</key>
+    <array>
+        <string>/bin/bash</string>
+        <string>/Users/dmcooper/Projects/Workspace Folder/scheduled-tasks/live-markets/mac_run.sh</string>
+    </array>
+    <key>WorkingDirectory</key>
+    <string>/Users/dmcooper/Projects/Workspace Folder</string>
+    <key>StartCalendarInterval</key>
+    <array>
+        <dict><key>Weekday</key><integer>1</integer><key>Hour</key><integer>9</integer><key>Minute</key><integer>25</integer></dict>
+        <dict><key>Weekday</key><integer>2</integer><key>Hour</key><integer>9</integer><key>Minute</key><integer>25</integer></dict>
+        <dict><key>Weekday</key><integer>3</integer><key>Hour</key><integer>9</integer><key>Minute</key><integer>25</integer></dict>
+        <dict><key>Weekday</key><integer>4</integer><key>Hour</key><integer>9</integer><key>Minute</key><integer>25</integer></dict>
+        <dict><key>Weekday</key><integer>5</integer><key>Hour</key><integer>9</integer><key>Minute</key><integer>25</integer></dict>
+    </array>
+    <key>AbandonProcessGroup</key>
+    <true/>
+    <key>StandardOutPath</key>
+    <string>/Users/dmcooper/Library/Logs/StockModel/live_markets.log</string>
+    <key>StandardErrorPath</key>
+    <string>/Users/dmcooper/Library/Logs/StockModel/live_markets.log</string>
+    <key>ProcessType</key>
+    <string>Background</string>
+</dict>
+</plist>
