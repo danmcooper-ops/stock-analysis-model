@@ -17,7 +17,8 @@ import pytest
 
 
 from data.sec_xbrl_client import SECXBRLClient
-from scripts.analyze_stock import _ensure_fundamental_growth, run_forward_dcf
+from scripts.analyze_stock import (_ensure_fundamental_growth, derive_edgar_metrics,
+                                   run_forward_dcf)
 
 
 def _pinned(table):
@@ -108,6 +109,24 @@ class TestOperatingIncomeDerivation:
         })
         assert h['pretax_income_history'] == {y: 190.0 for y in YEARS}
         assert h['operating_income_history'] == {y: 200.0 for y in YEARS}
+
+    def test_shape_follows_the_same_two_steps(self):
+        """The shape builder used to fill pretax after operating income, so
+        CASY's and PSX's statements had no operating income after 2019/2020
+        while the history did."""
+        c = _make_client()
+        c._cache['TEST'] = _company_facts({
+            'Revenues':                {y: 1000.0 for y in YEARS},
+            'NetIncomeLoss':           {y: 150.0 for y in YEARS},
+            'IncomeTaxExpenseBenefit': {y: 40.0 for y in YEARS},
+            'InterestExpense':         {y: 10.0 for y in YEARS},
+            'OperatingIncomeLoss':     {2021: 205.0},
+        })
+        inc = c.build_yfinance_shape('TEST')['income_statement']
+        got = {col.year: inc[col]['Operating Income'] for col in inc.columns}
+        assert got == {2021: 205.0, 2022: 200.0, 2023: 200.0, 2024: 200.0}
+        # a tagged operating line still sets pretax, as before
+        assert inc[inc.columns[-1]]['Pretax Income'] == 195.0
 
     def test_nothing_derived_without_inputs(self):
         h = _history({
@@ -200,6 +219,78 @@ class TestGrossProfitDerivation:
             'NetIncomeLoss': {y: 150.0 for y in YEARS},
         })
         assert h['gross_profit_history'] == {}
+
+    def _gp(self, **tags):
+        return _history({'Revenues': {y: 1000.0 for y in YEARS},
+                         'NetIncomeLoss': {y: 150.0 for y in YEARS},
+                         **{t: {y: v for y in YEARS} for t, v in tags.items()}})
+
+    def test_goods_and_services_costs_are_summed(self):
+        """INTU FY2017: $120M of goods, $677M of services."""
+        h = self._gp(CostOfGoodsSold=23.0, CostOfServices=131.0)
+        assert h['cost_of_revenue_history'][2024] == 154.0
+        assert h['gross_profit_history'][2024] == 846.0
+
+    def test_a_total_is_not_added_to_its_parts(self):
+        h = self._gp(CostOfRevenue=154.0, CostOfGoodsSold=23.0, CostOfServices=131.0)
+        assert h['gross_profit_history'][2024] == 846.0
+
+    def test_larger_of_two_totals(self):
+        h = self._gp(CostOfRevenue=471.0, CostOfGoodsAndServicesSold=559.0)
+        assert h['gross_profit_history'][2024] == 441.0
+
+    def test_separate_amortization_is_not_added(self):
+        """Usually a disclosure of what the cost line already holds."""
+        h = self._gp(CostOfGoodsAndServicesSold=400.0,
+                     CostOfGoodsAndServicesSoldAmortization=50.0)
+        assert h['gross_profit_history'][2024] == 600.0
+
+    def test_costs_that_do_not_add_up_leave_no_gross_profit(self):
+        h = self._gp(CostOfGoodsAndServicesSold=300.0, OperatingExpenses=200.0,
+                     OperatingIncomeLoss=100.0)
+        assert h['gross_profit_history'] == {}
+        assert h['gross_profit_partial_years'] == list(YEARS)
+        assert h['cost_of_revenue_history'][2024] == 300.0  # still what was filed
+        ok = self._gp(CostOfGoodsAndServicesSold=300.0, OperatingExpenses=600.0,
+                      OperatingIncomeLoss=100.0)
+        assert ok['gross_profit_history'][2024] == 700.0
+
+    def test_implausible_margin_needs_unexplained_costs_too(self):
+        restaurant = self._gp(CostOfGoodsAndServicesSold=20.0, OperatingIncomeLoss=80.0,
+                              SellingGeneralAndAdministrativeExpense=60.0)
+        assert restaurant['gross_profit_history'] == {}
+        biotech = self._gp(CostOfGoodsAndServicesSold=20.0, OperatingIncomeLoss=80.0,
+                           SellingGeneralAndAdministrativeExpense=300.0,
+                           ResearchAndDevelopmentExpense=600.0)
+        assert biotech['gross_profit_history'][2024] == 980.0
+
+    def test_tagged_gross_profit_survives_the_checks(self):
+        h = self._gp(CostOfGoodsAndServicesSold=300.0, OperatingExpenses=200.0,
+                     OperatingIncomeLoss=100.0, GrossProfit=300.0)
+        assert h['gross_profit_history'][2024] == 300.0
+        assert h['gross_profit_partial_years'] == []
+
+    def test_partial_cost_leaves_the_margins_gate_out(self):
+        m = derive_edgar_metrics(self._gp(
+            CostOfGoodsAndServicesSold=300.0, OperatingExpenses=200.0,
+            OperatingIncomeLoss=100.0))
+        assert m['gross_margin_trend'] is None
+        assert 'gross_margin_trend' in m['stale_edgar_fields']
+
+    def test_partial_latest_year_drops_the_trend_before_it(self):
+        eh = {'revenue_history': {y: 1000.0 for y in range(2018, 2026)},
+              'gross_profit_history': {y: 600.0 for y in range(2018, 2025)},
+              'gross_profit_partial_years': [2025]}
+        m = derive_edgar_metrics(eh)
+        assert m['gross_margin_trend'] is None and m['gross_margin_avg_5y'] is None
+        assert m['stale_edgar_fields'] == ['gross_margin_trend']
+
+    def test_old_partial_years_do_not_turn_stale_into_missing(self):
+        """KFY: its cost line ended in 2018 and most of it was partial."""
+        eh = {'revenue_history': {y: 1000.0 for y in range(2014, 2026)},
+              'gross_profit_history': {2018: 600.0},
+              'gross_profit_partial_years': [2015, 2016, 2017]}
+        assert derive_edgar_metrics(eh)['stale_edgar_fields'] == ['gross_margin_trend']
 
     def test_derived_series_follows_fx_conversion(self, monkeypatch):
         """Derivation runs in the reporting currency, before the FX pass, so

@@ -49,8 +49,8 @@ every coin in ``crypto.json`` (``<SYMBOL>-USD``) and the index funds in
 previous close. The day is kept in ``output/live/intraday.json`` between
 ticks, so a restarted loop carries on where it left off.
 
-Run by the Claude desktop-app task ``the-live-markets-board`` (weekdays
-09:25 ET), which starts ``--loop`` detached. Needs CLOUDFLARE_API_TOKEN,
+Run by launchd (``com.stockmodel.livemarkets``, weekdays 09:25 ET) through
+``scheduled-tasks/live-markets/mac_run.sh``, which starts ``--loop`` detached. Needs CLOUDFLARE_API_TOKEN,
 CLOUDFLARE_ACCOUNT_ID and CF_LIVE_KV_NAMESPACE (environment or .env).
 """
 import argparse

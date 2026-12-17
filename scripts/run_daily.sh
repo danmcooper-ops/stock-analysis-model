@@ -422,6 +422,17 @@ if wants analyze; then
   if has_supabase; then
     run sec_cache_save soft "$VPY" scripts/sec_cache.py save
   fi
+  # The line-item store (data/xbrl_store.py): re-read the filers whose
+  # companyfacts the analysis just refetched, before the render reads it for
+  # the Screener's Statements columns. Only once it has been built
+  # (scripts/build_xbrl_store.py backfill); soft, so a failure leaves
+  # yesterday's figures. Saturdays also copy its Parquet to Supabase Storage.
+  if [ -f output/xbrl/build.json ]; then
+    run xbrl_store soft "$VPY" scripts/build_xbrl_store.py update
+    if [ "$(date +%u)" = 6 ] && has_supabase; then
+      run xbrl_store_backup soft "$VPY" scripts/build_xbrl_store.py backup
+    fi
+  fi
 fi
 
 if [ "$DRY_RUN" = 0 ] && [ ! -f "$SNAPSHOT" ]; then

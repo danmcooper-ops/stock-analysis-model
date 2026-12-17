@@ -15,7 +15,7 @@ from models.quality import (calculate_net_debt_ebitda, get_ev_to_equity_bridge,
                             get_net_debt)
 from models.ratios import calculate_wacc, compute_ratios
 from scripts.analyze_stock import (_FX_INFO_STATEMENT_FIELDS, _debt_levels,
-                                   _drop_wrong_zero_debt,
+                                   _debt_replacement, _drop_partial_debt, _drop_wrong_zero_debt,
                                    _known_debt_history,
                                    _info_with_annual_debt)
 
@@ -192,6 +192,43 @@ class TestMissingDebtLine:
                 'total_assets_history': {'2025': 1000.0},
                 'revenue_history': {'2025': 900.0}}}) is free
 
+    def _roic(self, yahoo, **info):
+        """Five years of equity 100, EBIT 10 and no debt tag, with *yahoo*
+        ({period end: debt}) beside them."""
+        from models.ratios import calculate_roic
+        cols = [pd.Timestamp(year=y, month=12, day=31) for y in range(2025, 2020, -1)]
+        bs = pd.DataFrame({c: {'Stockholders Equity': 100.0, 'Total Debt': 0.0} for c in cols})
+        inc = pd.DataFrame({c: {'Operating Income': 10.0, 'Pretax Income': 10.0,
+                                'Tax Provision': 0.0} for c in cols})
+        yf_bs = pd.DataFrame({pd.Timestamp(d): {'Total Debt': v} for d, v in yahoo.items()})
+        # A January year-end: the column labelled 2025 closes in 2026.
+        full = _info_with_annual_debt(info, yf_bs, bs, {y: f'{y + 1}-01-31' for y in range(2021, 2026)})
+        bs, full = _drop_wrong_zero_debt({'balance_sheet': bs, 'debt_assumed_zero': True}, full)
+        return calculate_roic({'balance_sheet': bs, 'income_statement': inc, 'info': full})
+
+    def test_roic_counts_each_years_debt(self):
+        """GM read 24% on equity alone, about 5% with its debt."""
+        r = self._roic({'2026-01-31': 400.0, '2025-01-31': 300.0, '2024-01-31': 100.0})
+        assert r['invested_capital_by_year'] == {'2023': 200.0, '2024': 400.0, '2025': 500.0}
+        assert r['roic_median_5y'] == pytest.approx(10 / 300)       # 2021-22 are unknown, not debt-free
+
+    def test_roic_keeps_the_years_of_a_trivial_borrower(self):
+        r = self._roic({'2026-01-31': 2.0})
+        assert len(r['roic_by_year']) == 5 and r['invested_capital_by_year']['2021'] == 100.0
+
+    def test_roic_debt_follows_the_converted_newest_year(self):
+        from models.field_keys import debt_by_year
+        col = pd.Timestamp('2025-12-31')
+        bs = pd.DataFrame({c: {'Stockholders Equity': 1.0, 'Total Debt': None}
+                           for c in (col, pd.Timestamp('2024-12-31'))}, dtype=float)
+        got = debt_by_year({'balance_sheet': bs, 'info': {
+            '_annualDebtExLeases': 4.0, '_annualDebtHistory': {2025: 1.0, 2024: .5}}})
+        assert list(got.values()) == [4.0, 2.0]
+
+    def test_roic_of_a_lender_is_unchanged(self):
+        r = self._roic({'2026-01-31': 400.0}, sector='Financial Services')
+        assert r['roic_median_5y'] == pytest.approx(0.1)
+
     def test_real_zeros_are_kept(self):
         for fin in (self._zero(0.0), self._zero(300.0, leases=300.0),
                     self._zero(450.0, assumed=False)):
@@ -223,3 +260,96 @@ class TestMissingDebtLine:
         fin = self._no_cash('Financial Services')
         assert get_net_debt(fin) == pytest.approx(500.0)
         assert get_ev_to_equity_bridge(fin) == pytest.approx(500.0)
+
+
+class TestPartialDebt:
+    """VNO: $2.3B of tagged notes, $7.2B with the mortgages beside them."""
+
+    def _run(self, ours, yahoo, interest=15e6, ccy='USD', **info):
+        cols = [pd.Timestamp(year=y, month=12, day=31) for y in range(2025, 2025 - len(ours), -1)]
+        bs = pd.DataFrame({c: {'Total Debt': d * 1e6, 'Stockholders Equity': 4e8,
+                               'Cash And Cash Equivalents': 5e7} for c, d in zip(cols, ours, strict=True)})
+        inc = pd.DataFrame({c: {'Interest Expense': interest, 'Operating Income': 8e7,
+                                'Pretax Income': 6e7, 'Tax Provision': 0.0} for c in cols})
+        sec = {'balance_sheet': bs, 'income_statement': inc, 'reporting_currency': ccy}
+        yf_bs = pd.DataFrame({pd.Timestamp(f'{y}-12-31'): {'Total Debt': d * 1e6} for y, d in yahoo.items()})
+        full = _info_with_annual_debt(info, yf_bs, bs, {c.year: f'{c.year}-12-31' for c in cols})
+        bs2, full = _drop_partial_debt(sec, bs, full)
+        assert bs['Total Debt':'Total Debt'].iloc[0].notna().all()      # the input is not touched
+        return {'balance_sheet': bs2, 'income_statement': inc, 'info': full}
+
+    def test_yahoos_larger_debt_takes_over_everywhere(self):
+        from models.ratios import calculate_roic
+        fin = self._run([100, 90, 80], {2025: 300, 2024: 280})
+        assert get_total_debt(fin) == (300e6, 'yf_annual')
+        assert get_net_debt(fin) == pytest.approx(250e6)
+        # 2023 rests on the same one line and Yahoo has no figure: unknown.
+        assert calculate_roic(fin)['invested_capital_by_year'] == {'2024': 630e6, '2025': 650e6}
+        assert fin['info']['_secPartialDebt'] == {2025: 300e6, 2024: pytest.approx(280e6), 2023: None}
+
+    def test_a_year_that_agrees_is_kept_and_so_are_those_before_it(self):
+        fin = self._run([100, 280, 270], {2025: 300, 2024: 280})
+        assert fin['balance_sheet'].loc['Total Debt'].iloc[1:].tolist() == [280e6, 270e6]
+
+    @pytest.mark.parametrize('kw', [
+        {'interest': 100e6}, {'interest': 1e6}, {'interest': None},     # 33%, 0.3%, not filed
+        {'ccy': 'EUR'}, {'financialCurrency': 'JPY'},
+        {'sector': 'Financial Services'}, {'industry': 'REIT - Mortgage'},
+        {'industry': 'Auto & Truck Dealerships'}])
+    def test_ours_is_kept_without_support(self, kw):
+        assert get_total_debt(self._run([100], {2025: 300}, **kw)) == (100e6, 'statements')
+
+    def test_net_interest_income_does_not_make_a_lender(self):
+        from models.field_keys import borrows_to_lend
+        assert not borrows_to_lend({'sector': 'Healthcare', 'industry': 'Diagnostics & Research'}, True)   # WAT
+        assert not borrows_to_lend({'sector': 'Real Estate', 'industry': 'REIT - Retail'}, True)           # BFS
+        assert borrows_to_lend({'sector': 'Real Estate', 'industry': ''}, True)
+
+    def test_ours_is_kept_for_a_small_gap_or_another_year(self):
+        assert get_total_debt(self._run([250], {2025: 300}))[1] == 'statements'
+        assert get_total_debt(self._run([1], {2025: 15}, interest=1e6))[1] == 'statements'
+        assert get_total_debt(self._run([100], {2024: 300}))[1] == 'statements'
+
+    def test_a_smaller_yahoo_figure_never_wins(self):
+        assert get_total_debt(self._run([300], {2025: 100})) == (300e6, 'statements')
+
+
+class TestDebtReplacementIsRecorded:
+    SEC = 'sec_xbrl+yfinance'
+
+    def test_each_reason(self):
+        blank = _levered({'totalDebt': 450.0})
+        assert _debt_replacement(blank, self.SEC) == {
+            'reason': 'blank', 'from': None, 'to': 450.0, 'source': 'yf_info'}
+        zero = TestMissingDebtLine()._zero(450.0)
+        assert _debt_replacement(zero, self.SEC) == {
+            'reason': 'assumed_zero', 'from': 0.0, 'to': 450.0, 'source': 'yf_annual'}
+        partial = TestPartialDebt()._run([100], {2025: 300})
+        assert _debt_replacement(partial, self.SEC) == {
+            'reason': 'partial', 'from': 100e6, 'to': 300e6, 'source': 'yf_annual'}
+
+    def test_nothing_to_record(self):
+        assert _debt_replacement(_levered({'totalDebt': 450.0}, debt=100.0), self.SEC) is None    # as filed
+        assert _debt_replacement(_levered({}), self.SEC) is None                                  # unknown
+        assert _debt_replacement(_levered({'totalDebt': 450.0}), 'yfinance') is None              # all Yahoo's
+
+    def test_the_run_counts_them_from_its_rows(self):
+        from data.provenance import ProvenanceRecorder
+        rows = [{'debt_replaced': 'blank'}, {'debt_replaced': 'blank'}, {'debt_replaced': 'partial'}, {}]
+        assert ProvenanceRecorder('2026-12-14').run_block(rows)['debt_replaced'] == {'blank': 2, 'partial': 1}
+        assert ProvenanceRecorder('2026-12-14').run_block([])['debt_replaced'] == {}
+
+    @pytest.mark.parametrize('was, now, warns', [(100, 160, True), (100, 40, True), (100, 115, False),
+                                                 (10, 30, False), (0, 400, False)])
+    def test_a_jump_is_called_out(self, was, now, warns, caplog):
+        import types
+
+        from scripts.analyze_stock import _run_quality_summary
+
+        def rows(n):
+            return [{'ticker': str(i), 'price': 1.0, 'sector': 'Technology', 'company_name': 'X',
+                     'debt_replaced': 'blank' if i < n else None} for i in range(500)]
+        with caplog.at_level('WARNING'):
+            _run_quality_summary(0.05, 'live', types.SimpleNamespace(total=0, fabricated=0),
+                                 results=rows(now), prior_rows=rows(was))
+        assert ('yfinance supplied the debt of' in caplog.text) is warns

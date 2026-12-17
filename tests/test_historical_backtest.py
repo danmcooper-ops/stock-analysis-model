@@ -181,6 +181,69 @@ class TestMeasure:
         assert hb.composite(f, growth).iloc[0] == pytest.approx(60.0)
 
 
+    def test_a_gate_left_out_leaves_its_category(self):
+        """Live drops an old figure's gate from the average; counting it 0 is
+        what a missing one gets."""
+        f = _frame()
+        for g in hb.REBUILT:
+            f['s:' + g.name], f['x:' + g.name] = 60.0, False
+        f['s:' + self.G] = np.nan
+        missing = hb.composite(f).iloc[0]
+        f['x:' + self.G] = True
+        assert missing < 60.0 and hb.composite(f).iloc[0] == pytest.approx(60.0)
+        assert hb.composite(f.drop(columns=[c for c in f if c.startswith('x:')])).iloc[0] == missing
+
+
+class TestUnknownDebt:
+    def _shape(self, debt, interest, assumed=False, equity=1000.0):
+        cols = [pd.Timestamp(year=y, month=12, day=31) for y in (2015, 2014, 2013)]
+        return {'balance_sheet': pd.DataFrame(
+                    [debt, [equity] * 3], columns=cols, index=['Total Debt', 'Stockholders Equity'], dtype=float),
+                'income_statement': pd.DataFrame(
+                    [interest], columns=cols, index=['Interest Expense'], dtype=float),
+                'debt_assumed_zero': assumed}
+
+    def test_interest_without_debt_is_doubted(self):
+        s = self._shape([0.0, 0.0, 0.0], [30.0, 1.0, None], assumed=True)
+        assert hb.unknown_debt_years(s, {}) == {2015}           # 2014: 0.1% of equity
+        assert hb.unknown_debt_years(s, {2013: 30.0}) == {2015, 2013}
+
+    def test_a_reported_zero_is_believed(self):
+        assert hb.unknown_debt_years(self._shape([0.0, 0.0, 0.0], [30.0] * 3), {}) == set()
+
+    def test_a_blank_without_interest_follows_the_other_years(self):
+        assert hb.unknown_debt_years(self._shape([None, 500.0, 500.0], [None] * 3), {}) == {2015}
+        assert hb.unknown_debt_years(self._shape([None, 10.0, 0.0], [None] * 3), {}) == set()
+
+    def test_readers_see_unknown_not_zero(self):
+        from models.quality import get_net_debt
+        from models.ratios import calculate_roic
+        s = self._shape([None, None, 500.0], [30.0, 1.0, 30.0])
+        s['balance_sheet'].loc['Cash And Cash Equivalents'] = 100.0
+        s['income_statement'].loc['Operating Income'] = 140.0
+        info = {'sector': 'Technology'}
+
+        class Sec:
+            def _extract_annual_values(self, *a, **k):
+                return {}
+        assert hb._mark_unknown_debt(Sec(), {}, s, info) == {2015}
+        fin = {'balance_sheet': s['balance_sheet'], 'income_statement': s['income_statement'], 'info': info}
+        assert get_net_debt(fin) is None
+        assert set(calculate_roic(fin)['roic_by_year']) == {'2014', '2013'}
+        assert s['balance_sheet'].loc['Total Debt'].iloc[1] == 0.0
+        bank = self._shape([None] * 3, [30.0] * 3)
+        assert hb._mark_unknown_debt(Sec(), {}, bank, {'sector': 'Financial Services'}) == set()
+
+    def test_withheld_values_leave_their_gates_out(self):
+        from scripts.scoring import score_and_rate
+        row = {'ticker': 'X', 'sector': 'Technology', 'price': 10.0, 'dcf_fv': 50.0, 'ebit_ev': .2,
+               'nd_ebitda': None, 'roic': .2, 'spread': .1, 'fcf_yield': .05}
+        hb.withhold_net_debt(row)
+        score_and_rate([row])
+        assert {'nd_ebitda', 'ebit_ev', 'mos'} <= set(row['_stale_inputs'])
+        assert row['mos'] is None and row['spread'] == .1 and 'spread' not in row['_stale_inputs']
+
+
 class TestHoldout:
     def _run(self, tmp_path, monkeypatch, *flags):
         asked = []

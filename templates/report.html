@@ -7164,7 +7164,7 @@ function _restoreFromHash(){
   try{
     /* View first, so _applyFilterState's renderCur lands on the right tab. */
     if(p.ms)curMSub=p.ms;
-    if(p.ts)curTSub=p.ts;
+    if(p.ts)curTSub=_tsubKey(p.ts);
     if(p.mo)curMacSub=p.mo;
     if(p.po)curPfSub=p.po;
     /* A macro deep-link on a snapshot without macro data falls back to the
@@ -7360,6 +7360,14 @@ function bkv(pairs){return pairs.map(function(p){
   return'<div class="dkv"><span class="kl"'+klAttr+'>'+p[0]+'</span><span class="kv"'+(p[2]?' style="'+p[2]+'"':'')+'>'+p[1]+'</span></div>';
 }).join('');}
 var TT={
+incremental_roic:'Incremental ROIC = ΔNOPAT / ΔInvested Capital — the return on each new dollar reinvested, from the first to the last year on file. A fat average ROIC beside a thin incremental one is a fading moat. Passes above 10%; N/A when capital shrank or grew 2% or less. The Screener doesn’t apply this test to financials.',
+pool_share_cagr:'Pool Share Δ = annual growth of the company’s slice of its sector’s operating-profit pool over 5 years (3 at least where the record is shorter), same peer set at both endpoints. A steadily bigger slice is the moat observed, not asserted. Passes when the share is growing; N/A on short history, thin peer sets or loss-making endpoints.',
+rev_growth_vol:'Rev Volatility = σ of year-over-year revenue growth — how steady the top line is, regardless of how fast it grows. Growth-neutral by construction: it measures the variability of growth, not its level. It replaced ROE, which leverage and buybacks can flatter. The gate passes below 12%.',
+fcf_cagr_5y:'FCF-durability gate: the 5-year free-cash-flow CAGR — growth in cash-generating capacity, not accounting earnings. Passes above 5%; sustained owner-earnings growth is the clearest compounding signal. N/A unless FCF was positive in both the first and last year. The Screener doesn’t apply this test to financials.',
+gross_margin_trend:'Gross-margin trend gate: the per-year slope of gross margin over up to five years. Passes when the trend is flat or rising — contraction is the first warning that the moat is under pressure. The Screener doesn’t apply this test to financials.',
+shares_cagr_5y:'Share-count gate: the 5-year CAGR of shares outstanding. Passes when the count is shrinking. When the stock is cheap and the cash is there, repurchases benefit shareholders — shrinkage plus high ROIC compounds value per share.',
+insider_buy_ratio:'Insider Buying = open-market buys ÷ (buys + sells), counting transactions, not dollars, in up to 15 of the newest SEC Form 4 filings from the past year. Insiders sell for many reasons, but buy for only one — they think the stock is cheap. Grants and option exercises are excluded. Passes at 50%+; N/A below four transactions.',
+enterprise_value:'Enterprise Value = Market Cap + Total Debt − Cash — what buying the whole business would cost, debt included. The denominator of EV/EBITDA and EBIT/EV, so a company with a large cash pile or heavy borrowings reads differently here than on market cap alone.',
 ticker:'The symbol stands for a business, not a lottery ticket. The rule: invest only in what you understand well enough to own for a decade.',
 rating:'The composite score, coloured by its band: 57 or more, 39–56, 25–38, below 25. The score comes from 26 gates across Moat, Valuation, Quality, Growth and Ownership; fair value counts through the margin-of-safety gate. Flags, like a negative margin of safety, are warnings and don’t change the score. A starting point for research, not a substitute.',
 rating_prev:'The stock’s composite score on the prior run, re-scored with today’s model so a change in the model never reads as a move. Crossing a band line (57, 39, 25) is what the Crossed up / Crossed down filters select.',
@@ -7490,6 +7498,26 @@ rim_mos:'RIM MoS = (RIM FV − Price) / RIM FV. Agreement between RIM and DCF ra
 fcf_durability:'FCF-durability gate: the 5-year free-cash-flow CAGR — growth in cash-generating capacity, not accounting earnings. Passes above 5%; sustained owner-earnings growth is the clearest compounding signal. N/A unless FCF was positive in both the first and last year. The Screener doesn’t apply this test to financials.',
 share_shrink:'Share-count gate: the 5-year CAGR of shares outstanding. Passes when the count is shrinking. When the stock is cheap and the cash is there, repurchases benefit shareholders — shrinkage plus high ROIC compounds value per share.',
 sbc_pct_rev:'SBC / Revenue. Stock compensation is compensation: a cost paid in dilution rather than cash. Below 2% is restrained; above 10%, shareholders quietly subsidise management pay.',
+st_fy:'The fiscal year the Statements columns come from: the newest annual report filed with the SEC. An old year means the company has stopped filing or files late.',
+st_revenue:'Revenue for the latest fiscal year, as filed with the SEC, in US dollars (a foreign filer\u2019s at that year\u2019s average exchange rate).',
+st_gross_profit:'Gross profit for the latest fiscal year: revenue less the cost of what was sold, as filed. Banks and many insurers report none.',
+st_operating_income:'Operating income for the latest fiscal year, as filed: profit from the business before interest and tax.',
+st_net_income:'Net income for the latest fiscal year, as filed with the SEC, in US dollars.',
+st_ocf:'Cash from operations for the latest fiscal year, as filed: the cash the business itself produced.',
+st_capex:'Capital spending for the latest fiscal year: what was paid for property, plant and equipment, as filed.',
+st_fcf:'Free cash flow for the latest fiscal year: cash from operations less capital spending, both as filed.',
+st_cash:'Cash and equivalents at the latest fiscal year end, as filed, in US dollars at that day\u2019s exchange rate.',
+st_total_assets:'Total assets at the latest fiscal year end, as filed with the SEC.',
+st_total_debt:'Borrowings at the latest fiscal year end, added up from the filed debt lines (long-term, current and short-term). Leases are not included.',
+st_equity:'Shareholders\u2019 equity at the latest fiscal year end, as filed.',
+st_shares:'Shares outstanding at the latest fiscal year end, as filed (weighted diluted shares where the count is not tagged).',
+st_years:'How many fiscal years of statements the SEC holds for the company in machine-readable form. Large companies go back to about 2007, smaller ones to about 2010.',
+st_rev_growth_yrs:'How many years in a row revenue has grown, counting back from the latest fiscal year. A missing year ends the run.',
+st_fcf_pos_yrs:'How many years in a row free cash flow has been positive, counting back from the latest fiscal year.',
+st_first_fcf_pos:'The first fiscal year of the current run of positive free cash flow. Blank when the latest year\u2019s free cash flow is negative.',
+st_shares_chg_10y:'Change in shares outstanding over ten fiscal years. Below zero means buybacks shrank the count; above zero means dilution.',
+st_rev_cagr_15y:'Revenue growth per year over up to fifteen years (at least ten), from the filed statements in the company\u2019s own currency.',
+st_op_margin_chg_5y:'Operating margin now less five years ago, in percentage points. Rising margins with growing revenue is the mark of scale.',
 rev_cagr_10y:'Revenue CAGR over ten years. Growth sustained through multiple cycles is the cleanest evidence of durable demand; above 5% with stable margins is the hallmark of a compounder.',
 /* Enriched sector-specific KPIs (FDIC call reports / SEC XBRL / REIT proxies).
    Framed through the same value lens — moat, owner earnings, balance-sheet
@@ -8833,66 +8861,74 @@ function renderOverview(){
 }
 
 /* === TABLE === */
+/* The Financial Data table's tabs: the report's Stocks data tabs and, through
+   the iOS app's tools/gen_screener_spec.py, the app's Screener tabs. They
+   follow the model's pillars, in the Gate Matrix's order (Moat, Valuation,
+   Quality, Growth, Ownership), then the two unscored views (Statements,
+   Trading). Every column sits on ONE tab, so a figure is found in one place;
+   Price alone leads both valuation tabs, since fair values and multiples are
+   read against it. Every gate's figure is a column on its pillar's tab
+   (tests/test_report_screener_tabs.py pins all three rules). The Model tab
+   (Gate Matrix) and the Dashboard are separate views and do not read this.
+   Keys kept from the old layout so saved tabs reopen nearby: prof was
+   Profitability, val Valuation, hlth Health, mkt Market; Projections (proj)
+   and Dividends (div) were folded into val and own (_TSUB_ALIAS). */
 var TC={
-  /* Overview sub-tab removed — its unique columns were blended into the
-     existing tabs: WACC and the 52-week price-range fields moved to
-     Valuation; Spread (ROIC – WACC) moved to Profitability next to ROIC.
-     ROIC / ROIC CV / Gross Margin / Shareholder Yield already lived on
-     their natural home tabs, so no relocation needed. */
-  /* Valuation — price as the anchor, then the DCF fair value and the margin of
-     safety it implies, the DCF drivers (WACC, implied growth), 52-week price
-     context, trading multiples, and finally the alternative intrinsic models. */
-  val:[{k:'ticker',l:'Ticker',f:'text'},{k:'_composite_score',l:'Score',f:'score'},{k:'price',l:'Price',f:'dollar',g:'gv'},{k:'dcf_fv',l:'DCF/Shr',f:'dollar',g:'gv'},{k:'mos',l:'MoS%',f:'pct',g:'gv'},{k:'wacc',l:'WACC',f:'pct',g:'gv'},{k:'implied_growth',l:'Impl. Growth',f:'pct',g:'gv'},{k:'pct_from_52w_high',l:'% from High',f:'pct',g:'gv'},{k:'range_52w_position',l:'Range Pos',f:'int',g:'gv'},{k:'pe',l:'P/E',f:'n1',g:'gv'},{k:'ev_ebitda',l:'EV/EBITDA',f:'n1',g:'gv'},{k:'pfcf',l:'P/FCF',f:'n1',g:'gv'},{k:'pb',l:'P/B',f:'n2',g:'gv'},{k:'p_tbv',l:'P/TBV',f:'n2',g:'gv'},{k:'epv_fv',l:'EPV FV',f:'dollar',g:'gv'},{k:'rim_fv',l:'RIM FV',f:'dollar',g:'gv'},{k:'nav_fv',l:'NAV FV',f:'dollar',g:'gv'},{k:'nav_mos',l:'NAV MoS%',f:'pct',g:'gv'}],
-  /* Profitability — returns on capital first (ROIC/ROE) with the DuPont
-     decomposition of ROE, then margins, earnings quality, cost/reinvestment
-     intensity, and finally the sector-specific metrics (bank NIM/efficiency,
-     REIT AFFO) pushed right where they are blank for most names. */
-  prof:[{k:'ticker',l:'Ticker',f:'text'},{k:'_composite_score',l:'Score',f:'score'},{k:'roic',l:'ROIC',f:'pct',g:'gp2'},{k:'roic_cv',l:'ROIC CV',f:'n2',g:'gp2'},{k:'spread',l:'Spread',f:'pct',g:'gp2'},{k:'roe',l:'ROE',f:'pct',g:'gp2'},{k:'dupont_margin',l:'DuPont Mrgn',f:'pct',g:'gp2'},{k:'dupont_turnover',l:'DuPont Turn',f:'n2',g:'gp2'},{k:'dupont_leverage',l:'DuPont Lev',f:'n2',g:'gp2'},{k:'gross_margin',l:'Gross Mgn',f:'pct',g:'gp2'},{k:'fcf_margin',l:'FCF Margin',f:'pct',g:'gp2'},{k:'fcf_margin_ex_sbc',l:'FCF ex-SBC',f:'pct',g:'gp2'},{k:'cash_conv',l:'CashConv',f:'n2',g:'gp2'},{k:'accruals',l:'Accruals',f:'n3',g:'gp2'},{k:'rd_intensity_xbrl',l:'R&D/Rev',f:'pct',g:'gp2'},{k:'sbc_pct_rev_xbrl',l:'SBC/Rev',f:'pct',g:'gp2'},{k:'brand_spend_pct_rev',l:'Brand/Rev',f:'pct',g:'gp2'},{k:'nim',l:'NIM',f:'pct',g:'gp2'},{k:'efficiency_ratio',l:'Eff Ratio',f:'pct',g:'gp2'},{k:'affo_margin',l:'AFFO Margin',f:'pct',g:'gp2'}],
-  /* Financial Health — leverage & solvency first (coverage, net debt, net
-     cash), then liquidity and its working-capital drivers, earnings quality,
-     the composite distress/manipulation scores (Altman Z, Beneish M), and the
-     bank-specific ratios (CET1, NPL) at the end. */
-  hlth:[{k:'ticker',l:'Ticker',f:'text'},{k:'_composite_score',l:'Score',f:'score'},{k:'int_cov',l:'Int Cov',f:'n1',g:'gh'},{k:'nd_ebitda',l:'ND/EBITDA',f:'n2',g:'gh'},{k:'altman_z',l:'Altman Z',f:'n2',g:'gh'},{k:'net_cash_to_mcap',l:'Net Cash/Mcap',f:'pct',g:'gh'},{k:'cr',l:'Curr R',f:'n2',g:'gh'},{k:'inventory_days',l:'Inv Days',f:'n1',g:'gh'},{k:'working_capital_days',l:'Work Cap Days',f:'n1',g:'gh'},{k:'cash_conv',l:'CashConv',f:'n2',g:'gh'},{k:'accruals',l:'Accruals',f:'n3',g:'gh'},{k:'beneish_m',l:'Beneish M',f:'n2',g:'gh'},{k:'trap_score',l:'Trap',f:'trap'},{k:'cet1_ratio',l:'CET1',f:'pct',g:'gh'},{k:'npl_ratio',l:'NPL Ratio',f:'pct',g:'gh'}],
-  /* Growth — the growth engine first (reinvestment rate, fundamental growth,
-     margin trend), then the historical revenue CAGR ladder (3/5/10Y) and FCF
-     growth, capex/reinvestment intensity, and the sector-specific growth
-     signals (REIT FFO, SaaS deferred revenue, backlog) at the end. */
-  growth:[{k:'ticker',l:'Ticker',f:'text'},{k:'_composite_score',l:'Score',f:'score'},{k:'reinvestment_rate',l:'Reinvest Rate',f:'pct',g:'gg'},{k:'fundamental_growth',l:'Fund. Growth',f:'pct',g:'gg'},{k:'margin_trend',l:'Margin Trend',f:'pct',g:'gg'},{k:'rev_cagr',l:'Rev CAGR 3Y',f:'pct',g:'gg'},{k:'rev_cagr_5y',l:'Rev CAGR 5Y',f:'pct',g:'gg'},{k:'rev_cagr_10y',l:'Rev CAGR 10Y',f:'pct',g:'gg'},{k:'fcf_growth',l:'FCF Growth',f:'pct'},{k:'capex_intensity',l:'Capex/Sales',f:'pct',g:'gg'},{k:'capex_to_dd_ratio',l:'Capex/D&A',f:'n2',g:'gg'},{k:'ffo_growth_5y',l:'FFO Growth',f:'pct',g:'gg'},{k:'deferred_rev_growth',l:'Def Rev Growth',f:'pct',g:'gg'},{k:'backlog_to_revenue',l:'Backlog/Rev',f:'n2',g:'gg'}],
-  /* Projections — price and the base-case DCF with its cost of equity, then
-     the sensitivity band and Monte Carlo band (fair-value dollars grouped for
-     comparison), with the growth assumptions that drive them at the end. */
-  proj:[{k:'ticker',l:'Ticker',f:'text'},{k:'_composite_score',l:'Score',f:'score'},{k:'price',l:'Price',f:'dollar'},{k:'dcf_fv',l:'DCF Base',f:'dollar',g:'gj'},{k:'er',l:'Cost of Eq',f:'pct',g:'gj'},{k:'_sens_low',l:'Sens Low',f:'dollar',g:'gj'},{k:'_sens_high',l:'Sens High',f:'dollar',g:'gj'},{k:'mc_p10_fv',l:'MC P10',f:'dollar',g:'gj'},{k:'mc_p90_fv',l:'MC P90',f:'dollar',g:'gj'},{k:'mc_confidence',l:'MC Conf',f:'text',g:'gj'},{k:'fundamental_growth',l:'Fund. Growth',f:'pct',g:'gj'},{k:'terminal_growth',l:'Term. Growth',f:'pct',g:'gj'}],
-  /* Ownership — share structure first (shares outstanding, float), then the
-     buyback rate that shrinks it, ownership composition (insider, institutional),
-     and short interest last. */
-  own:[{k:'ticker',l:'Ticker',f:'text'},{k:'_composite_score',l:'Score',f:'score'},{k:'shares_out',l:'Shares Out',f:'ds'},{k:'float_shares',l:'Float',f:'ds'},{k:'share_buyback_rate',l:'Buyback Rate',f:'pct',g:'gow'},{k:'insider_pct',l:'Insider %',f:'pct',g:'gow'},{k:'inst_pct',l:'Inst %',f:'pct'},{k:'short_ratio',l:'Short Ratio',f:'n2'},{k:'short_pct_float',l:'Short/Float',f:'pct'}],
-  /* Dividends tab — everything the dataset knows about dividend payments in
-     one place, ordered as an analyst reads it: identity, then income today
-     (yield / payout / total shareholder yield), then the track record
-     (streak + historical growth), then the forward growth inputs that feed
-     the DDM, then valuation (price vs DDM fair values), the Monte Carlo
-     uncertainty band, and finally the eligibility flag + note. Shareholder
-     yield moved from Ownership; DDM base FV moved from Valuation; the H-model
-     and Monte Carlo band were previously unexposed. */
-  div:[{k:'ticker',l:'Ticker',f:'text'},{k:'_composite_score',l:'Score',f:'score'},{k:'div_yield',l:'Div Yield',f:'pct'},{k:'dps',l:'DPS',f:'dollar'},{k:'payout_ratio',l:'Payout Ratio',f:'pct'},{k:'shareholder_yield',l:'Shrhldr Yld',f:'pct',g:'gow'},{k:'ddm_consecutive_years',l:'Consec Yrs Paid',f:'int'},{k:'dividend_cagr_5y',l:'Div CAGR 5Y',f:'pct'},{k:'ddm_div_cagr',l:'Div CAGR (Hist)',f:'pct'},{k:'ddm_sustainable_growth',l:'Sust. Growth',f:'pct'},{k:'ddm_growth',l:'DDM Growth',f:'pct'},{k:'price',l:'Price',f:'dollar'},{k:'ddm_fv',l:'DDM FV',f:'dollar',g:'gv'},{k:'ddm_h_fv',l:'DDM H-Model',f:'dollar'},{k:'ddm_mc_p10',l:'DDM MC P10',f:'dollar'},{k:'ddm_mc_median',l:'DDM MC Median',f:'dollar'},{k:'ddm_mc_p90',l:'DDM MC P90',f:'dollar'},{k:'ddm_mc_cv',l:'DDM MC CV',f:'n2'},{k:'ddm_eligible',l:'DDM Eligible',f:'bool'},{k:'ddm_reason',l:'DDM Note',f:'text'}]
+  /* Moat — returns on capital and what sustains them: the spread over the
+     cost of capital, ROIC and its consistency, incremental returns, margin
+     advantage over the sector and share of the sector's profit pool (the
+     five Moat gates), then ROE with its DuPont parts, the margin ladder,
+     spending that builds the moat (R&D, brand) and the lender and REIT
+     margins, blank for most names. */
+  prof:[{k:'ticker',l:'Ticker',f:'text'},{k:'_composite_score',l:'Score',f:'score'},{k:'spread',l:'Spread',f:'pct',g:'gp2'},{k:'roic',l:'ROIC',f:'pct',g:'gp2'},{k:'roic_cv',l:'ROIC CV',f:'n2',g:'gp2'},{k:'incremental_roic',l:'Incr ROIC',f:'pct'},{k:'margin_advantage',l:'Margin Adv',f:'pct'},{k:'pool_share_cagr',l:'Pool Share Δ',f:'pct'},{k:'roe',l:'ROE',f:'pct',g:'gp2'},{k:'dupont_margin',l:'DuPont Mrgn',f:'pct',g:'gp2'},{k:'dupont_turnover',l:'DuPont Turn',f:'n2',g:'gp2'},{k:'dupont_leverage',l:'DuPont Lev',f:'n2',g:'gp2'},{k:'gross_margin',l:'Gross Mgn',f:'pct',g:'gp2'},{k:'operating_margin',l:'Op Margin',f:'pct'},{k:'fcf_margin',l:'FCF Margin',f:'pct',g:'gp2'},{k:'fcf_margin_ex_sbc',l:'FCF ex-SBC',f:'pct',g:'gp2'},{k:'rd_intensity_xbrl',l:'R&D/Rev',f:'pct',g:'gp2'},{k:'brand_spend_pct_rev',l:'Brand/Rev',f:'pct',g:'gp2'},{k:'nim',l:'NIM',f:'pct',g:'gp2'},{k:'efficiency_ratio',l:'Eff Ratio',f:'pct',g:'gp2'},{k:'affo_margin',l:'AFFO Margin',f:'pct',g:'gp2'}],
+  /* Fair Value — what the models say the stock is worth: price, the margin
+     of safety and how far the models disagree (the gates), the DCF with its
+     sensitivity and Monte Carlo bands and its inputs (WACC, cost of equity,
+     implied and assumed growth), then the other models: EPV, RIM, NAV and
+     the dividend discount model with its band and eligibility. */
+  val:[{k:'ticker',l:'Ticker',f:'text'},{k:'_composite_score',l:'Score',f:'score'},{k:'price',l:'Price',f:'dollar',g:'gv'},{k:'mos',l:'MoS%',f:'pct',g:'gv'},{k:'dcf_fv',l:'DCF FV',f:'dollar',g:'gv'},{k:'fv_dispersion',l:'FV Dispersion',f:'pct'},{k:'_sens_low',l:'Sens Low',f:'dollar',g:'gj'},{k:'_sens_high',l:'Sens High',f:'dollar',g:'gj'},{k:'mc_p10_fv',l:'MC P10',f:'dollar',g:'gj'},{k:'mc_p90_fv',l:'MC P90',f:'dollar',g:'gj'},{k:'mc_confidence',l:'MC Conf',f:'text',g:'gj'},{k:'wacc',l:'WACC',f:'pct',g:'gv'},{k:'er',l:'Cost of Eq',f:'pct',g:'gj'},{k:'implied_growth',l:'Impl. Growth',f:'pct',g:'gv'},{k:'fcf_growth',l:'FCF Growth',f:'pct'},{k:'terminal_growth',l:'Term. Growth',f:'pct',g:'gj'},{k:'epv_fv',l:'EPV FV',f:'dollar',g:'gv'},{k:'rim_fv',l:'RIM FV',f:'dollar',g:'gv'},{k:'nav_fv',l:'NAV FV',f:'dollar',g:'gv'},{k:'nav_mos',l:'NAV MoS%',f:'pct',g:'gv'},{k:'ddm_fv',l:'DDM FV',f:'dollar',g:'gv'},{k:'ddm_h_fv',l:'DDM H-Model',f:'dollar'},{k:'ddm_growth',l:'DDM Growth',f:'pct'},{k:'ddm_mc_p10',l:'DDM MC P10',f:'dollar'},{k:'ddm_mc_median',l:'DDM MC Median',f:'dollar'},{k:'ddm_mc_p90',l:'DDM MC P90',f:'dollar'},{k:'ddm_mc_cv',l:'DDM MC CV',f:'n2'},{k:'ddm_eligible',l:'DDM Eligible',f:'bool'},{k:'ddm_reason',l:'DDM Note',f:'text'}],
+  /* Multiples — what the market charges: price, market cap and enterprise
+     value, then earnings, cash-flow and book multiples, and today's multiple
+     against the company's own history. */
+  mult:[{k:'ticker',l:'Ticker',f:'text'},{k:'_composite_score',l:'Score',f:'score'},{k:'price',l:'Price',f:'dollar',g:'gv'},{k:'mcap',l:'Market Cap',f:'ds'},{k:'enterprise_value',l:'Enterprise Value',f:'ds'},{k:'pe',l:'P/E',f:'n1',g:'gv'},{k:'ev_ebitda',l:'EV/EBITDA',f:'n1',g:'gv'},{k:'ebit_ev',l:'EBIT/EV',f:'pct'},{k:'fcf_yield',l:'FCF Yield',f:'pct'},{k:'pfcf',l:'P/FCF',f:'n1',g:'gv'},{k:'pb',l:'P/B',f:'n2',g:'gv'},{k:'p_tbv',l:'P/TBV',f:'n2',g:'gv'},{k:'mult_vs_hist',l:'Mult vs Hist',f:'pct'}],
+  /* Quality — can the business carry itself: debt and coverage first, then
+     liquidity, the distress and manipulation scores, earnings quality and
+     steadiness (accruals, cash conversion, revenue volatility, margin against
+     its own history), working-capital days and the bank capital ratios. */
+  hlth:[{k:'ticker',l:'Ticker',f:'text'},{k:'_composite_score',l:'Score',f:'score'},{k:'int_cov',l:'Int Cov',f:'n1',g:'gh'},{k:'nd_ebitda',l:'ND/EBITDA',f:'n2',g:'gh'},{k:'total_debt',l:'Total Debt',f:'ds'},{k:'net_debt',l:'Net Debt',f:'ds'},{k:'de',l:'Debt/Equity',f:'n2'},{k:'debt_maturity_wall_yrs',l:'Debt Wall (yrs)',f:'n1'},{k:'net_cash_to_mcap',l:'Net Cash/Mcap',f:'pct',g:'gh'},{k:'cr',l:'Curr R',f:'n2',g:'gh'},{k:'altman_z',l:'Altman Z',f:'n2',g:'gh'},{k:'piotroski',l:'Piotroski',f:'int'},{k:'beneish_m',l:'Beneish M',f:'n2',g:'gh'},{k:'trap_score',l:'Trap',f:'trap'},{k:'accruals',l:'Accruals',f:'n3',g:'gp2'},{k:'cash_conv',l:'CashConv',f:'n2',g:'gp2'},{k:'rev_growth_vol',l:'Rev Volatility',f:'pct'},{k:'margin_vs_hist',l:'Margin vs Hist',f:'pct'},{k:'inventory_days',l:'Inv Days',f:'n1',g:'gh'},{k:'working_capital_days',l:'Work Cap Days',f:'n1',g:'gh'},{k:'cet1_ratio',l:'CET1',f:'pct',g:'gh'},{k:'npl_ratio',l:'NPL Ratio',f:'pct',g:'gh'}],
+  /* Growth — the growth engine (fundamental growth, reinvestment), the
+     revenue CAGR ladder 3Y to 15Y and its streak, free-cash-flow growth and
+     its record, margin trends, investment intensity, then the sector-specific
+     signals (REIT FFO, deferred revenue, backlog). */
+  growth:[{k:'ticker',l:'Ticker',f:'text'},{k:'_composite_score',l:'Score',f:'score'},{k:'fundamental_growth',l:'Fund. Growth',f:'pct',g:'gg'},{k:'reinvestment_rate',l:'Reinvest Rate',f:'pct',g:'gg'},{k:'rev_cagr',l:'Rev CAGR 3Y',f:'pct',g:'gg'},{k:'rev_cagr_5y',l:'Rev CAGR 5Y',f:'pct',g:'gg'},{k:'rev_cagr_10y',l:'Rev CAGR 10Y',f:'pct',g:'gg'},{k:'st_rev_cagr_15y',l:'Rev CAGR 15Y',f:'pct'},{k:'st_rev_growth_yrs',l:'Rev Growth Yrs',f:'int'},{k:'fcf_cagr_5y',l:'FCF CAGR 5Y',f:'pct'},{k:'st_fcf_pos_yrs',l:'FCF+ Yrs',f:'int'},{k:'st_first_fcf_pos',l:'FCF+ Since',f:'int'},{k:'gross_margin_trend',l:'Gross Mgn Trend',f:'pct'},{k:'margin_trend',l:'Margin Trend',f:'pct',g:'gg'},{k:'capex_intensity',l:'Capex/Sales',f:'pct',g:'gg'},{k:'capex_to_dd_ratio',l:'Capex/D&A',f:'n2',g:'gg'},{k:'ffo_growth_5y',l:'FFO Growth',f:'pct',g:'gg'},{k:'deferred_rev_growth',l:'Def Rev Growth',f:'pct',g:'gg'},{k:'backlog_to_revenue',l:'Backlog/Rev',f:'n2',g:'gg'}],
+  /* Ownership — what holders receive and who holds: shareholder yield and the
+     dividend record, the share count's direction (buybacks, 5Y and 10Y
+     change, stock compensation), then shares, insiders, institutions and
+     short interest. */
+  own:[{k:'ticker',l:'Ticker',f:'text'},{k:'_composite_score',l:'Score',f:'score'},{k:'shareholder_yield',l:'Shrhldr Yield',f:'pct',g:'gow'},{k:'div_yield',l:'Div Yield',f:'pct'},{k:'dps',l:'DPS',f:'dollar'},{k:'payout_ratio',l:'Payout Ratio',f:'pct'},{k:'ddm_consecutive_years',l:'Consec Yrs Paid',f:'int'},{k:'dividend_cagr_5y',l:'Div CAGR 5Y',f:'pct'},{k:'ddm_div_cagr',l:'Div CAGR (Hist)',f:'pct'},{k:'ddm_sustainable_growth',l:'Sust. Growth',f:'pct'},{k:'share_buyback_rate',l:'Buyback Rate',f:'pct',g:'gow'},{k:'shares_cagr_5y',l:'Shares CAGR 5Y',f:'pct'},{k:'st_shares_chg_10y',l:'Shares 10Y Chg',f:'pct'},{k:'sbc_pct_rev',l:'SBC/Rev',f:'pct'},{k:'shares_out',l:'Shares Out',f:'ds'},{k:'float_shares',l:'Float',f:'ds'},{k:'insider_pct',l:'Insider %',f:'pct',g:'gow'},{k:'insider_buy_ratio',l:'Insider Buying',f:'n2'},{k:'inst_pct',l:'Inst %',f:'pct'},{k:'short_ratio',l:'Short Ratio',f:'n2'},{k:'short_pct_float',l:'Short/Float',f:'pct'}],
+  /* Statements — the line-item store's figures (data/xbrl_store.py, attached
+     by report_html._attach_statements): the latest fiscal year's amounts in
+     USD as filed with the SEC. Its multi-year measures sit on Growth and
+     Ownership. Display and filtering only. */
+  stmt:[{k:'ticker',l:'Ticker',f:'text'},{k:'_composite_score',l:'Score',f:'score'},{k:'st_fy',l:'Latest FY',f:'int'},{k:'st_years',l:'Years Filed',f:'int'},{k:'st_revenue',l:'Revenue FY',f:'ds'},{k:'st_gross_profit',l:'Gross Profit FY',f:'ds'},{k:'st_operating_income',l:'Op Income FY',f:'ds'},{k:'st_net_income',l:'Net Income FY',f:'ds'},{k:'st_ocf',l:'Op Cash Flow FY',f:'ds'},{k:'st_capex',l:'Capex FY',f:'ds'},{k:'st_fcf',l:'FCF FY',f:'ds'},{k:'st_cash',l:'Cash FY',f:'ds'},{k:'st_total_assets',l:'Assets FY',f:'ds'},{k:'st_equity',l:'Equity FY',f:'ds'}],
+  /* Trading — the only market-data view: where the price sits in its range,
+     momentum, volatility and beta, the last three drawdowns, then liquidity
+     ("can I build a position"). Momentum is DELIBERATELY not scored: this is
+     a value model, and a momentum gate would invert the composite-vs-
+     trailing-return check the daily routine relies on. Only
+     avg_dollar_volume_3m touches ratings, as a HOLD cap when the rating caps
+     are enabled (config.RATING_CAPS_ENABLED, off by default; otherwise a
+     flag). */
+  mkt:[{k:'ticker',l:'Ticker',f:'text'},{k:'_composite_score',l:'Score',f:'score'},{k:'range_52w_position',l:'52W Range Pos',f:'int',g:'gv'},{k:'pct_from_52w_high',l:'% from High',f:'pct',g:'gv'},{k:'momentum_12_1',l:'Mom 12-1M',f:'pct'},{k:'momentum_6_1',l:'Mom 6-1M',f:'pct'},{k:'momentum_3m',l:'Mom 3M',f:'pct'},{k:'vol_adj_momentum',l:'Vol-Adj Mom',f:'n2'},{k:'realized_vol',l:'Realized Vol',f:'pct'},{k:'beta_adjusted',l:'Beta (adj)',f:'n2'},{k:'drawdown_2008',l:'2008 GFC DD',f:'pct'},{k:'drawdown_2020',l:'2020 COVID DD',f:'pct'},{k:'drawdown_2022',l:'2022 Bear DD',f:'pct'},{k:'avg_dollar_volume_3m',l:'Avg $ Vol (3M)',f:'ds'},{k:'volume_trend',l:'Vol Trend',f:'n2'},{k:'amihud_illiquidity',l:'Price Impact',f:'n2'},{k:'share_turnover_rate',l:'Turnover',f:'pct'}]
 };
 TC.prices=[];
-/* Market tab — the only market-data (as opposed to financial-statement)
-   table view in the report. Ordered as a trader reads it: momentum across horizons,
-   then risk-adjusted momentum and volatility, then the liquidity block that
-   answers "can I actually build a position in this", then how the name behaved
-   in the last three drawdowns, then beta. Momentum is DELIBERATELY not scored —
-   this is a value model and a momentum gate would invert the composite-vs-
-   trailing-return check the daily routine relies on. Only avg_dollar_volume_3m
-   touches ratings, and only as a HOLD cap when the rating caps are enabled
-   (config.RATING_CAPS_ENABLED, off by default; otherwise a flag). */
-TC.mkt=[{k:'ticker',l:'Ticker',f:'text'},{k:'_composite_score',l:'Score',f:'score'},{k:'momentum_12_1',l:'Mom 12-1M',f:'pct'},{k:'momentum_6_1',l:'Mom 6-1M',f:'pct'},{k:'momentum_3m',l:'Mom 3M',f:'pct'},{k:'vol_adj_momentum',l:'Vol-Adj Mom',f:'n2'},{k:'realized_vol',l:'Realized Vol',f:'pct'},{k:'avg_dollar_volume_3m',l:'Avg $ Vol (3M)',f:'ds'},{k:'volume_trend',l:'Vol Trend',f:'n2'},{k:'amihud_illiquidity',l:'Price Impact',f:'n2'},{k:'share_turnover_rate',l:'Turnover',f:'pct'},{k:'range_52w_position',l:'52W Range Pos',f:'int'},{k:'pct_from_52w_high',l:'% from High',f:'pct'},{k:'drawdown_2020',l:'2020 COVID DD',f:'pct'},{k:'drawdown_2022',l:'2022 Bear DD',f:'pct'},{k:'drawdown_2008',l:'2008 GFC DD',f:'pct'},{k:'beta_adjusted',l:'Beta (adj)',f:'n2'}];
 /* Key order here IS the display order — renderTSubs and the column-filter
    optgroup builder both iterate Object.keys(TL) and label from TL[key], so a
-   tab is moved or renamed in this one place. `mkt` sits between Charts and
-   Valuation: both are market-price views, so they read together before the
-   financial-statement tabs begin. */
-var TL={prices:'Charts',mkt:'Market',val:'Valuation',prof:'Profitability',hlth:'Health',growth:'Growth',proj:'Projections',own:'Ownership',div:'Dividends'};
+   tab is moved or renamed in this one place. */
+var TL={prices:'Charts',prof:'Moat',val:'Fair Value',mult:'Multiples',hlth:'Quality',growth:'Growth',own:'Ownership',stmt:'Statements',mkt:'Trading'};
+/* Retired tab keys, so a saved tab or share link still opens nearby. */
+var _TSUB_ALIAS={proj:'val',div:'own'};
+function _tsubKey(k){k=_TSUB_ALIAS[k]||k;return TC[k]?k:'val';}
 var tSC='_composite_score',tSA=false;
 /* Same as _mUserSorted, for the Financial Data table. */
 var _tUserSorted=false;
@@ -9095,7 +9131,7 @@ var _PH_METRICS=[
    that history (its key here); every other column is today's value only,
    drawn as bars ('s:<key>'). */
 var _PH_TC2H={price:'price',gross_margin:'gm',fcf_margin:'fcfm',roe:'roe',de:'de',cr:'cr',total_debt:'debt',net_debt:'ndebt',shares_out:'shares',
-  dupont_margin:'dpm',dupont_turnover:'dpt',dupont_leverage:'dpl',fcf_margin_ex_sbc:'fcfx',rd_intensity_xbrl:'rdi',sbc_pct_rev_xbrl:'sbci',
+  dupont_margin:'dpm',dupont_turnover:'dpt',dupont_leverage:'dpl',fcf_margin_ex_sbc:'fcfx',rd_intensity_xbrl:'rdi',sbc_pct_rev_xbrl:'sbci',sbc_pct_rev:'sbci',
   cash_conv:'ccv',int_cov:'icov',nd_ebitda:'ndeb',capex_intensity:'cxi',capex_to_dd_ratio:'cxd',payout_ratio:'pay',
   pe:'pe_h',ev_ebitda:'evx',pfcf:'pfcf_h',pb:'pb_h',div_yield:'dy',net_cash_to_mcap:'ncm',pct_from_52w_high:'hi52',range_52w_position:'rp52'};
 /* +1 higher is better, -1 lower, 0 no verdict — for the Financials rows. */
@@ -14559,7 +14595,7 @@ function navGo(v,k){
     else{renderPfView();_syncHash();renderNavMenu();}
     window.scrollTo(0,0);
   }else{
-    if(k!=null)curTSub=k;
+    if(k!=null)curTSub=_tsubKey(k);
     if(curView!=='table')showView('table');
     else swTSub(curTSub);
   }
@@ -14716,7 +14752,16 @@ var _FQ_ALIAS={pe:'pe',peratio:'pe',mcap:'mcap',marketcap:'mcap',cap:'mcap',scor
   yield:'div_yield',dy:'div_yield',divyield:'div_yield',dividend:'div_yield',ev:'ev_ebitda',evebitda:'ev_ebitda',
   margin:'mos',marginofsafety:'mos',upside:'mos',price:'price',roic:'roic',roe:'roe',spread:'spread',wacc:'wacc',
   pb:'pb',pfcf:'pfcf',beta:'beta_adjusted',debt:'nd_ebitda',leverage:'nd_ebitda',
-  earnings:'earnings_next_date',nextearnings:'earnings_next_date',earningsdate:'earnings_next_date'};
+  earnings:'earnings_next_date',nextearnings:'earnings_next_date',earningsdate:'earnings_next_date',
+  /* The Statements tab (latest fiscal year, as filed): revenue>10b. */
+  revenue:'st_revenue',sales:'st_revenue',rev:'st_revenue',grossprofit:'st_gross_profit',
+  operatingincome:'st_operating_income',opincome:'st_operating_income',ebit:'st_operating_income',
+  netincome:'st_net_income',profit:'st_net_income',ocf:'st_ocf',operatingcashflow:'st_ocf',
+  cashflow:'st_ocf',capex:'st_capex',fcf:'st_fcf',freecashflow:'st_fcf',cash:'st_cash',
+  assets:'st_total_assets',totalassets:'st_total_assets',equity:'st_equity',bookvalue:'st_equity',
+  shares:'shares_out',sharecount:'shares_out',
+  fcfyield:'fcf_yield',piotroski:'piotroski',fscore:'piotroski',totaldebt:'total_debt',
+  netdebt:'net_debt',enterprisevalue:'enterprise_value'};
 var _FQ_MS={rating:'ms-rating',ratings:'ms-rating',sector:'ms-sector',sectors:'ms-sector',country:'ms-country',countries:'ms-country'};
 var _FQ_MS_FIELD={'ms-rating':'rating','ms-sector':'sector','ms-country':'country'};
 var _FQ_RATINGS=['BUY','LEAN BUY','HOLD','PASS'];
@@ -20036,15 +20081,9 @@ function ppQuadHide(){document.getElementById('pp-quad-tip').style.display='none
     cols.forEach(function(c){addOpt(c.k,c.l,c.f);});
     if(grpHtml)optHtml+='<optgroup label="'+TL[tabKey]+'">'+grpHtml+'</optgroup>';
   });
-  /* Numeric (min/max) filters on row fields that aren't table columns:
-     the raw-debt block from the detail popup's Solvency & Leverage
-     group. Dollar filters take raw dollars, same as the other ds
-     columns (Shares Out, Avg $ Vol). */
-  var _CF_NUM=[['mcap','Market Cap','ds'],['total_debt','Total Debt','ds'],['net_debt','Net Debt','ds'],['de','Debt/Equity','n2'],['debt_maturity_wall_yrs','Debt Wall (yrs)','n1']];
-  var numHtml='';
-  _CF_NUM.forEach(function(p){_CF_FMT[p[0]]=p[2];var unit=p[2]==='ds'?' ($)':'';numHtml+='<option value="'+p[0]+'">'+p[1]+unit+'</option>';
-    if(!_cfSeen[p[0]]){_cfSeen[p[0]]=1;_CF_OPTS.push({g:'Debt',k:p[0],l:p[1]+unit});}});
-  optHtml+='<optgroup label="Debt">'+numHtml+'</optgroup>';
+  /* Market Cap, Total Debt, Net Debt, Debt/Equity and Debt Wall had their
+     own Debt group here until they became columns (Multiples and Quality),
+     2026-12-15. */
   /* The model's scores (0–100), which the dashboard's category cards and
      score histogram filter on. */
   var _CF_SCORES=[['_composite_score','Composite Score']].concat(GM.categories.map(function(c){return [c.scoreKey,c.name+' Score'];}));

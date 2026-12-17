@@ -399,8 +399,8 @@ ruff check .
   yfinance reports annual debt less leases (GM $130B, AES, DHI: 109
   non-financials on 12-11), and the lookup takes over. For a lender the row
   shows that debt but valuation treats net debt as unknown: it is the funding
-  behind its loans. The per-year
-  reads (ROIC's invested capital, Piotroski, Beneish) still treat a blank year
+  behind its loans. ROIC has its own per-year lookup (below); the per-year
+  reads in Piotroski and Beneish still treat a blank year
   as 0. Tests: `tests/test_debt_levels.py`.
 - **Spin-offs after the last annual report (`data/splits.pending_spin_off`,
   2026-12-13):** the price drops on the day and the statements do not, so CTVA,
@@ -1162,6 +1162,32 @@ ruff check .
   -0.007..+0.004); Share Shrink, Rev Volatility, Incr ROIC and Spread hold up
   net of factors, P/TBV and SBC Dilution run the wrong way. Not an input to any
   weight. Tests: `tests/test_historical_backtest.py`.
+  **Unknown debt (`unknown_debt_years`, 2026-12-14):** live, yfinance settles a
+  blank or assumed-zero debt line; these months have no such source, and read
+  it as 0. A year whose interest (expensed or paid) exceeds
+  `INTEREST_SHOWS_DEBT` (0.25%) of equity is now unknown: on 22,883 earlier
+  company-years that report debt the rule catches 96% of borrowers and is right
+  96% of the time. With the newest year unknown (8-9% of rows),
+  `withhold_net_debt` blanks the DCF, EPV and EV figures and leaves their gates
+  out. Financials are unchanged. The frames' `x:` columns carry what scoring
+  left out; before them `composite` counted those gates 0, unlike live.
+  **Out-of-date months (`scripts/code_fingerprint.py`, 2026-12-14):** the scoring
+  hash does not move when an input is read differently, so each month records a
+  hash of every function its build reaches by name (~550; comments and
+  docstrings excluded), plus the growth parameters and the departures data.
+  `build` refuses to add to months made by other code (`--mixed` overrides,
+  `--restart` rebuilds); `report` and `compare_universes.py` warn and name what
+  changed. Files listed in `NOT_IN_A_ROW` are left out; add one there only if it
+  can never touch a rebuilt row. Tests: `tests/test_code_fingerprint.py`.
+  **Before and after a change (`scripts/change_check.py`, 2026-12-14):** rebuilds
+  the same twelve month-ends (2012-2020, nine months apart) with `--base`
+  (default `origin/main`) and with this checkout, and reports companies gained or
+  lost, score moves, each gate, and the paired change in rank IC. Run it before
+  merging anything that touches how a number is made; about 10 minutes a side,
+  and each side is kept by its code fingerprint in `output/change_check/` (six
+  kept). It refuses months whose returns reach 2022, and will not start during
+  the nightly run. Twelve months show what a change does, not that it helps.
+  Tests: `tests/test_change_check.py`.
   **Companies that left (`--departures output/delisted`, 2026-12-13):** built
   from SEC files alone. `scripts/delisted_identity.py` finds each departed
   10-K filer's ticker, exit date and reason (acquired / bankrupt / other);
@@ -1173,9 +1199,62 @@ ruff check .
   read only in the mode it was made (`check_universe`).
   `scripts/compare_universes.py` sets the two builds side by side, before 2022
   only. Limits: about 17% of exits have no price, splits under 1.5 are not
-  detected, a liquidation paid out in cash (HLSS, Riviera Resources) reads as
-  a loss, no volume. Tests: `tests/test_sec_prices.py`,
+  detected, no volume.
+  A one-day drop of 25%+ that matches a payout in the filings (per share, or
+  cash over the share count) is that payout, not a loss (`find_payouts`: HLSS,
+  SMTA, TheStreet; 25 series). A total over 100 days counts only when it is no
+  run of regular payments (`_ordinary`), or March 2020 crashes match. Still read
+  as losses: payouts the filer did not tag (Riviera Resources, Macquarie
+  Infrastructure) and Gyrodyne's, two large years running. Tests: `tests/test_sec_prices.py`,
   `tests/test_delisted_identity.py`, `tests/test_compare_universes.py`.
+- **Line-item store (`data/xbrl_store.py`, `scripts/build_xbrl_store.py`,
+  2026-12-14):** every company that traded on a US exchange since 2009
+  (6,042 listed CIKs on Nasdaq/NYSE/CBOE/TXSE + 9,658 departures with an exit
+  date in `output/delisted/identity.csv`; 13,286 have XBRL) as ~65 standard
+  line items, annual and discrete quarterly, with **every filed version**:
+  `facts` (one row per item, period and filing), `items` (per fiscal period:
+  latest value, first filed value, `restated`, `derived` for quarters made
+  from year-to-date and Q4 = FY − 9M), `checks` (balance sheet, gross profit,
+  EPS, cash roll, ten-fold jumps, quarters, gaps) and `companies` (status,
+  tickers, SIC, template industrial/bank/insurer/reit/shell/ifrs, currency).
+  Parquet under `output/xbrl/<table>/bucket=NN/` (64 groups by CIK, ~360 MB)
+  plus `raw/` companyfacts (~1.2 GB), never Supabase Postgres. Tags come from
+  `models/line_items.py`, shared with `SECXBRLClient` (its `_XBRL_TAG_MAP`
+  now points there), plus store-only lender/insurer/REIT items. Periods are
+  keyed on their own dates and labelled as the nightly labels fiscal years;
+  money stays in the reporting currency. `backfill` (once) reads SEC's bulk
+  `companyfacts.zip` (1.4 GB, deleted after); `update` (run_daily step
+  `xbrl_store`, after the analysis) copies the pipeline-cache blobs newer
+  than `raw/` and rebuilds only their groups; `backup` (Saturdays) copies the
+  Parquet to Supabase Storage bucket `xbrl-store`; `report` writes
+  `coverage.json`; `compare` checks it against the nightly extractor (on 300
+  listed industrials 96.6-100% equal to the nightly value or one of its
+  earlier filed versions: the nightly ignores a restatement in the third
+  year's 10-K, and on some filers takes a revenue slice, e.g. Apogee, Hasbro).
+  Readers: `growth_hindcast.py --store-departures` (991 departed companies
+  with complete windows against `histories.jsonl`'s 595),
+  `historical_backtest.py --xbrl-raw output/xbrl/raw` (opt-in so earlier
+  builds stay as they were), and the report's Statements tab
+  (`report_html._attach_statements`: `st_*` columns, latest fiscal year in
+  USD at the year's average/closing rate; the multi-year runs and the
+  10-year share change, restated for splits from the price parquets, sit on
+  Growth and Ownership), published in `app/screener.json`. Display and
+  filtering only, never a gate.
+- **Screener tabs by pillar (`TC`/`TL` in `templates/report.html`,
+  2026-12-15):** the Financial Data table, and the iOS app's Screener
+  generated from it, has eight tabs in the Gate Matrix's pillar order: Moat
+  (`prof`), Fair Value (`val`, every model output, the DCF's inputs and the
+  DDM), Multiples (`mult`), Quality (`hlth`), Growth, Ownership (`own`, the
+  dividend record too), Statements, Trading (`mkt`). Each figure sits on one
+  tab (Price leads both valuation tabs), every gate's figure is a column on
+  its pillar's tab, and Market Cap and the debt figures are columns, so the
+  Filters panel lost its Debt group. Old keys reopen nearby
+  (`_TSUB_ALIAS`: Projections → Fair Value, Dividends → Ownership). A new
+  column must also be listed in `_row_context`, a whitelist, or it reads
+  N/A everywhere. The Model tab (Gate Matrix) and the Dashboard do not read
+  TC and did not change. Tests: `tests/test_report_screener_tabs.py`. Limits:
+  no segments (companyfacts drops dimensions), custom extension tags are
+  not read, IFRS filers from 2017-18 only. Tests: `tests/test_xbrl_store.py`.
 - **Subprojects `bonds/` and `currencies/` (2026-10-28):** the bond model and
   the currency screener came in by `git subtree add` with their full history
   (the two "Add '<dir>/'" commits; their old commits are that merge's second
@@ -1586,10 +1665,11 @@ ruff check .
   key). Yahoo rows: five years of closes cached per day plus a 5-day batch
   download per tick; FX rows: the FX store plus today's `<CCY>USD=X`; rates
   rows are the nightly ones copied (FRED is daily). Rows carry no `hist`
-  (~22 KB). The app overlays it on the nightly board. Started by the desktop
-  app task `the-live-markets-board` (weekdays 09:25) through
-  `scheduled-tasks/live-markets/mac_run.sh`, which launches the loop detached
-  and reports the previous day's RESULT line. Each tick also uploads
+  (~22 KB). The app overlays it on the nightly board. Started by launchd
+  (`scheduled-tasks/mac-mini/com.stockmodel.livemarkets.plist`, weekdays
+  09:25; the Claude app task `the-live-markets-board` until 2026-12-15)
+  through `scheduled-tasks/live-markets/mac_run.sh`, which launches the loop
+  detached. The daily triage reports the previous session's RESULT line. Each tick also uploads
   **live company prices** (2026-11-22): every ticker in `app/manifest.json`
   quoted through Yahoo's batch `v7/finance/quote` (yfinance's `YfData`, 200
   symbols a call, ~20 calls, ~2 s) as `{as_of, updated, night, q: {TICKER:
@@ -1904,8 +1984,61 @@ ruff check .
   The same change made `dividend_cagr_5y` per share (it was total dollars),
   annualized share-count gaps over their real span, counted dividend streaks
   for loss-making payers, and dropped price history up to the last
-  non-positive close (`price_store.after_last_invalid`). ROIC has the same
-  staleness and is not covered. Tests: `tests/test_stale_figures.py`.
+  non-positive close (`price_store.after_last_invalid`). Tests: `tests/test_stale_figures.py`.
+- **Derived gross profit (2026-12-13):** for the ~555 US filers that tag no
+  GrossProfit the history is revenue minus cost, and the cost tags are
+  alternatives, so a filer splitting goods and services got one of them (INTU
+  FY2017 read 97.7%). `_complete_cost_of_revenue` sums the split when no total
+  is tagged and takes the larger of two totals; `_partial_cost_years` leaves
+  gross profit blank where the costs do not add up to operating income, or a
+  90%+ margin has over half of revenue in unexplained costs
+  (`gross_profit_partial_years`, which leaves the Margins gate out). Rules were
+  set on filer-years that also tag GrossProfit. Do not add separately tagged
+  cost amortization: it is usually already inside the line. The trend reads
+  five recent years with at most one hole, not the last five on file. The Gross Mgn
+  column reads tagged gross profit only and is unaffected. Tests:
+  `tests/test_history_derivations.py`.
+- **ROIC from old years (2026-12-13):** `calculate_roic` took its median over
+  the newest years it could compute, however old. `build_yfinance_shape` now
+  derives pretax (net income + tax) BEFORE operating income, so filers tagging
+  neither keep a current operating line (CASY, PSX, NVR). When the newest
+  computable year is still 2+ years behind the newest statement the headline is
+  None and the row carries `roic_stale`. Two causes, scored differently: inputs
+  (operating income or equity) that are old, or a debt line no source reports,
+  leave the ROIC gates out (`_stale_inputs`); cash above equity plus debt (`roic_no_capital`: BKNG,
+  FTNT) means ROIC does not apply, so they score 0 under
+  `NA_GATES_SCORE_ZERO`, as for VRSN. Leaving those out too raised loss-making
+  biotechs by 12 points. `_by_year` history is kept.
+- **A DCF method worth nothing after debt counts as 0 (`models/dcf.fair_value_leg`,
+  2026-12-14):** the perpetual-growth and exit-multiple values are averaged, and
+  a negative one used to be dropped, so the other stood alone (ARCO -$1.4 and
+  $11.5 read $11.5 at a $6.5 price) and more debt could raise a fair value. Both
+  negative is still no DCF value. `reverse_dcf` and each Monte Carlo draw blend
+  the same way. On 12-11: 23 of 2,585 fair values fall (scores by a median 0.8,
+  at most 7) and 232 rows' P10 by over 10%. Tests: `tests/test_dcf.py`.
+- **Debt that is one line of several (`_drop_partial_debt`, 2026-12-14):** the
+  first debt tag found was taken as the total, so VNO read $2.3B (its notes,
+  without $5B of mortgages) and NNN $0.2B of $4.8B: 67 of 1,726 USD
+  non-financials on 12-11 were 25%+ short of yfinance's same-year debt less
+  leases. yfinance's now takes over, year by year, when the period ends match,
+  it is over 1.25x ours and $20M more, and reported interest is 1-15% of it;
+  otherwise ours stays. Not applied to companies that borrow to lend
+  (`field_keys.borrows_to_lend`: Financial Services, mortgage REITs), non-USD
+  filers or car dealers (floor-plan loans are left out on purpose). The row
+  carries `debt_partial`. Every debt an SEC filer takes from yfinance is logged
+  (`_debt_replacement`: row `debt_replaced` = blank / assumed_zero / partial, the
+  old and new figures in `_provenance.sources.debt` and a `debt_replaced` event);
+  the run block counts them from its rows, and the run-quality summary warns when
+  the count moves over 20% (and 25) from the prior run's. Tests: `tests/test_debt_levels.py`.
+- **ROIC's debt, year by year (`field_keys.debt_by_year`, 2026-12-14):** a blank
+  debt year counted as 0, so GM read 24% on $130B of borrowings and AES 65%.
+  A blank year now takes yfinance's debt for that year (`INFO_DEBT_HISTORY`,
+  less leases, matched on the filer's real period ends, stored as shares of
+  `INFO_ANNUAL_DEBT` so one FX conversion covers it); the newest falls back to
+  `get_total_debt` (HTZ). Where neither covers a year and the company borrows
+  over `DEBT_TRIVIAL` (5%) of equity, the year is skipped, not debt-free.
+  Financial Services keep 0. Piotroski and Beneish still read blanks as 0.
+  Tests: `tests/test_debt_levels.py`.
 - **DCF Monte Carlo is a guide, not a rating input (`MC_PENALTY_ENABLED`,
   2026-10-20):** the composite used to be multiplied by 0.93 when the DCF
   simulation's `mc_cv` exceeded 0.30 and 0.85 above 0.40. That reached only

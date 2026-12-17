@@ -918,6 +918,12 @@ def _row_context(r, gate_meta_obj, _r2000, _prev_ratings, _rating_hist,
         '_fv_source': r.get('_fv_source'),
         'piotroski': r.get('piotroski'),
         'pe': r.get('pe'), 'ev_ebitda': r.get('ev_ebitda'),
+        # Every gate's own figure, a column on its pillar's tab, and EV
+        # (templates/report.html TC; 2026-12-15).
+        **{k: r.get(k) for k in (
+            'enterprise_value', 'ebit_ev', 'fcf_yield', 'mult_vs_hist', 'fv_dispersion',
+            'incremental_roic', 'margin_advantage', 'pool_share_cagr', 'margin_vs_hist',
+            'rev_growth_vol', 'fcf_cagr_5y', 'gross_margin_trend', 'shares_cagr_5y')},
         'rating': r.get('rating'), 'rating_raw': r.get('rating_raw'),
         # Rate change vs the prior run: prior rating string + signed step
         # delta (+ upgrade / - downgrade / 0 unchanged / None if new-or-missing),
@@ -1298,6 +1304,51 @@ def _attach_data_summaries(chart_records):
             logger.warning('data-tab summaries failed for %s', rec.get('ticker'),
                            exc_info=True)
             rec['data_summaries'] = {}
+
+
+def _attach_statements(chart_records, store_dir=None, issuers_csv=None):
+    """The Screener's Statements columns (``st_*``) from the line-item store.
+
+    Latest fiscal year amounts in USD and multi-year measures
+    (data/xbrl_store.screener_fields), matched to a row by its ticker's CIK
+    in SEC's issuer list. Display and filtering only: nothing here feeds a
+    gate or the score. No store (scripts/build_xbrl_store.py has not run),
+    no issuer list or a failed read leaves the rows without them.
+    """
+    store_dir = store_dir or os.environ.get('XBRL_STORE_DIR') or os.path.join(
+        os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'output', 'xbrl')
+    issuers_csv = issuers_csv or os.path.join(
+        os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'data', 'cache', 'sec_issuers.csv')
+    if not os.path.isdir(os.path.join(store_dir, 'items')) or not os.path.exists(issuers_csv):
+        return 0
+    try:
+        import csv as _csv
+
+        from data.xbrl_store import screener_fields
+        with open(issuers_csv, encoding='utf-8') as f:
+            cik_of = {r['ticker'].upper(): int(r['cik']) for r in _csv.DictReader(f) if r.get('cik')}
+        want = {str(r.get('ticker')).upper(): cik_of.get(str(r.get('ticker')).upper())
+                for r in chart_records}
+        from data.splits import split_events_from_prices
+        prices_dir = os.environ.get('PRICES_DIR') or os.path.join(
+            os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'output', 'prices')
+        splits = {}
+        if os.path.isdir(prices_dir):
+            for t, c in want.items():
+                if c and os.path.exists(os.path.join(prices_dir, f'{t}.parquet')):
+                    splits[c] = split_events_from_prices(prices_dir, t)
+        fields = screener_fields(store_dir, {c for c in want.values() if c}, splits=splits)
+    except Exception as exc:
+        logger.warning('report_html: Statements columns skipped: %s', exc)
+        return 0
+    n = 0
+    for rec in chart_records:
+        got = fields.get(want.get(str(rec.get('ticker')).upper()))
+        if got:
+            rec.update(got)
+            n += 1
+    print(f"[report_html] statements columns: {n} of {len(chart_records)} rows")
+    return n
 
 
 def _attach_profiles(chart_records):
@@ -2347,7 +2398,7 @@ _APP_SCREENER_FIELDS = (
     'p_tbv', 'epv_fv', 'rim_fv', 'nav_fv', 'nav_mos', 'roic', 'roic_cv', 'spread',
     'roe', 'dupont_margin', 'dupont_turnover', 'dupont_leverage', 'gross_margin',
     'fcf_margin', 'fcf_margin_ex_sbc', 'cash_conv', 'accruals',
-    'rd_intensity_xbrl', 'sbc_pct_rev_xbrl', 'brand_spend_pct_rev', 'nim',
+    'rd_intensity_xbrl', 'brand_spend_pct_rev', 'nim',
     'efficiency_ratio', 'affo_margin', 'int_cov', 'nd_ebitda', 'altman_z',
     'net_cash_to_mcap', 'cr', 'inventory_days', 'working_capital_days',
     'beneish_m', 'trap_score', 'cet1_ratio', 'npl_ratio', 'reinvestment_rate',
@@ -2365,15 +2416,29 @@ _APP_SCREENER_FIELDS = (
     'amihud_illiquidity', 'share_turnover_rate', 'drawdown_2020', 'drawdown_2022',
     'drawdown_2008', 'beta_adjusted',
 )
-# Beyond the table columns: what the quick filters read, and the Filters
-# panel's "Debt" column filters (_CF_NUM). Its "Scores" filters ride the
-# list feed already.
+# Beyond the table columns: what the quick filters read. The Filters
+# panel's "Scores" filters ride the list feed already.
 # earnings_next_date: a portfolio Summary's "Earnings ≤ 7 days" (_pfRowStats).
 _APP_SCREENER_EXTRA = ('country', 'founder_led', 'r2000', 'rating_chg',
-                       'mcap', 'total_debt', 'net_debt', 'de', 'debt_maturity_wall_yrs',
                        'earnings_next_date',
                        # A sector's Trading tab (renderPoolLiquidityInsights).
                        'revenue', 'operating_income', 'pp_revenue_share', 'pp_sector_cr4')
+# The line-item store's columns (data/xbrl_store.SCREENER_KEYS): Statements'
+# amounts, and the multi-year measures on Growth and Ownership.
+_APP_SCREENER_FIELDS += (
+    'st_fy', 'st_revenue', 'st_gross_profit', 'st_operating_income', 'st_net_income',
+    'st_ocf', 'st_capex', 'st_fcf', 'st_cash', 'st_total_assets',
+    'st_equity', 'st_years', 'st_rev_growth_yrs', 'st_fcf_pos_yrs',
+    'st_first_fcf_pos', 'st_shares_chg_10y', 'st_rev_cagr_15y')
+# Columns added when the tabs were regrouped by pillar (2026-12-15): Market
+# Cap, EV and the debt figures (until then filters only), operating margin,
+# and every gate's own figure.
+_APP_SCREENER_FIELDS += (
+    'mcap', 'enterprise_value', 'total_debt', 'net_debt', 'de', 'debt_maturity_wall_yrs',
+    'operating_margin', 'incremental_roic', 'margin_advantage', 'pool_share_cagr',
+    'fv_dispersion', 'ebit_ev', 'fcf_yield', 'mult_vs_hist', 'piotroski',
+    'rev_growth_vol', 'margin_vs_hist', 'fcf_cagr_5y', 'gross_margin_trend',
+    'shares_cagr_5y', 'sbc_pct_rev', 'insider_buy_ratio')
 _APP_SCREENER_SIG_DIGITS = 6   # the screener shows at most four
 
 
@@ -2400,6 +2465,12 @@ def _build_app_screener(chart_records, run_date):
     rows, gate_null = [], {}
     for i, r in enumerate(recs):
         row = {}
+        # Sens Low / Sens High are the ends of dcf_sens_range, which the
+        # report splits in the browser (_sens_low/_sens_high); the app has no
+        # such step, so the feed carries them.
+        sens = r.get('dcf_sens_range')
+        if isinstance(sens, (list, tuple)) and len(sens) == 2:
+            r = {**r, '_sens_low': sens[0], '_sens_high': sens[1]}
         for k in _APP_SCREENER_FIELDS + _APP_SCREENER_EXTRA:
             v = _sanitize(r.get(k), (r.get('ticker'), k))
             if v is not None:
@@ -3088,6 +3159,7 @@ def build_html(rows, filename, prices_dir=None, run_date=None, run_provenance=No
         _rec['pf'] = _pf_index.get(str(_rec['ticker']).upper(), [])
     _attach_data_summaries(chart_records)
     _attach_profiles(chart_records)
+    _attach_statements(chart_records)
 
     details_payload = _extract_details_payload(chart_records)
 

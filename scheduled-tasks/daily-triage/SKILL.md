@@ -115,6 +115,19 @@ Run `git -C "$R" fetch -q origin pages-live data/snapshots` first.
 - **Rows:** the snapshot's row count against the previous run's (from the
   `results_*.json` files or the `GATE N/A COVERAGE` header's `(N records)`);
   flag a drop over 5%.
+- **Live Markets board:** the iOS app's 15-minute loop for RUNDATE, started by
+  launchd (`com.stockmodel.livemarkets`, weekdays 09:25). Read
+  `output/live/loop-<RUNDATE>.log`; a full session ends
+  `RESULT ok=28 failed=0`. Flag any of these, with the log's last 5 lines:
+  - no log: the loop never started (see
+    `~/Library/Logs/StockModel/live_markets.log` and
+    `launchctl print gui/$(id -u)/com.stockmodel.livemarkets`);
+  - no `RESULT` line: it died mid-session;
+  - `failed` above 0, or `ok` below 28 (it started late);
+  - any line with ` failed` before the RESULT line: RESULT counts only the
+    board, so this catches company prices and the 1D day file.
+
+  It never changes the verdict, and there is nothing to retry after the close.
 - **Tonight's prerequisites:** `xcodebuild -license check` exits 0;
   `gh auth status` is logged in; `pmset -g batt` says AC power; `df -g "$R"`
   has more than 20 GB free; the checkout is on `main` with no tracked

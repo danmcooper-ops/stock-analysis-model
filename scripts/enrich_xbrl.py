@@ -308,7 +308,10 @@ def _compute_one(rec, facts, xbrl_client):
         # lives in SECXBRLClient._resolve_total_debt_annual.
         debt_series, debt_tagged = xbrl_client._resolve_total_debt_annual(facts)
         debt_val = debt_series.get(cash_year)
-        if debt_val is None and not debt_tagged:
+        if rec.get('debt_partial'):
+            # The tagged line is one of several: the row holds the whole.
+            debt_val = rec.get('total_debt')
+        elif debt_val is None and not debt_tagged:
             # No debt tag we map: the row's own figure, which falls back to
             # yfinance (GM, DHI), and 0 only for a row without one.
             debt_val = rec.get("total_debt") or 0.0

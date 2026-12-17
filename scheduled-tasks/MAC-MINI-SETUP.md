@@ -454,6 +454,24 @@ Things to know:
   `portfolio/paper/` (gitignored, owner-only).
 - Log: `~/Library/Logs/StockModel/paper_trade.log`.
 
+## 10. Live Markets board for the iOS app
+
+`scripts/live_markets.py` refreshes the app's Markets board, company prices
+and 1D charts every 15 minutes from 9:30 to 16:15 ET. launchd starts it at
+9:25 on weekdays, so neither the Claude app nor a model is involved.
+
+- [ ] Install the agent:
+      ```bash
+      cp scheduled-tasks/mac-mini/com.stockmodel.livemarkets.plist ~/Library/LaunchAgents/
+      launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.stockmodel.livemarkets.plist
+      ```
+- [ ] Keep the Claude app task `the-live-markets-board` paused.
+- If the loop dies or the mini restarts mid-session:
+  `launchctl kickstart gui/$(id -u)/com.stockmodel.livemarkets`.
+- Logs: `output/live/loop-<date>.log` (each update), and
+  `~/Library/Logs/StockModel/live_markets.log` (the launcher). The daily
+  triage email flags a session that did not finish cleanly.
+
 ## Going back to the cloud
 
 Pause the Mac task first, then resume the matching cloud Routine. Do this
