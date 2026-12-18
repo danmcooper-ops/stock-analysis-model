@@ -623,6 +623,12 @@ ruff check .
   nothing), and if more than max(10, 5%) of the carry set reads as stopped
   it is treated as a failed refresh and nothing is dropped. Replayed over
   07-01..09-14 it dropped 7-21 names a night, every one a 1-6 bar file.
+  **Sooner when SEC has dropped it too (2026-12-15):** a carry-forward missing
+  from SEC's current ticker list goes after more than
+  `CARRY_FORWARD_DELISTED_LAG_BARS` (1) silent trading days. Nine companies
+  taken over around 12-01 (AES, TECH, VAL, HZO) had no SEC data on 12-14 and
+  were re-scored from Yahoo on a frozen price (AES 41 to 18). Both signs are
+  needed: a deregistered foreign filer can still trade OTC (SNPMF).
   The render applies the same rule to every row (`report_html.
   _drop_stopped_rows`, after step 05e's top-up refreshed each row's
   parquet), so a snapshot written before the rule — or a row that reached

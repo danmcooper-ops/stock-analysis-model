@@ -99,6 +99,7 @@ from data.culture_client import CultureClient
 from scripts.config import (ERP, TERMINAL_GROWTH_RATE, PHASE2_IO_WORKERS,
                             SHARES_MAX_SPAN_YEARS, STALE_LAG_YEARS,
                             PHASE1_LOCAL_PRICE_MAX_AGE_DAYS, SEC_CIK_PREDECESSORS,
+                            CARRY_FORWARD_DELISTED_LAG_BARS,
                             CARRY_FORWARD_MAX_PRICE_LAG_BARS,
                             CARRY_FORWARD_STOPPED_MAX_SHARE,
                             CARRY_FORWARD_STOPPED_GUARD_FLOOR,
@@ -808,7 +809,7 @@ def stopped_trading_carry_forwards(tickers, prices_dir, as_of,
                            spy_max_age_days=spy_max_age_days)
 
 
-def _drop_stopped_carry_forwards(carry_set, prices_dir, as_of, prov=None,
+def _drop_stopped_carry_forwards(carry_set, prices_dir, as_of, prov=None, sec_tickers=None,
                                  max_share=CARRY_FORWARD_STOPPED_MAX_SHARE,
                                  guard_floor=CARRY_FORWARD_STOPPED_GUARD_FLOOR):
     """The carry-forward tickers to drop from this run as no longer trading.
@@ -819,9 +820,18 @@ def _drop_stopped_carry_forwards(carry_set, prices_dir, as_of, prov=None,
     ``max(guard_floor, max_share * carry-forwards)`` read as stopped, that is
     a failed price refresh, not a wave of delistings — nothing is dropped.
     Never raises: a failure keeps every carry-forward, as before the rule.
+
+    *sec_tickers* is SEC's current ticker list. A company missing from it is
+    dropped after CARRY_FORWARD_DELISTED_LAG_BARS instead: SEC removes a
+    filer once it deregisters. Both signs are needed, since a deregistered
+    foreign company can still trade over the counter (SNPMF).
     """
     try:
         stopped = stopped_trading_carry_forwards(carry_set, prices_dir, as_of)
+        if sec_tickers:
+            stopped = {**stopped, **stopped_trading_carry_forwards(
+                set(carry_set) - set(sec_tickers), prices_dir, as_of,
+                max_lag_bars=CARRY_FORWARD_DELISTED_LAG_BARS)}
     except Exception as e:
         logger.warning("carry-forward stopped-trading check failed (%s); "
                        "keeping every carry-forward ticker", e)
@@ -834,12 +844,14 @@ def _drop_stopped_carry_forwards(carry_set, prices_dir, as_of, prov=None,
                        len(stopped), len(carry_set))
         return set()
     for tk, (last_bar, lag) in sorted(stopped.items()):
+        delisted = bool(sec_tickers) and tk not in sec_tickers
         logger.warning("%s: dropped from carry-forward — last price bar %s is "
-                       "%d SPY trading days old (stopped trading)",
-                       tk, last_bar, lag)
+                       "%d SPY trading days old (stopped trading%s)",
+                       tk, last_bar, lag, ', no longer on the SEC list' if delisted else '')
         if prov is not None:
             prov.record_event('carry_forward_stopped', tk, 'prices',
-                              {'last_bar': last_bar, 'lag_bars': lag})
+                              {'last_bar': last_bar, 'lag_bars': lag,
+                               **({'off_sec_list': True} if delisted else {})})
     print(f"Carry-forward: dropped {len(stopped)} ticker(s) whose price data "
           f"stopped: {', '.join(sorted(stopped))}")
     return set(stopped)
@@ -3649,7 +3661,8 @@ def _run_phase1_screen(args, _prov, all_tickers, ticker_source, yf_client,
                 # the universe to yesterday's ~2,300 names.
                 _carry_set &= set(all_tickers)
             _stopped = _drop_stopped_carry_forwards(
-                _carry_set, prices_dir, yf_client.run_date or date.today(), _prov)
+                _carry_set, prices_dir, yf_client.run_date or date.today(), _prov,
+                sec_tickers=sec_xbrl_client._cik_map)
             if _stopped:
                 _carry_set -= _stopped
                 all_tickers = [t for t in all_tickers if t not in _stopped]
@@ -6422,6 +6435,9 @@ def _main():
         checkpoint.clear()
 
     _clock.tick('write_outputs')
+    # The ones dropped as delisted are no loss of data.
+    _kept = {r.get('ticker') for r in results}
+    lost_sec = [t for t in lost_sec if t in _kept]
     _run_quality_summary(risk_free_rate, risk_free_rate_source,
                          _model_warning_counter, _prov, lost_sec=lost_sec,
                          results=results, coverage=coverage, prior_rows=_carry_prior_rows)
