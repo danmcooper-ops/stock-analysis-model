@@ -1103,6 +1103,11 @@ class SECXBRLClient:
             facts_json, 'net_interest_income', units_key=units_key)
         nonint, _t3, _c3 = self._extract_concept_annual(
             facts_json, 'noninterest_income', units_key=units_key)
+        ccy = ccy or (nii_ccy if nii else None)
+        rev = self._correct_revenue_slice(facts_json, rev, nii, nonint,
+                                          units_key or ccy or 'USD')
+        if rev and ccy is None:
+            ccy = units_key or 'USD'
         if not nii or not nonint:
             return rev, ccy
         out = dict(rev)
@@ -1111,6 +1116,69 @@ class SECXBRLClient:
             if out.get(fy) is None or bank_rev > out[fy]:
                 out[fy] = bank_rev
         return dict(sorted(out.items())), (ccy if rev else nii_ccy)
+
+    # A revenue figure below this share of another whole-company line is a
+    # slice of revenue, not the total. 'Revenues' otherwise beats every alias,
+    # because for E&Ps it is rightly smaller (derivative losses: EQT 2021 is
+    # 46% of its gas sales, WMB 80%). Over 2016-2026 the two groups do not
+    # meet: below 25% the contract line was the true total in all 10
+    # company-years that costs + operating income (or cost + gross profit)
+    # could check, above 50% 'Revenues' was in 25 of 28, nothing sat between
+    # 20% and 32% for a filer's latest year.
+    REVENUE_SLICE_MAX = 0.25
+
+    def _correct_revenue_slice(self, facts_json, rev, nii, nonint, ccy):
+        """*rev* with years that hold a slice of revenue put right.
+
+        Per year, when the figure is below REVENUE_SLICE_MAX of:
+        - the ASC 606 total (SalesRevenueNet before 2018): take it (VRRM tags product sales, $133M of
+          $979M, as Revenues; ATHM, AENT, FINV, GIS 2024 alike);
+        - RevenuesNetOfInterestExpense: take it, also when there is no figure
+          at all (PFSI, RKT, LDI, BFH tag no other total);
+        - net interest income, for a deposit-taker with no noninterest income
+          line that year (FVCB): add the two;
+        - operating lease income, for a property owner (CPT): add the two,
+          since the ASC 606 line excludes leases.
+        An IFRS insurer whose 'Revenue' is under half its InsuranceRevenue
+        (MFC tags other revenue there) has no usable total: left blank.
+        A negative figure is a real total net of losses and is kept.
+        """
+        facts = (facts_json or {}).get('facts') or {}
+        gaap, ifrs = facts.get('us-gaap') or {}, facts.get('ifrs-full') or {}
+
+        def annual(tags, taxonomy='us-gaap'):
+            return self._extract_annual_values(
+                facts_json, tags, units_key=ccy, taxonomy_key=taxonomy,
+                tie_break='max')
+
+        def is_slice(y, total):
+            have = out.get(y)
+            return have is not None and 0 <= have < self.REVENUE_SLICE_MAX * total
+
+        out = dict(rev)
+        if gaap:
+            for y, v in annual([
+                    'RevenueFromContractWithCustomerExcludingAssessedTax',
+                    'RevenueFromContractWithCustomerIncludingAssessedTax',
+                    'SalesRevenueNet']).items():
+                if is_slice(y, v):
+                    out[y] = v
+            for y, v in annual(['RevenuesNetOfInterestExpense']).items():
+                if out.get(y) is None or is_slice(y, v):
+                    out[y] = v
+            if 'Deposits' in gaap:
+                for y, v in (nii or {}).items():
+                    if y not in (nonint or {}) and is_slice(y, v):
+                        out[y] += v
+            if 'RealEstateInvestmentPropertyNet' in gaap:
+                for y, v in annual(['OperatingLeaseLeaseIncome']).items():
+                    if is_slice(y, v):
+                        out[y] += v
+        if ifrs:
+            for y, v in annual(['InsuranceRevenue'], 'ifrs-full').items():
+                if out.get(y) is not None and 0 <= out[y] < 0.5 * v:
+                    del out[y]
+        return dict(sorted(out.items()))
 
     # Net interest income — the line that marks a lender, whose interest
     # expense is a cost of revenue rather than a financing cost. US-GAAP
@@ -1123,10 +1191,34 @@ class SECXBRLClient:
 
     @classmethod
     def _reports_net_interest_income(cls, facts_json):
-        """True when the filer tags net interest income (see above)."""
+        """True when the filer tags net interest income (see above), or is an
+        IFRS filer whose gross interest income exceeds its total revenue and
+        whose interest expense is over half of it (a cash-rich biotech, AUPH,
+        meets only the first).
+        RY and TD tag no net line, and C$71B of RY's deposit interest was
+        added back into operating income (145% of revenue)."""
         facts = (facts_json or {}).get('facts') or {}
-        return any(tag in (facts.get(taxonomy) or {})
-                   for taxonomy, tag in cls._NET_INTEREST_INCOME_TAGS)
+        if any(tag in (facts.get(taxonomy) or {})
+               for taxonomy, tag in cls._NET_INTEREST_INCOME_TAGS):
+            return True
+        ifrs = facts.get('ifrs-full') or {}
+
+        def years(tag):
+            best = {}
+            for unit, entries in ((ifrs.get(tag) or {}).get('units') or {}).items():
+                for e in entries:
+                    if e.get('fp') == 'FY' and e.get('start') and e.get('val') is not None:
+                        key = (e.get('end') or '', e['start'], unit)
+                        if key not in best or (e.get('filed') or '') > best[key][0]:
+                            best[key] = (e.get('filed') or '', e['val'])
+            return {k: v for k, (_f, v) in best.items()}
+        interest, total, cost = (years(t) for t in (
+            'RevenueFromInterest', 'Revenue', 'InterestExpense'))
+        common = set(interest) & set(total) & set(cost)
+        if not common:
+            return False
+        last = max(common)
+        return interest[last] > total[last] > 0 and cost[last] > 0.5 * total[last]
 
     def _resolve_equity_annual(self, facts_json, units_key=None):
         """Parent-attributable equity per fiscal year, (values, currency).
