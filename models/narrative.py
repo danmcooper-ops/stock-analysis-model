@@ -1616,7 +1616,7 @@ def generate_sector_profit_pool_narrative(sector, rows_in_sector):
                 'ticker': r['ticker'],
                 'company_name': r.get('company_name', ''),
                 'roles': [],
-                'rating': r.get('rating'),
+                'score': r.get('_composite_score'),
                 'profit_share': r.get('pp_profit_share'),
                 'revenue_share': r.get('pp_revenue_share'),
                 'op_margin': r.get('operating_margin'),

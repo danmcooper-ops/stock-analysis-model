@@ -2343,7 +2343,7 @@ def _app_pool_companies(rows):
                           if (_app_num(d.get('mcap')) or 0) > 0),
         'shown': [{
             'ticker': d.get('ticker'), 'company_name': d.get('company_name'),
-            'rating': d.get('rating'), 'industry': d.get('industry'),
+            'score': _app_num(d.get('_composite_score')), 'industry': d.get('industry'),
             'revenue_share': _app_num(d.get('pp_revenue_share')),
             'pool_share': _app_num(d.get('pp_profit_share')),
             'margin': _app_num(d.get('operating_margin')),

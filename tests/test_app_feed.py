@@ -667,3 +667,18 @@ def test_pool_companies_are_the_top_25_and_the_rest_pooled():
 def test_a_small_sector_has_no_others():
     out = _app_pool_companies([{'ticker': 'A', 'pp_revenue_share': 1.0}])
     assert len(out['shown']) == 1 and 'others' not in out
+
+
+def test_the_sectors_file_carries_scores_not_ratings(tmp_path):
+    """No rating word (BUY, LEAN BUY, HOLD, PASS) reaches app/sectors.json:
+    each company carries its composite score and the app bands it."""
+    rows = [dict(r, _composite_score=s) for r, s in zip(_sector_rows(), (61.2, 30.0, 45.5, None, None))]
+    shown = _app_pool_companies([r for r in rows if r['sector'] == 'Tech' and 'pp_revenue_share' in r])['shown']
+    assert [(c['ticker'], c['score']) for c in shown] == [('A1', 61.2), ('A2', 30.0)]
+    assert all('rating' not in c for c in shown)
+    app = tmp_path / 'app'
+    _write_app_feed(str(app), _records() + rows, _details(), _rows(), '2026-12-19',
+                    sector_pool={'Tech': {'overview': 'Tech text'}})
+    text = (app / 'sectors.json').read_text(encoding='utf-8')
+    assert '"rating"' not in text
+    assert not re.search(r'"(BUY|LEAN BUY|HOLD|PASS)"', text)

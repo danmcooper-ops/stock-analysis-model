@@ -32,7 +32,7 @@ def _row(t, rev, margin, growth, rating='BUY'):
     rev_by = {y: rev * (1 + growth) ** (y - 2016) for y in YEARS}
     oi_by = {y: v * margin for y, v in rev_by.items()}
     return {'ticker': t, 'company_name': t + ' Corp', 'sector': 'Tech',
-            'rating': rating, 'revenue': rev_by[2025], 'operating_income': oi_by[2025],
+            'rating': rating, '_composite_score': {'BUY': 70.0, 'PASS': 10.0}[rating], 'revenue': rev_by[2025], 'operating_income': oi_by[2025],
             'edgar_history': {'revenue_history': rev_by,
                               'operating_income_history': oi_by}}
 
@@ -97,7 +97,7 @@ def test_shifts_list_gainers_and_losers_with_click_through(tmp_path):
     up, down = html.split('Lost share')
     assert 'data-tk="AAA"' in up and 'data-tk="BBB"' in down
     assert 'onclick="openDet(this.dataset.tk)"' in html
-    assert 'border-left-color:#de2d26' in down     # BBB's PASS rating
+    assert 'border-left-color:#de2d26' in down     # BBB's score, under 25
 
 
 def test_no_history_renders_nothing(tmp_path):
