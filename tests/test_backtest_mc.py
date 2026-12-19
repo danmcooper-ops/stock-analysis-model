@@ -121,6 +121,10 @@ def test_growth_model_of_reads_dcf_inputs_in_any_form():
     assert bt.growth_model_of({'dcf_inputs': json.dumps({'model': 'v2'})}) == 'v2'
     assert bt.growth_model_of({'dcf_inputs': 'not json'}) == 'v1'
     assert bt.growth_model_of({'dcf_inputs': {'model': None}}) == 'v1'
+    split = {'model': 'v2', 'v2': {'base_sigma': 0.9, 'base_sigma_low': 1.2}}
+    assert bt.growth_model_of({'dcf_inputs': split}) == 'v2s'
+    assert bt.growth_model_of({'dcf_inputs': json.dumps(split)}) == 'v2s'
+    assert bt.growth_model_of({'dcf_inputs': {'model': 'v2', 'v2': {'base_sigma': 0.5}}}) == 'v2'
 
 
 def _mixed_metrics():

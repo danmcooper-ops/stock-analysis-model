@@ -443,14 +443,20 @@ V2_HISTORY_WEIGHTS = {'fcf_cagr': 0.0, 'rev_cagr': GROWTH_WEIGHT_REV,
 V2_SHRINK_LAMBDA = 0.5
 # The starting-FCF sigma's line is fitted on survivors' middle spread (a
 # robust MAD), and the range it gives is too narrow once departed companies
-# count: on 2012-2020 five-year cash outcomes the middle 50% / 80% / 90% held
-# 40% / 63% / 72%. The fit is widened by BASE_SIGMA_WIDEN and capped at
-# BASE_SIGMA_CAP (fit cap 0.60), which gives 52% / 74% / 81% (2026-12-19).
-# Chosen from finished windows alone the factor reads 1.2-1.4; 1.5 is a step
-# above it because the outer ranges stay short even so. A refit keeps both.
+# count, far more below than above: on 2012-2020 five-year cash outcomes the
+# middle 50% / 80% / 90% held 40% / 63% / 72%, with 16% below the 5% line and
+# 12.5% above the 95%. So the draw is split at the median: the side that
+# lowers the cash takes BASE_SIGMA_WIDEN_LOW x the line (cap
+# BASE_SIGMA_CAP_LOW, which the line never reaches), the side that raises it
+# BASE_SIGMA_WIDEN (cap BASE_SIGMA_CAP; the fit's was 0.60). That gives
+# 56% / 77% / 84%, 9% below and 7% above (2026-12-19). Chosen by quantile
+# score over 2012-2020 windows; walk-forward over 2018-2020 (settings from
+# finished windows only) it beat a symmetric 1.5x each year
+# (output/proposals/2026-12-19-split-ranges/). A refit keeps all four.
 BASE_SIGMA_WIDEN = 1.5
 BASE_SIGMA_CAP = 1.0
-BASE_SIGMA_FIT_CAP = 0.60
+BASE_SIGMA_WIDEN_LOW = 2.0
+BASE_SIGMA_CAP_LOW = 3.0
 LAMBDA_GRID = (0.25, 0.5, 0.75, 1.0)
 
 
@@ -556,9 +562,9 @@ def fit_v2(rows, lam=V2_SHRINK_LAMBDA):
     pv, ps, pw = (np.array(x) for x in zip(*pts, strict=True))
     A = np.column_stack([np.ones_like(pv), np.minimum(pv, 2.0)])
     ab, *_ = np.linalg.lstsq(A * np.sqrt(pw)[:, None], ps * np.sqrt(pw), rcond=None)
-    params['base_sigma'] = {'a': float(ab[0]) * BASE_SIGMA_WIDEN, 'b': float(ab[1]) * BASE_SIGMA_WIDEN,
-                            'floor': 0.10, 'cap': BASE_SIGMA_CAP, 'widen': BASE_SIGMA_WIDEN,
-                            'fitted': {'a': float(ab[0]), 'b': float(ab[1]), 'cap': BASE_SIGMA_FIT_CAP},
+    params['base_sigma'] = {'a': float(ab[0]), 'b': float(ab[1]), 'floor': 0.10,
+                            'widen': BASE_SIGMA_WIDEN, 'cap': BASE_SIGMA_CAP,
+                            'widen_low': BASE_SIGMA_WIDEN_LOW, 'cap_low': BASE_SIGMA_CAP_LOW,
                             'vol_default': float(np.median(vol)),
                             'deciles': [{'fcf_vol': v, 'sigma': s, 'n': n} for v, s, n in pts]}
     params['fit'] = {
@@ -618,7 +624,8 @@ def _proxy_cvs(row, params):
             base, L, w, tg, nd, sh,
             growth_sigma=growth_v2.growth_sigma(row.get('rev_growth_vol'), row.get('revenue'), L, params),
             stage1_offsets=growth_v2.path_offsets(path, L),
-            base_sigma=growth_v2.base_sigma(fvals, params), **common)
+            base_sigma=growth_v2.base_sigma(fvals, params),
+            base_sigma_low=growth_v2.base_sigma_low(fvals, params), **common)
     if not v1 or not v2 or v1.get('cv') is None or v2.get('cv') is None:
         return None
 

@@ -132,12 +132,30 @@ def fcf_volatility(values):
     return float(np.std(np.diff(vals)) / scale)
 
 
-def base_sigma(fcf_values, params):
-    m = params['base_sigma']
+def _base_sigma_line(fcf_values, m):
+    """The fitted line a + b x FCF volatility (growth_hindcast --fit-v2)."""
     vol = fcf_volatility(fcf_values)
     if vol is None:
         vol = m['vol_default']
-    return min(max(m['a'] + m['b'] * min(vol, 2.0), m['floor']), m['cap'])
+    return m['a'] + m['b'] * min(vol, 2.0)
+
+
+def base_sigma(fcf_values, params):
+    """The starting FCF's log-sd on the side that raises it (both sides
+    without a split): the fitted line times `widen`, floored and capped."""
+    m = params['base_sigma']
+    return min(max(_base_sigma_line(fcf_values, m) * m.get('widen', 1.0), m['floor']), m['cap'])
+
+
+def base_sigma_low(fcf_values, params):
+    """The log-sd on the side that lowers the starting FCF: the fitted line
+    times `widen_low`, capped at `cap_low`; None when the parameters carry no
+    split (the draw is then symmetric at base_sigma)."""
+    m = params['base_sigma']
+    if 'widen_low' not in m:
+        return None
+    return min(max(_base_sigma_line(fcf_values, m) * m['widen_low'], m['floor']),
+               m.get('cap_low', m['cap']))
 
 
 def near_term_rate(analyst_signals, analyst_weights, adjustments, long_run, cap):

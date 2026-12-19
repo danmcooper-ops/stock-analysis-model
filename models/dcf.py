@@ -7,7 +7,7 @@ import numpy as np
 from models.montecarlo import (
     DEFAULT_SEED,
     correlate, fv_quantiles, lognormal_from_uniform, normal_from_uniform,
-    sobol_indices, sobol_uniforms, truncated_normal_from_uniform,
+    sobol_indices, sobol_uniforms, split_lognormal_from_uniform, truncated_normal_from_uniform,
     growth_sigma as _default_growth_sigma,
 )
 from models.valuation_types import Valuation, _validate_count, _validate_numeric
@@ -301,7 +301,7 @@ def _mc_dcf_eval(u, *, base_fcf, growth_rate, discount_rate, terminal_growth,
                  net_debt, shares_outstanding, has_exit, base_ebitda, exit_multiple,
                  g_sigma, w_sigma, t_sigma, e_sigma, exit_mult_floor,
                  total_years, stage1_years, wacc_tg_corr,
-                 stage1_offsets=None, base_sigma=None):
+                 stage1_offsets=None, base_sigma=None, base_sigma_low=None):
     """Fair value per share for each row of uniforms `u` (n x 4: growth,
     discount rate, terminal growth's own part, exit multiple; a fifth column,
     the base FCF level, when `base_sigma` is set).
@@ -311,6 +311,9 @@ def _mc_dcf_eval(u, *, base_fcf, growth_rate, discount_rate, terminal_growth,
     FCF log-normally around base_fcf (median-preserving, log-sd base_sigma),
     a level that persists through the projection; EBITDA keeps its own base,
     since the base-year noise is FCF's (cash conversion), not EBITDA's.
+    base_sigma_low, when set, is the log-sd on the side that lowers the cash
+    (base_sigma then governs the side that raises it): outcomes fall short
+    further than they overshoot, mostly through failures.
 
     The scenario model behind monte_carlo_dcf, shared by its main run and its
     attribution so both value scenarios identically. Returns (fair values,
@@ -339,8 +342,12 @@ def _mc_dcf_eval(u, *, base_fcf, growth_rate, discount_rate, terminal_growth,
 
     # --- Vectorized FCF projection: shape (n, total_years) ---
     projected = np.empty((n, total_years))
-    base_draw = (lognormal_from_uniform(u[:, 4], base_fcf, base_sigma * base_fcf)
-                 if base_sigma else np.full(n, base_fcf))
+    if base_sigma and base_sigma_low:
+        base_draw = split_lognormal_from_uniform(u[:, 4], base_fcf, base_sigma_low, base_sigma)
+    elif base_sigma:
+        base_draw = lognormal_from_uniform(u[:, 4], base_fcf, base_sigma * base_fcf)
+    else:
+        base_draw = np.full(n, base_fcf)
     prev = base_draw.copy()
     growth_index = np.ones(n)          # cumulative growth, for terminal EBITDA
     for yr in range(total_years):
@@ -406,7 +413,7 @@ def monte_carlo_dcf(base_fcf, growth_rate, discount_rate, terminal_growth,
                     exit_mult_sigma=None, exit_mult_floor=3.0,
                     total_years=10, stage1_years=5,
                     wacc_tg_corr=0.5, seed=None, attribution=False,
-                    stage1_offsets=None, base_sigma=None):
+                    stage1_offsets=None, base_sigma=None, base_sigma_low=None):
     """Vectorized quasi-Monte Carlo simulation over DCF parameters.
 
     Scenarios come from a scrambled Sobol sequence (see models.montecarlo):
@@ -446,6 +453,9 @@ def monte_carlo_dcf(base_fcf, growth_rate, discount_rate, terminal_growth,
     base_sigma (log-normal uncertainty of the starting FCF, a fifth Sobol
     dimension and the 'base_fcf' driver) are the growth-model v2 inputs;
     with both None the draws are exactly the four-dimension run.
+    base_sigma_low (with base_sigma) widens the starting FCF's downside
+    separately: log-sd base_sigma_low on the side that lowers it,
+    base_sigma on the side that raises it, median unchanged.
     """
     try:
         base_fcf, growth_rate, discount_rate, terminal_growth = _dcf_validate_core(
@@ -460,6 +470,8 @@ def monte_carlo_dcf(base_fcf, growth_rate, discount_rate, terminal_growth,
         offsets = _stage1_offsets(stage1_offsets, stage1_years)
         if base_sigma is not None:
             base_sigma = _validate_numeric('base_sigma', base_sigma, low=0.0)
+        if base_sigma_low is not None:
+            base_sigma_low = _validate_numeric('base_sigma_low', base_sigma_low, low=0.0)
     except ValueError as e:
         _py_warnings.warn(f"monte_carlo_dcf input invalid: {e}", RuntimeWarning, stacklevel=2)
         return None
@@ -497,7 +509,8 @@ def monte_carlo_dcf(base_fcf, growth_rate, discount_rate, terminal_growth,
             g_sigma=g_sigma, w_sigma=w_sigma, t_sigma=t_sigma, e_sigma=e_sigma,
             exit_mult_floor=exit_mult_floor, total_years=total_years,
             stage1_years=stage1_years, wacc_tg_corr=wacc_tg_corr,
-            stage1_offsets=offsets, base_sigma=base_sigma or None)
+            stage1_offsets=offsets, base_sigma=base_sigma or None,
+            base_sigma_low=(base_sigma_low or None) if base_sigma else None)
 
     # A fifth dimension only with base uncertainty, so v1 draws are unchanged.
     dims = 5 if base_sigma else 4
@@ -558,6 +571,7 @@ def monte_carlo_dcf(base_fcf, growth_rate, discount_rate, terminal_growth,
         'quantiles': fv_quantiles(fv_combined),
         'growth_sigma': g_sigma,
         'base_sigma': base_sigma or None,
+        'base_sigma_low': (base_sigma_low or None) if base_sigma else None,
         'drivers': drivers,
         'drivers_first': drivers_first,
         'drivers_total': drivers_total,
