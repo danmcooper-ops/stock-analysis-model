@@ -17,6 +17,7 @@ from models.field_keys import (
     EQUITY_KEYS,
     GOODWILL_KEYS,
     INTANGIBLES_KEYS,
+    PREFERRED_STOCK_KEYS,
     SHARES_OUTSTANDING_KEYS,
 )
 
@@ -52,8 +53,37 @@ def _resolve_share_count(latest_bs, info):
     return None
 
 
+def _preferred_in_equity(latest_bs):
+    """Preferred stock carried inside the equity row the NAV model reads.
+
+    'Stockholders Equity' (SEC ``StockholdersEquity``, yfinance's row of the
+    same name) includes preferred stock; 'Common Stock Equity' already
+    excludes it. Returns the amount to take off to reach common equity: the
+    preferred line when the equity row read is one that includes it, else 0.
+    Untagged preferred reads as 0.
+    """
+    for key in EQUITY_KEYS:
+        if key in latest_bs.index and _get(latest_bs, [key]) is not None:
+            if key == 'Common Stock Equity':
+                return 0.0
+            break
+    preferred = _get(latest_bs, PREFERRED_STOCK_KEYS)
+    try:
+        preferred = float(preferred)
+    except (TypeError, ValueError):
+        return 0.0
+    return preferred if preferred > 0 else 0.0
+
+
 def tangible_equity_per_share(financials):
-    """Signed tangible equity per share = (Equity − Goodwill − Intangibles) / Shares.
+    """Signed tangible COMMON equity per share =
+    (Equity − Preferred − Goodwill − Intangibles) / Shares.
+
+    Preferred stock is a claim ahead of the common shares, so it comes off
+    the same way it does in the EV→equity bridge (models.quality). Without
+    it a filer whose equity is mostly preferred (Fannie Mae and Freddie Mac,
+    banks with large preferred issues) reads a tangible book per common
+    share far above what the common holders own.
 
     *financials* is the same dict shape used by the other model functions —
     ``balance_sheet`` (a pandas DataFrame, latest period in column 0) and
@@ -115,7 +145,8 @@ def tangible_equity_per_share(financials):
     if shares is None:
         return None
 
-    tangible_equity = float(equity) - float(goodwill) - float(intangibles)
+    preferred = _preferred_in_equity(latest_bs)
+    tangible_equity = float(equity) - preferred - float(goodwill) - float(intangibles)
 
     # Heads-up when intangibles dominate equity — caller may want to treat
     # TBV strictly as a floor and lean on other valuation methods.

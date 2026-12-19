@@ -274,3 +274,57 @@ class TestPeriodMatchedShareCount:
     def test_live_count_when_row_absent(self):
         fin = _financials(equity=900.0, goodwill=0.0, shares=300.0)
         assert tangible_equity_per_share(fin) == pytest.approx(3.0)
+
+
+class TestPreferredStock:
+    """Tangible book is per COMMON share: preferred stock comes off."""
+
+    def _fin(self, rows, shares=100.0):
+        bs = pd.DataFrame({pd.Timestamp('2024-12-31'): rows})
+        return {'balance_sheet': bs, 'info': {'sharesOutstanding': shares}}
+
+    def test_preferred_subtracted_from_stockholders_equity(self):
+        fin = self._fin({'Stockholders Equity': 1000.0, 'Preferred Stock Equity': 200.0,
+                         'Goodwill': 100.0})
+        assert tangible_equity_per_share(fin) == pytest.approx(7.0)
+
+    def test_yfinance_preferred_stock_row(self):
+        fin = self._fin({'Stockholders Equity': 1000.0, 'Preferred Stock': 200.0})
+        assert tangible_equity_per_share(fin) == pytest.approx(8.0)
+
+    def test_common_stock_equity_not_subtracted_twice(self):
+        """'Common Stock Equity' already excludes preferred."""
+        fin = self._fin({'Common Stock Equity': 800.0, 'Preferred Stock Equity': 200.0})
+        assert tangible_equity_per_share(fin) == pytest.approx(8.0)
+
+    def test_missing_stockholders_row_falls_to_common(self):
+        fin = self._fin({'Stockholders Equity': float('nan'),
+                         'Common Stock Equity': 800.0, 'Preferred Stock Equity': 200.0})
+        assert tangible_equity_per_share(fin) == pytest.approx(8.0)
+
+    def test_untagged_or_nonpositive_preferred_ignored(self):
+        assert tangible_equity_per_share(self._fin(
+            {'Stockholders Equity': 1000.0, 'Preferred Stock Equity': float('nan')})) == pytest.approx(10.0)
+        assert tangible_equity_per_share(self._fin(
+            {'Stockholders Equity': 1000.0, 'Preferred Stock Equity': -5.0})) == pytest.approx(10.0)
+
+    def test_preferred_above_equity_turns_common_book_negative(self):
+        """Fannie/Freddie shape: senior preferred exceeds total equity, so the
+        common holders' tangible book is negative and P/TBV is inapplicable."""
+        fin = self._fin({'Stockholders Equity': 90.0, 'Preferred Stock Equity': 120.0})
+        assert tangible_equity_per_share(fin) == pytest.approx(-0.3)
+        assert tangible_book_value_per_share(fin) is None
+
+    def test_sec_path_preferred_stock_value(self):
+        c = _make_client()
+        c._cache['TEST'] = _company_facts({
+            'Revenues':            {y: 1000.0 for y in YEARS},
+            'NetIncomeLoss':       {y: 150.0 for y in YEARS},
+            'OperatingIncomeLoss': {y: 200.0 for y in YEARS},
+            'StockholdersEquity':  {y: 800.0 for y in YEARS},
+            'PreferredStockValue': {y: 200.0 for y in YEARS},
+            'Assets':              {y: 2000.0 for y in YEARS},
+        })
+        shape = c.build_yfinance_shape('TEST')
+        shape['info'] = {'sharesOutstanding': 100.0}
+        assert tangible_equity_per_share(shape) == pytest.approx(6.0)
