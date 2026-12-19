@@ -441,6 +441,16 @@ V2_HISTORY_WEIGHTS = {'fcf_cagr': 0.0, 'rev_cagr': GROWTH_WEIGHT_REV,
 # gain (rank IC +0.16 vs +0.09 for v1, error 0.374 vs 0.393) while halving
 # the exposure to a biased base rate. Revisit once delisted filers are in.
 V2_SHRINK_LAMBDA = 0.5
+# The starting-FCF sigma's line is fitted on survivors' middle spread (a
+# robust MAD), and the range it gives is too narrow once departed companies
+# count: on 2012-2020 five-year cash outcomes the middle 50% / 80% / 90% held
+# 40% / 63% / 72%. The fit is widened by BASE_SIGMA_WIDEN and capped at
+# BASE_SIGMA_CAP (fit cap 0.60), which gives 52% / 74% / 81% (2026-12-19).
+# Chosen from finished windows alone the factor reads 1.2-1.4; 1.5 is a step
+# above it because the outer ranges stay short even so. A refit keeps both.
+BASE_SIGMA_WIDEN = 1.5
+BASE_SIGMA_CAP = 1.0
+BASE_SIGMA_FIT_CAP = 0.60
 LAMBDA_GRID = (0.25, 0.5, 0.75, 1.0)
 
 
@@ -546,7 +556,9 @@ def fit_v2(rows, lam=V2_SHRINK_LAMBDA):
     pv, ps, pw = (np.array(x) for x in zip(*pts, strict=True))
     A = np.column_stack([np.ones_like(pv), np.minimum(pv, 2.0)])
     ab, *_ = np.linalg.lstsq(A * np.sqrt(pw)[:, None], ps * np.sqrt(pw), rcond=None)
-    params['base_sigma'] = {'a': float(ab[0]), 'b': float(ab[1]), 'floor': 0.10, 'cap': 0.60,
+    params['base_sigma'] = {'a': float(ab[0]) * BASE_SIGMA_WIDEN, 'b': float(ab[1]) * BASE_SIGMA_WIDEN,
+                            'floor': 0.10, 'cap': BASE_SIGMA_CAP, 'widen': BASE_SIGMA_WIDEN,
+                            'fitted': {'a': float(ab[0]), 'b': float(ab[1]), 'cap': BASE_SIGMA_FIT_CAP},
                             'vol_default': float(np.median(vol)),
                             'deciles': [{'fcf_vol': v, 'sigma': s, 'n': n} for v, s, n in pts]}
     params['fit'] = {

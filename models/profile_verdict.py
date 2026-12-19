@@ -95,8 +95,10 @@ MC_SPREAD_WIDE = 3.0       # Monte Carlo P90 / P10 above 3x: a 3-fold range (v1)
 # The same sign per DCF growth model (config.DCF_GROWTH_MODEL), mapped to the
 # same share of rows (~8%) by scripts/growth_hindcast.py --label-cuts. Under v2
 # the P10 is 0 (a >=10% chance the equity is worthless, which reads LOW) on
-# ~10% of DCF rows, against ~1% under v1.
-MC_SPREAD_WIDE_BY_MODEL = {'v1': MC_SPREAD_WIDE, 'v2': 20.7}
+# ~10% of DCF rows, against ~1% under v1. 2026-12-19: 20.7 -> 33 with the
+# wider starting-FCF sigma, the ratio that keeps the share past it (16.7% of
+# the 12-17 snapshot's v2 rows, wipeouts included) where it was.
+MC_SPREAD_WIDE_BY_MODEL = {'v1': MC_SPREAD_WIDE, 'v2': 33.0}
 CONFIDENCE_LEVELS = ('HIGH', 'MEDIUM', 'LOW')
 
 # Sector-median fields the Profile tab compares against (report_html feeds

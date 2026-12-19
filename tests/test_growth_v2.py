@@ -140,6 +140,30 @@ def test_shipped_params_load_and_fit_the_contract():
     assert 0 < p['shrink_lambda'] < 1 and len(p['growth_sigma']['beta']) == 4
 
 
+def test_shipped_base_sigma_is_the_fit_widened():
+    """The starting-FCF sigma ships at the fit times BASE_SIGMA_WIDEN, under
+    a higher cap, and keeps the fitted line beside it."""
+    from scripts import growth_hindcast as gh
+    b = g2.load_params()['base_sigma']
+    f = b['fitted']
+    assert b['widen'] == gh.BASE_SIGMA_WIDEN == 1.5
+    assert b['a'] == pytest.approx(f['a'] * 1.5) and b['b'] == pytest.approx(f['b'] * 1.5)
+    assert b['cap'] == gh.BASE_SIGMA_CAP == 1.0 and f['cap'] == gh.BASE_SIGMA_FIT_CAP
+    lumpy = [100, -40, 160, 20, 140, 60]
+    fitted = {**g2.load_params(), 'base_sigma': {**b, **f}}
+    assert g2.base_sigma(lumpy, g2.load_params()) > g2.base_sigma(lumpy, fitted)
+
+
+def test_v2_label_cuts_and_spread_sign_moved_with_the_width():
+    """The label cut-offs and the Summary PDF's P90/P10 sign belong to the
+    widened ranges: wider than the ones set for the fitted width."""
+    from models.profile_verdict import MC_SPREAD_WIDE_BY_MODEL
+    from scripts.config import MC_CONFIDENCE_CUTS
+    hi, lo = MC_CONFIDENCE_CUTS['v2']
+    assert (hi, lo) == (0.81, 1.58) and hi < lo
+    assert MC_SPREAD_WIDE_BY_MODEL['v2'] == 33.0
+
+
 # --- Wiring behind the flag ---------------------------------------------
 
 def _yf():
@@ -211,5 +235,8 @@ def test_fit_v2_produces_a_usable_parameter_set():
     lo, hi = g2.BASE_RATE_BOUNDS
     assert lo <= p['base_rates']['Industrials'] <= hi
     assert p['growth_sigma']['k'] > 0 and p['base_sigma']['b'] > 0   # noisier FCF, wider
+    bs = p['base_sigma']                                               # a refit stays widened
+    assert bs['b'] == pytest.approx(bs['fitted']['b'] * gh.BASE_SIGMA_WIDEN)
+    assert bs['cap'] == gh.BASE_SIGMA_CAP and bs['widen'] == gh.BASE_SIGMA_WIDEN
     assert set(p['fit']['walk_forward_lambda']) <= {str(x) for x in gh.LAMBDA_GRID}
     assert g2.growth_sigma(0.1, 1e9, 0.05, p) > 0 and g2.base_sigma([1, 2, 3, 4], p) > 0

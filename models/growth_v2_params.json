@@ -15,9 +15,9 @@
   "_all": 0.06
  },
  "base_sigma": {
-  "a": 0.14806075764308527,
-  "b": 0.6290692649579612,
-  "cap": 0.6,
+  "a": 0.22209113646462791,
+  "b": 0.9436038974369418,
+  "cap": 1.0,
   "deciles": [
    {
     "fcf_vol": 0.09970662907640987,
@@ -70,10 +70,17 @@
     "sigma": 1.1261689206199157
    }
   ],
+  "fitted": {
+   "a": 0.14806075764308527,
+   "b": 0.6290692649579612,
+   "cap": 0.6
+  },
   "floor": 0.1,
-  "vol_default": 0.4331020368602382
+  "vol_default": 0.4331020368602382,
+  "widen": 1.5
  },
  "fit": {
+  "base_sigma_note": "a and b are the fit times widen (1.5), cap 1.0 (fit 0.60): on 2012-2020 five-year cash outcomes, departed companies included, the fitted range held 40% / 63% / 72% in its middle 50% / 80% / 90%; widened, 52% / 74% / 81% (2026-12-19). fitted keeps the fit.",
   "n_cases": 7985,
   "n_tickers": 1422,
   "note": "Survivors only (companies listed on the fit date); base rates clipped to [0.0, 0.06]. The analyst part of the v2 path is not validated (no point-in-time analyst data).",

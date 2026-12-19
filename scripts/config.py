@@ -117,7 +117,11 @@ DCF_GROWTH_MODEL = os.environ.get('DCF_GROWTH_MODEL', 'v1')
 # the label a RELATIVE read (the same HIGH / MEDIUM / LOW shares as v1's
 # 20% / 40%), set by scripts/growth_hindcast.py --label-cuts (2026-11-20,
 # proxy; re-run it on the first v2 snapshot, which reads the real mc_cv).
-MC_CONFIDENCE_CUTS = {'v1': (0.20, 0.40), 'v2': (0.66, 1.19)}
+# 2026-12-19: moved from (0.66, 1.19) with the wider starting-FCF sigma
+# (growth_hindcast.BASE_SIGMA_WIDEN), to the CVs the widened run gives at the
+# old cut-offs' quantiles on the 12-17 snapshot, so the label shares hold
+# (HIGH / MEDIUM / LOW 715 / 1,497 / 377 -> 715 / 1,456 / 418 of 2,589).
+MC_CONFIDENCE_CUTS = {'v1': (0.20, 0.40), 'v2': (0.81, 1.58)}
 # profile_verdict.MC_SPREAD_WIDE_BY_MODEL is set by the same fit.
 MC_GROWTH_SIGMA_CAP = 0.10
 MC_GROWTH_SIGMA_HISTORY_YEARS = 5

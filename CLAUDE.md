@@ -2176,18 +2176,34 @@ ruff check .
     solves for L with the shape fixed and reports the equivalent rate too;
   - **growth sigma:** `k·exp(β·[1, rev vol, log revenue, |L|])` (~8pp
     typical), fitted by CRPS on realised revenue growth;
-  - **starting-FCF sigma:** `0.15 + 0.63 × FCF volatility` (std of yearly
+  - **starting-FCF sigma:** `0.22 + 0.94 × FCF volatility` (std of yearly
     FCF changes over mean |FCF|, last 6 years), floored at 0.10 and capped at
-    0.60, a persistent log-normal level drawn on a fifth Sobol dimension
+    1.00, a persistent log-normal level drawn on a fifth Sobol dimension
     (driver `base_fcf`, "Starting cash flow"); EBITDA keeps its own base.
+    The fit gives `0.15 + 0.63 ×`, cap 0.60 (kept as `base_sigma.fitted`);
+    since 2026-12-19 it ships 1.5x wider (`growth_hindcast.BASE_SIGMA_WIDEN`,
+    `BASE_SIGMA_CAP`, applied by every refit). On 2012-2020 five-year cash
+    outcomes with departed companies counted (historical backtest
+    universe) the fitted range held 40% / 63% / 72% in its middle
+    50% / 80% / 90%, the widened one 52% / 74% / 81%, better in all nine
+    starting years; 12% still fall below the 5% line (16% before), since
+    failures are more extreme than a log-normal level shows. No fair value or
+    score moves (checked on the 12-17 snapshot); P10/P90 widen (typical
+    0.38 / 2.50x the median to 0.33 / 2.97x) and price sits inside P10-P90
+    for 81% of rows (76%). Lowering the Energy, Real Estate and
+    Communication Services base rates was tested at the same time and
+    rejected: no better on held-out companies or walk-forward years.
   Parameters: `models/growth_v2_params.json`, from `python
   scripts/growth_hindcast.py --fit-v2 models/growth_v2_params.json`
   (walk-forward on 2012-2021: rank IC +0.20 vs v1's +0.09, five-year cash
   error 0.375 vs 0.393, bias +0.08 vs +0.17). MC confidence cut-offs
-  (`MC_CONFIDENCE_CUTS['v2']` 0.66 / 1.19 on mc_cv) and the Summary PDF's
-  P90/P10 sign (`profile_verdict.MC_SPREAD_WIDE_BY_MODEL['v2']` 20.7x, read
-  per row from `dcf_model`) keep v1's shares of rows (`--label-cuts`, a
-  proxy until a v2 snapshot exists: re-run it on the first one). v2 bands
+  (`MC_CONFIDENCE_CUTS['v2']` 0.81 / 1.58 on mc_cv) and the Summary PDF's
+  P90/P10 sign (`profile_verdict.MC_SPREAD_WIDE_BY_MODEL['v2']` 33x, read
+  per row from `dcf_model`) were first set to v1's shares of rows
+  (`--label-cuts`, proxy: 0.66 / 1.19 and 20.7x), then moved with the wider
+  starting-FCF sigma to the values that keep the shares the live v2 run had
+  (12-17: HIGH / MEDIUM / LOW 715 / 1,497 / 377 -> 715 / 1,456 / 418; 16.7%
+  past the P90/P10 sign, wipeouts included). P10 = 0 rises 7.4% -> 8.5%. v2 bands
   are ~3x wider (median CV ~0.8 vs ~0.26), and P10 = 0 (the "wipeout" LOW
   sign) rises from ~1% to ~10% of DCF rows. Under v2 the fingerprint gains
   `dcf_growth_model`, the params file's hash and the cut-offs; under v1 it
