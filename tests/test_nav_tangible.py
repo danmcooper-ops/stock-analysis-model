@@ -328,3 +328,22 @@ class TestPreferredStock:
         shape = c.build_yfinance_shape('TEST')
         shape['info'] = {'sharesOutstanding': 100.0}
         assert tangible_equity_per_share(shape) == pytest.approx(6.0)
+
+
+def test_sec_path_reads_bank_preferred_tag_first():
+    """JPM/BAC tag only the carrying amount including paid-in capital; when a
+    filer tags par value too, the full carrying amount wins."""
+    c = _make_client()
+    c._cache['TEST'] = _company_facts({
+        'Revenues':            {y: 1000.0 for y in YEARS},
+        'NetIncomeLoss':       {y: 150.0 for y in YEARS},
+        'OperatingIncomeLoss': {y: 200.0 for y in YEARS},
+        'StockholdersEquity':  {y: 800.0 for y in YEARS},
+        'PreferredStockValue': {y: 1.0 for y in YEARS},
+        'PreferredStockIncludingAdditionalPaidInCapital': {y: 300.0 for y in YEARS},
+        'Assets':              {y: 2000.0 for y in YEARS},
+    })
+    shape = c.build_yfinance_shape('TEST')
+    assert shape['balance_sheet'].iloc[:, 0]['Preferred Stock Equity'] == 300.0
+    shape['info'] = {'sharesOutstanding': 100.0}
+    assert tangible_equity_per_share(shape) == pytest.approx(5.0)

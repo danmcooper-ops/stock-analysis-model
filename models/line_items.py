@@ -123,9 +123,15 @@ US_GAAP_TAGS = {
     'cash_incl_sti': [
         'CashCashEquivalentsAndShortTermInvestments',
     ],
-    # Claims ahead of common equity in the EV→equity bridge.
+    # Claims ahead of common equity in the EV→equity bridge, and taken off
+    # equity for tangible book per common share (models.nav).
     # (Short-term investments: see the existing 'st_investments' concept.)
+    # The carrying amount including paid-in capital comes first: banks (JPM,
+    # BAC) tag only it, and some filers' PreferredStockValue is par alone.
+    # Liquidation preference is not a balance-sheet amount and is left out.
     'preferred_stock': [
+        'PreferredStockIncludingAdditionalPaidInCapital',
+        'PreferredStockIncludingAdditionalPaidInCapitalNetOfDiscount',
         'PreferredStockValue',
         'PreferredStockValueOutstanding',
     ],
