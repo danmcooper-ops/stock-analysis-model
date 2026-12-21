@@ -5439,10 +5439,38 @@ def _collapse_listings(results, issuer_map, prov=None):
     return folded
 
 
+def apply_usd_enterprise_value(results):
+    """A foreign filer's enterprise value in dollars: market cap plus net
+    debt, both of which the run converts.
+
+    yfinance's ``enterpriseValue`` is not in dollars for these rows and not
+    on one basis either: KEP's is in won (7,680x market cap plus net debt),
+    YPF's in pesos, and ASML's and TSM's match neither currency. It fed the
+    EBIT/EV gate (ASML and KEP failed it at ~0.0001) and the profit pool's
+    price. Net debt is the figure the DCF's equity bridge already uses.
+
+    Dollar filers keep yfinance's figure: theirs is in dollars, and where it
+    differs from market cap plus net debt it is mostly lease liabilities,
+    a question of method rather than units. A foreign row without both
+    figures gets None, not the unconverted number. The reported value is
+    kept as ``_ev_reported``. Idempotent: run before the valuation blend
+    and again after the market-cap guard, which can recover ``mcap``."""
+    for r in results:
+        if (r.get('currency_financial') or 'USD') == 'USD':
+            continue
+        if '_ev_reported' not in r:
+            r['_ev_reported'] = r.get('enterprise_value')
+        mc, nd = r.get('mcap'), r.get('net_debt')
+        ok = (isinstance(mc, (int, float)) and mc > 0
+              and isinstance(nd, (int, float)) and mc + nd > 0)
+        r['enterprise_value'] = (mc + nd) if ok else None
+
+
 def _run_postprocess(results, ms_pfv_data, _carry_prior_rows,
                      issuer_map=None, prov=None):
     """Sector comparisons, valuation blends, profit pools, scoring, sizing."""
     _collapse_listings(results, issuer_map, prov)
+    apply_usd_enterprise_value(results)
     # -----------------------------------------------------------------------
     # Post-processing: sector-median EV/EBITDA comparison + DCF cross-check
     # -----------------------------------------------------------------------
@@ -5630,6 +5658,7 @@ def _run_postprocess(results, ms_pfv_data, _carry_prior_rows,
             r['pp_sector_count'] = len(tickers_in_sector) if tickers_in_sector else 0
 
     apply_mcap_integrity_guard(results, _carry_prior_rows)
+    apply_usd_enterprise_value(results)
 
     score_and_rate(results)
 
