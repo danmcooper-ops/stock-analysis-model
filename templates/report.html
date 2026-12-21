@@ -4471,6 +4471,7 @@ var RUN_DATE='{{ run_date_iso }}';
    the column matches the visual width of its peers. */
 if(GM&&GM.gates){for(var _gi=0;_gi<GM.gates.length;_gi++){if(GM.gates[_gi].label==='Price/FV')GM.gates[_gi].label='P/FV';}}
 var SECTOR_POOL={{ sector_pool_json }};
+var VALUE_CHAINS={{ value_chains_json }};
 /* SPDR look-through (models/etf_lookthrough.py, built at render time by
    report_html._build_etf_payload): {base, funds:{T:{...}}, sector_fund}.
    null when no holdings are archived or the run is coverage-degraded. */
@@ -16409,9 +16410,14 @@ function _ppStructureStats(st,stats){
     tiles.push('<div class="pph-fact"><b>Loss-makers</b>'+(st.loss_makers?st.loss_makers+' of '+st.n+' companies lose money, taking '+_ppPct(drag)+' off the pool ('+_ppBn(st.pool)+' positive, '+_ppBn(st.net)+' net).':'No company in the pool loses money.')+'</div>');
   }
   if(st.pool_multiple!=null){
-    var u=st.universe_pool_multiple,rel=u?st.pool_multiple/u:null;
-    tiles.push('<div class="pph-fact"><b>Price of the pool</b>Market value '+st.pool_multiple.toFixed(1)+'× its operating-profit pool'
-      +(u?' against '+u.toFixed(1)+'× for the universe — '+(rel>1.15?'a premium: each dollar of this pool is priced above the market’s, for growth or durability':rel<0.85?'a discount: each dollar of this pool is priced below the market’s':'in line with the market'):'')+'.</div>');
+    /* Enterprise value over operating income, profitable companies on both
+       sides (models/sector_pool.pool_price); loss-makers' EV is its own
+       figure, lenders are left out. */
+    var u=st.universe_pool_multiple,rel=u?st.pool_multiple/u:null,lm=st.loss_maker_ev_share;
+    tiles.push('<div class="pph-fact"><b>Price of the pool</b>Enterprise value '+st.pool_multiple.toFixed(1)+'× operating profit'
+      +(u?' against '+u.toFixed(1)+'× for the universe — '+(rel>1.15?'a premium: each dollar of this pool is priced above the market’s, for growth or durability':rel<0.85?'a discount: each dollar of this pool is priced below the market’s':'in line with the market'):'')+'.'
+      +(lm!=null&&lm>=0.05?' Loss-makers carry '+_ppPct(lm,0)+' of the sector’s enterprise value: the market paying for profit not yet earned.':'')
+      +(st.pool_multiple_lenders_out?' '+st.pool_multiple_lenders_out+' lenders left out.':'')+'</div>');
   }
   return tiles.length?'<div class="pph-facts">'+tiles.join('')+'</div>':'';
 }
@@ -16557,7 +16563,7 @@ function renderPoolHistory(sec){
   var w=d||ht||(h.shifts||null);
   var note='Built from EDGAR annual filings of the '+h.n_with_history+' of '+h.n_rows+' companies with history';
   if(w)note+='; growth compares '+(w.block>1?w.block+'-year averages, ':'')+_ppFy(w)+' with '+_ppFy1(w)+' over the '+w.n+' companies reporting throughout';
-  note+='. Today’s companies only, so the series shows how today’s sector got here; foreign filers are translated at one FX rate.';
+  note+='. Today’s companies only, so the series shows how today’s sector got here; foreign filers are translated at each year’s average rate. The pool is the US-listed companies the model covers (above $300M), not the whole industry: private and foreign-only competitors are not in it.';
   if(h.stale&&h.stale.length){
     var st=h.stale.slice(0,4).map(function(x){return _esc(x.ticker)+' (to FY'+x.last_year+')';}).join(', ');
     note+=' Left out because their SEC filings stopped: '+st+(h.stale.length>4?' and '+(h.stale.length-4)+' more':'')+'.';
@@ -16671,7 +16677,7 @@ function renderPoolIndustries(sec){
   svg+='<text class="pph-tx" x="'+(pL+cW/2)+'" y="'+(H-6)+'" text-anchor="middle">Revenue share → (by industry, in the table’s order)</text>';
   var out='<svg viewBox="0 0 '+W+' '+H+'" style="display:block;width:100%;height:auto;margin:4px 0 0">'+svg+'</svg>';
   out+='<div class="pph-key"><span><i class="ppi-pos"></i>Median spread ≥ 5 pts</span><span><i class="ppi-mid"></i>0–5 pts</span><span><i class="ppi-neg"></i>Below cost of capital</span></div>';
-  out+='<div class="ppi-wrap"><table class="ppi-tbl ppi-sort"><thead><tr>'+_ppiTh('Industry','s')+_ppiTh('Cos')+_ppiTh('Revenue')+_ppiTh('Pool')+_ppiTh('Margin','n',1)+_ppiTh('Median spread')+_ppiTh('Pool CAGR')+'</tr></thead><tbody>';
+  out+='<div class="ppi-wrap"><table class="ppi-tbl ppi-sort"><thead><tr>'+_ppiTh('Industry','s')+_ppiTh('Cos')+_ppiTh('Revenue')+_ppiTh('Pool')+_ppiTh('Margin','n',1)+_ppiTh('Median spread')+_ppiTh('Pool CAGR')+_ppiTh('Share churn')+'</tr></thead><tbody>';
   /* Ranked by margin; a blank sorts last and the folded Other stays at the
      bottom. ii is the industry's index into SECTOR_POOL, which
      dashIndustryJump addresses it by. */
@@ -16684,9 +16690,9 @@ function renderPoolIndustries(sec){
     var skew=(d.pool_share!=null&&d.revenue_share>0)?d.pool_share/d.revenue_share:null;
     out+='<tr class="ppi-ind'+(d.folded?' ppi-pin':'')+'" data-k="'+ii+'" onclick="dashIndustryJump(\''+_attr(secJs)+'\','+ii+')" title="Open Stocks for '+_attr(d.folded?'these industries':d.industry)+'"><td data-v="'+_attr(d.industry)+'">'+_esc(d.industry)+(d.folded?' <span class="ppi-dim">(industries under 3 companies)</span>':'')+'</td><td data-v="'+d.n+'">'+d.n+'</td><td data-v="'+_ppiV(d.revenue_share)+'">'+_ppPct(d.revenue_share)+'</td>'
       +'<td data-v="'+_ppiV(d.pool_share)+'"'+(skew!=null&&(skew>=1.25||skew<=0.75)?' class="'+(skew>=1.25?'ppi-hi':'ppi-lo')+'" title="'+skew.toFixed(2)+'× its revenue share"':'')+'>'+_ppPct(d.pool_share)+'</td>'
-      +'<td data-v="'+_ppiV(d.margin)+'">'+_ppPct(d.margin)+'</td><td data-v="'+_ppiV(d.median_spread)+'">'+(d.median_spread==null?'\u2014':_ppSgnPct(d.median_spread))+'</td><td data-v="'+_ppiV(d.pool_cagr)+'">'+(d.pool_cagr==null?'—':_ppSgnPct(d.pool_cagr)+'/yr'+(d.own_window&&d.window?' <span class="ppi-dim" title="Too few of its companies reported over the sector\u2019s window; measured over its own years">('+_ppFy({y0:d.window[0],block:d.window[2]})+' to '+_ppFy1({y1:d.window[1],block:d.window[2]})+')</span>':''))+'</td></tr>';
+      +'<td data-v="'+_ppiV(d.margin)+'">'+_ppPct(d.margin)+'</td><td data-v="'+_ppiV(d.median_spread)+'">'+(d.median_spread==null?'\u2014':_ppSgnPct(d.median_spread))+'</td><td data-v="'+_ppiV(d.pool_cagr)+'">'+(d.pool_cagr==null?'—':_ppSgnPct(d.pool_cagr)+'/yr'+(d.own_window&&d.window?' <span class="ppi-dim" title="Too few of its companies reported over the sector\u2019s window; measured over its own years">('+_ppFy({y0:d.window[0],block:d.window[2]})+' to '+_ppFy1({y1:d.window[1],block:d.window[2]})+')</span>':''))+'</td>'+_ppChurnTd(d.stability)+'</tr>';
   });
-  out+='</tbody></table></div>'+_noteQ('Pool share in green or red where it is at least 1.25× or at most 0.75× the industry’s revenue share. Pool CAGR is each industry’s consistent-panel growth over the sector’s history window, or over its own years where shown in brackets; — where too few of its companies reported throughout. Click an industry to open Stocks filtered to it.');
+  out+='</tbody></table></div>'+_noteQ('Pool share in green or red where it is at least 1.25× or at most 0.75× the industry’s revenue share. Pool CAGR is each industry’s consistent-panel growth over the sector’s history window, or over its own years where shown in brackets; — where too few of its companies reported throughout. Share churn is Mauboussin’s stability measure: the average absolute change in revenue share of the industry’s 10 largest companies over the same window, in points; 2 or less reads as a stable industry (green), 6 or more as one where leaders are being replaced (red). It counts only companies reporting throughout, so it misses share taken by entrants. Click an industry to open Stocks filtered to it.');
   return out;
 }
 /* The sector's charted companies: the PP_TOP_N largest by revenue share,
@@ -16700,7 +16706,8 @@ function _ppTopN(cos){
    the Industries table so the two toggles read the same way. One row per
    charted company (the top PP_TOP_N by revenue), highest operating margin
    first, then the pooled Others row. Pool share trend is the Pool Share gate's value:
-   the 5-year CAGR of the company's share of the sector pool. */
+   the CAGR of the company's share of its industry's pool (else its sector's),
+   on the gate's own window. */
 var _PP_BS_INDUSTRIES={'Banks - Regional':1,'Banks - Diversified':1,'Mortgage Finance':1,'Credit Services':1,'Capital Markets':1};
 function _ppSkewTd(pool,rev){
   var skew=(pool!=null&&rev>0)?pool/rev:null;
@@ -16747,6 +16754,66 @@ function _ppChartView(btn,v){
   box.querySelectorAll('.ppc-tab').forEach(function(b){b.classList.toggle('active',b===btn);});
   box.querySelectorAll('.ppc-view').forEach(function(el){el.hidden=el.getAttribute('data-view')!==v;});
 }
+/* Share churn (industry_pools' stability, Mauboussin's market-share
+   stability): average absolute change in revenue share, in points, over the
+   sector's window; 2 points or less is a stable industry. */
+function _ppChurnTd(st){
+  if(!st)return '<td data-v="">—</td>';
+  var v=st.avg_abs_change_pts;
+  return '<td data-v="'+v.toFixed(3)+'"'+(v<=2?' class="ppi-hi"':v>=6?' class="ppi-lo"':'')+' title="the '+st.n+' largest of '+(st.n_panel||st.n)+' companies, '+_attr(_ppFy({y0:st.y0,block:st.block})+' to '+_ppFy1({y1:st.y1,block:st.block}))+'">'+v.toFixed(1)+' pts</td>';
+}
+/* Mauboussin's profit pool ("Measuring the Moat", 2013): each block as wide
+   as its share of invested capital and as tall as its return over the cost
+   of capital, so its AREA is its economic profit. blocks: [{label, w (share),
+   h (spread), ep, n}]; drawn in the given order. Blocks without a width are
+   left out and listed under the chart by the caller. */
+function _ppMaubChart(blocks,opt){
+  opt=opt||{};
+  var items=blocks.filter(function(b){return b.w!=null&&b.w>0&&b.h!=null;});
+  if(items.length<2)return '';
+  var W=800,H=opt.h||210,pL=48,pR=10,pT=16,pB=26,cW=W-pL-pR,cH=H-pT-pB;
+  var hs=items.map(function(b){return b.h;});
+  var maxV=Math.max.apply(null,hs.concat([0.02])),minV=Math.min.apply(null,hs.concat([-0.02]));
+  var yR=(maxV-minV)||0.05,zeroY=pT+cH*maxV/yR,tot=items.reduce(function(a,b){return a+b.w;},0);
+  var svg='',x=pL;
+  for(var t=0;t<=4;t++){var tv=minV+yR*t/4,ty=pT+cH*(maxV-tv)/yR;svg+='<line class="pph-grid" x1="'+pL+'" y1="'+ty.toFixed(1)+'" x2="'+(W-pR)+'" y2="'+ty.toFixed(1)+'"/><text class="pph-tx" x="'+(pL-6)+'" y="'+(ty+3).toFixed(1)+'" text-anchor="end">'+(tv*100).toFixed(0)+'%</text>';}
+  svg+='<line class="pph-axis" x1="'+pL+'" y1="'+zeroY.toFixed(1)+'" x2="'+(W-pR)+'" y2="'+zeroY.toFixed(1)+'"/>';
+  items.forEach(function(b){
+    var w=Math.max(1.5,b.w/tot*cW),h=Math.max(1,Math.abs(b.h)/yR*cH),y=b.h>=0?zeroY-h:zeroY;
+    var c=('c' in b)?b.c:b.h,cls=c==null?'ppi-na':c>=0.05?'ppi-pos':c>=0?'ppi-mid':'ppi-neg';
+    var tip=b.label+': '+_ppPct(b.w/tot)+' '+(opt.wName||'of invested capital')+' · '+(opt.hName||'return over cost')+' '+_ppSgnPct(b.h)+(b.ep!=null?' · economic profit '+(b.ep>=0?'+':'−')+_ppBn(Math.abs(b.ep))+'/yr':'')+(b.n?' · '+b.n+' companies':'');
+    svg+='<rect class="ppi-bar '+cls+'" x="'+x.toFixed(1)+'" y="'+y.toFixed(1)+'" width="'+(w-1).toFixed(1)+'" height="'+h.toFixed(1)+'"><title>'+_esc(tip)+'</title></rect>';
+    var chars=Math.floor((w-4)/5.2);
+    if(chars>=5){var nm=b.label.length>chars?b.label.slice(0,chars-1)+'…':b.label;svg+='<text class="pph-val" x="'+(x+w/2).toFixed(1)+'" y="'+(b.h>=0?y-3:y+h+9).toFixed(1)+'" text-anchor="middle" pointer-events="none">'+_esc(nm)+'</text>';}
+    x+=w;
+  });
+  svg+='<text class="pph-tx" x="'+(pL+cW/2)+'" y="'+(H-6)+'" text-anchor="middle">'+_esc(opt.xLabel||'Share of invested capital →')+'</text>';
+  return '<svg viewBox="0 0 '+W+' '+H+'" style="display:block;width:100%;height:auto;margin:4px 0 0">'+svg+'</svg>'
+    +'<div class="pph-key"><span><i class="ppi-pos"></i>Return over cost ≥ 5 pts</span><span><i class="ppi-mid"></i>0–5 pts</span><span><i class="ppi-neg"></i>Below cost of capital</span>'+(opt.naKey?'<span><i class="ppi-na"></i>'+_esc(opt.naKey)+'</span>':'')+'</div>';
+}
+/* Economic pool by group today, 5 and 10 years ago (economic_by_group):
+   a Mauboussin chart per snapshot behind a toggle, each block's width its
+   share of that snapshot's capital. id keys the toggle's state. */
+var _ppEconYr={};
+function _ppEconHistHtml(id,eh,order){
+  if(!eh||!eh.years||!eh.years.length)return '';
+  var yrs=eh.years.map(String),cur=_ppEconYr[id]&&yrs.indexOf(_ppEconYr[id])>=0?_ppEconYr[id]:yrs[0];
+  var by=eh.by_year[cur]||{},g=by.groups||{},bl=eh.block||1;
+  var names=(order||Object.keys(g)).filter(function(k){return g[k];});
+  var blocks=names.map(function(k){var e=g[k];return {label:k,w:e.ic,h:e.ic>0?e.ep/e.ic:null,ep:e.ep,n:e.n};});
+  var lab=function(y){return bl>1?'FY'+(+y-bl+1)+'–'+String(y).slice(2):'FY'+y;};
+  var tabs='<div class="ppc-tabs">'+yrs.map(function(y){return '<button class="ppc-tab'+(y===cur?' active':'')+'" onclick="_ppEconYr[\''+_attr(id)+'\']=\''+y+'\';_ppEconRerender(\''+_attr(id)+'\')">'+lab(y)+'</button>';}).join('')+'</div>';
+  var tot=by.ep;
+  return '<div class="ppe-hist" data-id="'+_attr(id)+'">'+tabs
+    +'<p class="pph-lead">'+lab(cur)+' average: '+(tot>=0?'+':'−')+_ppBn(Math.abs(tot))+' a year of economic profit on '+_ppBn(by.ic)+' of capital ('+_ppSgnPct(by.ic>0?tot/by.ic:null)+'), '+by.n+' companies.</p>'
+    +_ppMaubChart(blocks)+'</div>';
+}
+function _ppEconRerender(id){
+  var el=document.querySelector('.ppe-hist[data-id="'+id.replace(/"/g,'\\"')+'"]');if(!el)return;
+  var src=_ppEconSrc[id];if(!src)return;
+  el.outerHTML=_ppEconHistHtml(id,src.eh,src.order);
+}
+var _ppEconSrc={};
 /* Accounting vs Economic Pool (pp-econ): operating profit says how much a
    sector earns; economic profit — (ROIC − WACC) × invested capital — says
    how much of it is above what its capital costs. From
@@ -18072,6 +18139,14 @@ function renderPoolEcon(sec){
   if(ex.no_capital)parts.push(ex.no_capital+' without invested capital');
   if(ex.no_spread)parts.push(ex.no_spread+' without a ROIC−WACC spread');
   out+=_noteQ('Economic profit = (5-year median ROIC − WACC) × latest invested capital. Both US shares above count only companies whose economic profit is measurable, so the operating-profit share can differ from the one on the Trading tab.'+(parts.length?' Not measured: '+parts.join('; ')+'.':'')+'');
+  var eh=n.economic_history;
+  if(eh&&eh.years&&eh.years.length){
+    var id='sec:'+sec,order=(n.industries||[]).map(function(d){return d.industry;});
+    _ppEconSrc[id]={eh:eh,order:order};
+    out+='<div class="sec-label" style="margin:18px 0 8px">Economic Pool by Industry, Then and Now</div>'
+      +_ppEconHistHtml(id,eh,order)
+      +_noteQ('Mauboussin’s profit pool: each industry is a block as wide as its share of the sector’s invested capital and as tall as its return over the cost of capital, so its area is its economic profit. Each snapshot averages three fiscal years of NOPAT − WACC × invested capital from the companies’ own filings, so one bad year does not set the picture. Every year uses today’s WACC (there is no history of it), so in years of lower rates the spread reads lower than it was. Today’s companies only, among those reporting all three years; lenders and broker-dealers left out.');
+  }
   return out;
 }
 /* Sector-level structural headwinds + tailwinds, rendered as a two-column
@@ -19523,6 +19598,63 @@ function renderCrossSectorDashboard(){
     +_heatTableHtml
     +'</div>';
 }
+/* === Value Chains (Charts tab) ===
+   Profit pools along chains that cross sectors (models/value_chain.py,
+   VALUE_CHAINS): Gadiesh & Gilbert's revenue-pool picture (width = revenue
+   share, height = operating margin, so area ≈ operating profit) and
+   Mauboussin's economic one (width = invested capital, height = return over
+   its cost), a stage table with each stage's pool share at both ends of the
+   chain's window, and the economic pool by stage then and now. A stage is
+   whole industries, so the card says what each chain leaves out. */
+var _vcSel=null,_vcView='rev';
+function _vcPick(id){_vcSel=id;_vcRerender();}
+function _vcSetView(v){_vcView=v;_vcRerender();}
+function _vcRerender(){var el=document.getElementById('vc-card');if(el)el.outerHTML=renderValueChains();}
+function renderValueChains(){
+  var ids=Object.keys(VALUE_CHAINS||{});
+  if(!ids.length)return '';
+  var cid=_vcSel&&VALUE_CHAINS[_vcSel]?_vcSel:ids[0],v=VALUE_CHAINS[cid];
+  var out='<div class="xsect-dashboard" id="vc-card">'
+    +_qHelp('<span class="note-q-t">Where the money is made along a value chain that crosses sectors. Revenue view: bar width is the stage’s share of the chain’s revenue, height its operating margin, so area is roughly its operating profit. Economic view: width is its share of the chain’s invested capital, height its return over the cost of that capital, so area is its economic profit. A stage is whole industries, so a company counts in one stage whatever else it does.</span>','How to read the chart','corner')
+    +'<div class="sec-label" style="margin-bottom:10px">Value Chains</div>'
+    +'<div class="ppc-tabs" style="flex-wrap:wrap">'+ids.map(function(k){return '<button class="ppc-tab'+(k===cid?' active':'')+'" onclick="_vcPick(\''+_attr(k)+'\')">'+_esc(VALUE_CHAINS[k].name)+'</button>';}).join('')+'</div>';
+  var st=v.stages||[];
+  var top=st.slice().sort(function(a,b){return (b.pool_share||0)-(a.pool_share||0);})[0];
+  var big=st.slice().sort(function(a,b){return (b.revenue_share||0)-(a.revenue_share||0);})[0];
+  out+='<p class="pph-lead">'+_esc(v.name)+': '+v.n+' companies, '+_ppBn(v.revenue)+' of revenue and a '+_ppBn(v.pool)+' operating-profit pool.'
+    +(top&&big&&top!==big?' <b>'+_esc(big.stage)+'</b> books the most revenue ('+_ppPct(big.revenue_share,0)+'), but <b>'+_esc(top.stage)+'</b> earns the most profit ('+_ppPct(top.pool_share,0)+' of the pool on '+_ppPct(top.revenue_share,0)+' of revenue).':top?' <b>'+_esc(top.stage)+'</b> books the most revenue and earns the most profit ('+_ppPct(top.pool_share,0)+').':'')+'</p>';
+  out+='<div class="ppc-tabs"><button class="ppc-tab'+(_vcView==='rev'?' active':'')+'" onclick="_vcSetView(\'rev\')">Revenue pool</button><button class="ppc-tab'+(_vcView==='econ'?' active':'')+'" onclick="_vcSetView(\'econ\')">Economic pool</button></div>';
+  if(_vcView==='econ'){
+    out+=_ppMaubChart(st.map(function(d){return {label:d.stage,w:d.ic,h:d.ep_spread,ep:d.ep,n:d.n};}),{xLabel:'Share of the chain’s invested capital →'});
+    var none=st.filter(function(d){return d.ic==null;}).map(function(d){return d.stage;});
+    if(none.length)out+='<p class="pph-note">No economic profit for '+_esc(none.join(', '))+': too few of its companies have a measurable return on capital (lenders’ capital funds a loan book).</p>';
+  }else{
+    out+=_ppMaubChart(st.map(function(d){return {label:d.stage,w:d.revenue,h:d.margin,c:d.ep_spread,n:d.n};}),{xLabel:'Share of the chain’s revenue →',wName:'of revenue',hName:'operating margin',naKey:'No economic profit measured'});
+  }
+  var mig=(v.migration||{}).stages||{},mw=(v.migration||{}).window;
+  var wl=mw?_ppFy({y0:mw[0],block:mw[2]})+' → '+_ppFy1({y1:mw[1],block:mw[2]}):'';
+  out+='<div class="ppi-wrap"><table class="ppi-tbl ppi-sort"><thead><tr>'+_ppiTh('Stage','s')+_ppiTh('Cos')+_ppiTh('Revenue')+_ppiTh('Pool')+_ppiTh('Margin')+_ppiTh('Return over cost')+_ppiTh('Pool CAGR')+_ppiTh('Pool share'+(wl?' '+wl:''))+_ppiTh('Largest','s')+'</tr></thead><tbody>';
+  st.forEach(function(d){
+    var m=mig[d.stage],mv=m?m.share1-m.share0:null;
+    out+='<tr class="ppi-ind" title="'+_attr(d.industries.join(', ')+(d.note?' — '+d.note:''))+'"><td data-v="'+_attr(d.stage)+'">'+_esc(d.stage)+(d.note?' <span class="ppi-dim">*</span>':'')+'</td><td data-v="'+d.n+'">'+d.n+'</td><td data-v="'+_ppiV(d.revenue_share)+'">'+_ppPct(d.revenue_share)+'</td>'
+      +_ppSkewTd(d.pool_share,d.revenue_share)
+      +'<td data-v="'+_ppiV(d.margin)+'">'+_ppPct(d.margin)+'</td>'
+      +'<td data-v="'+_ppiV(d.ep_spread)+'">'+(d.ep_spread==null?'—':_ppSgnPct(d.ep_spread))+'</td>'
+      +'<td data-v="'+_ppiV(d.pool_cagr)+'">'+(d.pool_cagr==null?'—':_ppSgnPct(d.pool_cagr)+'/yr')+'</td>'
+      +'<td data-v="'+_ppiV(mv)+'"'+(mv!=null&&Math.abs(mv)>=0.03?' class="'+(mv>0?'ppi-hi':'ppi-lo')+'"':'')+'>'+(m?_ppPct(m.share0,0)+' → '+_ppPct(m.share1,0):'—')+'</td>'
+      +'<td data-v="'+_attr((d.top||[]).join(' '))+'">'+_esc((d.top||[]).join(', '))+'</td></tr>';
+  });
+  out+='</tbody></table></div>';
+  out+=_noteQ((v.note?_esc(v.note)+' ':'')+'Hover a stage for its industries; * marks a stage with a caveat. Pool share in green or red where it is at least 1.25× or at most 0.75× the stage’s revenue share. Pool CAGR and pool share at both ends are measured over the chain’s window'+(wl?' ('+wl+')':'')+', each stage over its companies reporting throughout; a move of 3 points or more is coloured, the profit migrating along the chain. Return over cost is economic profit over invested capital (5-year median ROIC − WACC). US-listed companies the model covers only. Framework: '+_esc(v.source)+'.');
+  var eh=v.economic;
+  if(eh&&eh.years&&eh.years.length){
+    var id='vc:'+cid;
+    _ppEconSrc[id]={eh:eh,order:st.map(function(d){return d.stage;})};
+    out+='<div class="sec-label" style="margin:18px 0 8px">Economic Pool by Stage, Then and Now</div>'+_ppEconHistHtml(id,eh,_ppEconSrc[id].order)
+      +_noteQ('Each snapshot averages three fiscal years of NOPAT − WACC × invested capital, at today’s WACC; today’s companies among those reporting all three years; lenders left out.');
+  }
+  return out+'</div>';
+}
 /* === Cross-Sector Profit Pool map (Bain/Marakon style) ===
    X-axis = cumulative share of operating revenue; Y-axis = sector operating
    margin. Each sector is a rectangle whose width is its revenue share and
@@ -19813,7 +19945,8 @@ function renderPool(){
       +(poolBody?'<div class="xsect-dashboard">'
         +_qHelp('<span class="note-q-t">Bar width is revenue share, height is operating margin, so area is roughly operating profit. Bars run in order of margin, and shares recompute among the sectors shown in the \u2630 menu. Tap a bar to open its sector.</span>','How to read the chart','corner')
         +'<div class="sec-label" style="margin-bottom:14px">Cross-Sector Profit Pool</div>'
-        +poolBody+'</div>':'');
+        +poolBody+'</div>':'')
+      +renderValueChains();
   }
   toRender.forEach(function(sec){
     var cos=sectors[sec];if(!cos||!cos.length)return;

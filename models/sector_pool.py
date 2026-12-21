@@ -9,14 +9,13 @@ concentration over the last decade from each company's EDGAR annual
 history, the split of its growth into volume and margin, where today's
 margin sits in the sector's own range, and which companies took share.
 
-``year_series`` and ``panel_pools`` are shared with the Pool Share gate
-(``scripts.scoring._compute_pool_share_trajectory``), so the gate and the
-sector view count a year and a consistent panel the same way.
-
 Every series is measured on the companies analysed today, so it shows how
 today's sector got here, not the sector as it stood in each year (a company
 that left the market is absent from every year). Foreign filers' histories
-are translated at one FX rate and so show local-currency growth.
+are translated at each fiscal year's average rate (``data/fx_convert.py``),
+so they show dollar growth. The pool is the US-listed universe the run
+analyses (above its market-cap floor), not the whole industry: private and
+foreign-only competitors are absent.
 """
 
 import logging
@@ -440,6 +439,65 @@ def _quantile(vals, q):
     return vals[lo] + (vals[hi] - vals[lo]) * (pos - lo)
 
 
+def industry_groups(prow):
+    """``(groups, members, small)`` for pool rows: ``{industry: [rows]}``
+    with industries under MIN_INDUSTRY_COS folded into OTHER_INDUSTRY,
+    the industry names behind each entry (for the client's click-through to
+    the Gate Matrix: an entry is its own name, except the folded Other,
+    which is every small industry plus any row with no industry at all),
+    and the small industries that were folded."""
+    groups = {}
+    for r in prow:
+        groups.setdefault(r.get('industry') or OTHER_INDUSTRY, []).append(r)
+    small = [k for k, v in groups.items()
+             if len(v) < MIN_INDUSTRY_COS and k != OTHER_INDUSTRY]
+    members = {k: [k] for k in groups}
+    if small:
+        members[OTHER_INDUSTRY] = sorted(set(members.get(OTHER_INDUSTRY, [])) | set(small))
+        other = groups.setdefault(OTHER_INDUSTRY, [])
+        for k in small:
+            other.extend(groups.pop(k))
+    return groups, members, small
+
+
+STABILITY_TOP_N = 10
+
+
+def share_stability(rows, window):
+    """Mauboussin's industry-stability measure ("Measuring the Moat",
+    2013): the average absolute change in the companies' revenue shares,
+    in percentage points, between the two ends of *window* (``[y0, y1,
+    block]``, block-year sums as for growth). Two points or less over five
+    years reads as a stable industry. Averaged over the STABILITY_TOP_N
+    largest companies. Over the consistent panel (revenue in
+    every year of both blocks), so it misses share taken by entrants and
+    lost by companies that left, and reads somewhat stabler than the
+    industry was. None for a panel under MIN_PANEL."""
+    if not window:
+        return None
+    y0, y1, block = window
+    b0, b1 = _block_years(y0, block), _block_years(y1, block)
+    revs = []
+    for r in pool_rows(rows):
+        rh = year_series((r.get('edgar_history') or {}).get('revenue_history'))
+        if all((rh.get(y) or 0) > 0 for y in b0 + b1):
+            revs.append((sum(rh[y] for y in b0), sum(rh[y] for y in b1)))
+    if len(revs) < MIN_PANEL:
+        return None
+    t0, t1 = sum(a for a, _ in revs), sum(b for _, b in revs)
+    if t0 <= 0 or t1 <= 0:
+        return None
+    # Over the largest STABILITY_TOP_N (by end revenue), shares still of
+    # the whole panel: an average over every company shrinks as the count
+    # grows (99 software companies averaged 0.4 points while NVIDIA alone
+    # tripled its share of semiconductors), and Mauboussin's 2-point line was
+    # drawn on industries of a handful of competitors.
+    top = sorted(revs, key=lambda ab: -ab[1])[:STABILITY_TOP_N]
+    moves = [abs(b / t1 - a / t0) * 100 for a, b in top]
+    return {'avg_abs_change_pts': sum(moves) / len(moves), 'n': len(top),
+            'n_panel': len(revs), 'y0': y0, 'y1': y1, 'block': block}
+
+
 def _industry_growth(rs, window):
     """An industry's pool growth: over the sector's *window* when its own
     panel there is big enough, so industries and their sector are compared
@@ -469,25 +527,12 @@ def industry_pools(rows, window=None):
     (``own_window`` marks one that could not, see _industry_growth);
     ordered by pool share."""
     prow = pool_rows(rows)
-    groups = {}
-    for r in prow:
-        groups.setdefault(r.get('industry') or OTHER_INDUSTRY, []).append(r)
-    small = [k for k, v in groups.items()
-             if len(v) < MIN_INDUSTRY_COS and k != OTHER_INDUSTRY]
-    # The industry names behind each entry, for the client's click-through
-    # to the Gate Matrix: an entry is its own name, except the folded Other,
-    # which is every small industry plus any row with no industry at all.
-    members = {k: [k] for k in groups}
-    if small:
-        members[OTHER_INDUSTRY] = sorted(set(members.get(OTHER_INDUSTRY, [])) | set(small))
-        other = groups.setdefault(OTHER_INDUSTRY, [])
-        for k in small:
-            other.extend(groups.pop(k))
+    groups, members, small = industry_groups(prow)
     rev_tot = sum(_num(r['revenue']) for r in prow)
     pool_tot = sum(max(_num(r['operating_income']), 0.0) for r in prow)
     if rev_tot <= 0:
         return []
-    out = []
+    out, ic_by_ind = [], {}
     for name, rs in groups.items():
         rev = sum(_num(r['revenue']) for r in rs)
         net = sum(_num(r['operating_income']) for r in rs)
@@ -500,9 +545,12 @@ def industry_pools(rows, window=None):
         top = max(rs, key=lambda r: _num(r['operating_income']))
         try:
             dec, own = _industry_growth(rs, window)
+            stab = share_stability(rs, window)
         except Exception as e:            # one odd industry must not cost the rest
             logger.warning('industry pool history failed for %s: %s', name, e)
-            dec, own = None, False
+            dec, own, stab = None, False, None
+        ep, ic, _ = group_economic_profit(rs)
+        ic_by_ind[name] = ic or 0.0
         out.append({
             'industry': name, 'n': len(rs),
             'revenue_share': rev / rev_tot,
@@ -517,7 +565,16 @@ def industry_pools(rows, window=None):
                                                if pos > 0 else None)},
             'folded': name == OTHER_INDUSTRY and bool(small),
             'members': members[name],
+            'stability': stab,
+            # Mauboussin's block: width its share of the sector's invested
+            # capital, height its return over cost, area its economic profit
+            # (measurable companies only, as in economic_pool).
+            'ep': ep, 'ic': ic,
+            'ep_spread': (ep / ic) if ic else None,
         })
+    ic_tot = sum(ic_by_ind.values())
+    for d in out:
+        d['ic_share'] = (d['ic'] / ic_tot) if d['ic'] and ic_tot > 0 else None
     out.sort(key=lambda d: -(d['pool_share'] or 0.0))
     return out
 
@@ -558,6 +615,24 @@ def economic_profit(r):
     return spread * ic, ic, None
 
 
+EP_MIN_POOL_COVERAGE = 0.5
+
+
+def group_economic_profit(rs):
+    """``(ep, ic, measured)`` of a group of pool rows, or ``(None, None,
+    measured)`` when the companies whose economic profit is measurable hold
+    under EP_MIN_POOL_COVERAGE of the group's positive pool: a stage of
+    mortgage lenders read a 36% spread from its few measurable members."""
+    parts = [(economic_profit(r), max(_num(r['operating_income']), 0.0)) for r in rs]
+    ok = [(e, c, oi) for (e, c, why), oi in parts if not why]
+    pool = sum(oi for _, oi in parts)
+    covered = sum(oi for _, _, oi in ok)
+    ic = sum(c for _, c, _ in ok)
+    if ic <= 0 or (pool > 0 and covered < EP_MIN_POOL_COVERAGE * pool):
+        return None, None, len(ok)
+    return sum(e for e, _, _ in ok), ic, len(ok)
+
+
 def universe_totals(all_rows):
     """Universe-wide denominators for the per-sector shares: positive
     operating income, positive economic profit, and market cap over the
@@ -571,11 +646,8 @@ def universe_totals(all_rows):
             continue
         ep_pos += max(ep, 0.0)
         oi_pos_measured += max(_num(r['operating_income']), 0.0)
-    priced = [r for r in prow if (_num(r.get('mcap')) or 0) > 0]
-    mcap = sum(_num(r['mcap']) for r in priced)
-    pool_priced = sum(max(_num(r['operating_income']), 0.0) for r in priced)
     return {'oi_pos': oi_pos, 'ep_pos': ep_pos, 'oi_pos_measured': oi_pos_measured,
-            'pool_multiple': (mcap / pool_priced) if pool_priced > 0 else None}
+            'pool_multiple': pool_price(prow)['multiple']}
 
 
 def economic_pool(rows, universe=None, n=EP_LIST_N):
@@ -658,9 +730,126 @@ def pool_structure(rows, universe=None):
     if len(margins) >= MIN_PANEL:
         p10, p50, p90 = (_quantile(margins, q) for q in (0.1, 0.5, 0.9))
         out['margins'] = {'p10': p10, 'p50': p50, 'p90': p90, 'spread': p90 - p10}
-    priced = [r for r in prow if (_num(r.get('mcap')) or 0) > 0]
-    pool_priced = sum(max(_num(r['operating_income']), 0.0) for r in priced)
-    if pool_priced > 0:
-        out['pool_multiple'] = sum(_num(r['mcap']) for r in priced) / pool_priced
+    price = pool_price(prow)
+    if price['multiple'] is not None:
+        out['pool_multiple'] = price['multiple']
+        out['pool_multiple_n'] = price['n']
+        out['pool_multiple_lenders_out'] = price['lenders_out']
+        out['loss_maker_ev_share'] = price['loss_maker_ev_share']
         out['universe_pool_multiple'] = (universe or {}).get('pool_multiple')
     return out
+
+
+def _usd_ev(r):
+    """Enterprise value in dollars: market cap plus net debt, both of which
+    the run converts. The row's ``enterprise_value`` is not converted for a
+    foreign filer (KEP's is in won, YPF's in pesos), so it is used only for
+    a dollar filer without net debt."""
+    mc, nd = _num(r.get('mcap')), _num(r.get('net_debt'))
+    if mc is not None and mc > 0 and nd is not None:
+        return mc + nd
+    if (r.get('currency_financial') or 'USD') == 'USD':
+        return _num(r.get('enterprise_value'))
+    return None
+
+
+def pool_price(prow):
+    """What the market pays for a pool: enterprise value over operating
+    income, both over the companies with positive operating income and a
+    positive EV. ``{'multiple', 'n', 'lenders_out', 'loss_maker_ev_share'}``.
+
+    Enterprise value, not market cap, because operating income pays the
+    lenders too: on market cap a utility's debt-funded pool read cheap.
+    Profitable companies only on both sides, because a loss-maker adds value
+    to the top and nothing to the bottom (a sector of pre-profit biotechs
+    read expensive); what the market pays for not-yet profit is reported
+    beside it instead, as loss-makers' share of the EV. Balance-sheet
+    lenders are left out (their EV counts deposits and funding debt as
+    claims on operating income) and counted. EV is ``_usd_ev``."""
+    lenders = sum(1 for r in prow if is_balance_sheet_financial(r))
+    ev_rows = [(r, _usd_ev(r)) for r in prow if not is_balance_sheet_financial(r)]
+    ev_rows = [(r, ev) for r, ev in ev_rows if ev is not None and ev > 0]
+    prof = [(r, ev) for r, ev in ev_rows if _num(r['operating_income']) > 0]
+    oi = sum(_num(r['operating_income']) for r, _ in prof)
+    ev_all = sum(ev for _, ev in ev_rows)
+    ev_loss = sum(ev for r, ev in ev_rows if _num(r['operating_income']) <= 0)
+    return {'multiple': (sum(ev for _, ev in prof) / oi) if prof and oi > 0 else None,
+            'n': len(prof), 'lenders_out': lenders,
+            'loss_maker_ev_share': (ev_loss / ev_all) if ev_all > 0 else None}
+
+
+ECON_LOOKBACKS = (0, 5, 10)
+
+
+def economic_by_group(groups, lookbacks=ECON_LOOKBACKS):
+    """The economic-profit pool of *groups* (``{name: [rows]}``) today
+    and *lookbacks* years before, for Mauboussin's comparison of the pool
+    "today, five years ago, and ten years ago".
+
+    Each year's economic profit is NOPAT less WACC x invested capital from
+    the row's own yearly series (``_nopat_by_year``, ``_ic_by_year``),
+    averaged over the ENDPOINT_BLOCK years ending at each snapshot year
+    (Mauboussin's full-cycle average: single years read 2020 as the airlines'
+    and oil's whole story), so ROIC is those years', not the 5-year median
+    economic_profit uses. A company counts in a snapshot when it reports
+    every year of its block. The
+    WACC is TODAY's for every year, there being no history of it: in years
+    of lower rates the spread reads lower than it was. Balance-sheet lenders
+    are left out. "Today" is the latest year whose reporters hold at least
+    COMPLETE_COVERAGE_RATIO of the invested capital of the companies with
+    any history (the newest year usually waits on late filers). Each year
+    counts the companies reporting it, among today's: a company that left
+    is absent from every year.
+
+    Returns ``{'years': [...], 'block', 'wacc_basis': 'today', 'by_year': {year:
+    {'ep', 'ic', 'n', 'groups': {name: {'ep', 'ic', 'n'}}}}}`` or None."""
+    series = []
+    for name, rs in groups.items():
+        for r in rs:
+            if is_balance_sheet_financial(r):
+                continue
+            w = _num(r.get('wacc'))
+            nop, ic = year_series(r.get('_nopat_by_year')), year_series(r.get('_ic_by_year'))
+            yrs = {y for y in nop if (ic.get(y) or 0) > 0}
+            if w is None or not yrs:
+                continue
+            series.append((name, w, nop, ic, yrs))
+    if not series:
+        return None
+    latest_ic = [(ic[max(yrs)], yrs) for _, _, _, ic, yrs in series]
+    tot = sum(v for v, _ in latest_ic)
+    ref = None
+    for y in sorted({y for _, yrs in latest_ic for y in yrs}, reverse=True):
+        if sum(v for v, yrs in latest_ic if y in yrs) >= COMPLETE_COVERAGE_RATIO * tot:
+            ref = y
+            break
+    if ref is None:
+        return None
+    by_year = {}
+    for k in lookbacks:
+        y = ref - k
+        span = _block_years(y, ENDPOINT_BLOCK)
+        g = {}
+        for name, w, nop, ic, yrs in series:
+            if not all(v in yrs for v in span):
+                continue
+            e = g.setdefault(name, {'ep': 0.0, 'ic': 0.0, 'n': 0})
+            e['ep'] += sum(nop[v] - w * ic[v] for v in span) / len(span)
+            e['ic'] += sum(ic[v] for v in span) / len(span)
+            e['n'] += 1
+        if sum(e['n'] for e in g.values()) < MIN_PANEL:
+            continue
+        by_year[y] = {'ep': sum(e['ep'] for e in g.values()),
+                      'ic': sum(e['ic'] for e in g.values()),
+                      'n': sum(e['n'] for e in g.values()), 'groups': g}
+    if not by_year:
+        return None
+    return {'years': sorted(by_year, reverse=True), 'block': ENDPOINT_BLOCK,
+            'wacc_basis': 'today', 'by_year': by_year}
+
+
+def economic_history(rows):
+    """A sector's economic pool by industry today, 5 and 10 years ago
+    (economic_by_group over industry_groups)."""
+    groups, _, _ = industry_groups(pool_rows(rows))
+    return economic_by_group(groups)
