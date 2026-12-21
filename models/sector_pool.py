@@ -318,7 +318,7 @@ def _window_analysis(hist, window, n=SHIFT_LIST_N):
 
     moves = [{'ticker': r.get('ticker'),
               'company_name': r.get('company_name'),
-              'rating': r.get('rating'),
+              'score': _num(r.get('_composite_score')),
               'share0': a / p0, 'share1': b / p1, 'delta': b / p1 - a / p0}
              for (r, _, _), a, b in zip(panel, pos0, pos1, strict=True)]
     shifts = dict(
@@ -599,7 +599,7 @@ def economic_pool(rows, universe=None, n=EP_LIST_N):
 
     def _entry(r, ep, ic):
         return {'ticker': r.get('ticker'), 'company_name': r.get('company_name'),
-                'rating': r.get('rating'), 'ep': ep, 'ic': ic,
+                'score': _num(r.get('_composite_score')), 'ep': ep, 'ic': ic,
                 'spread': _num(r.get('spread'))}
 
     total = sum(ep for _, ep, _ in measured)

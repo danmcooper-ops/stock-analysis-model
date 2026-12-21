@@ -489,7 +489,7 @@ def _pool_of(rows):
 
 def _brief(r, value=None):
     return {'ticker': r.get('ticker'), 'company_name': r.get('company_name'),
-            'rating': r.get('rating'), 'value': value}
+            'score': _num(r.get('_composite_score')), 'value': value}
 
 
 def _shares(members, sizes, rev_tot, pool_tot):

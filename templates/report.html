@@ -16571,8 +16571,8 @@ function renderPoolHistory(sec){
    net to zero. The sector-level view of the per-company Pool Share gate. */
 function _ppShiftRows(list,cls,maxD){
   return list.map(function(m){
-    var col=RC[m.rating]||'#aaa',wd=maxD>0?Math.abs(m.delta)/maxD*100:0;
-    return '<div class="pps-row '+cls+'" data-tk="'+_attr(m.ticker)+'" onclick="openDet(this.dataset.tk)" title="'+_attr((m.company_name||m.ticker)+(m.rating?' · score '+bandLabel(m.rating):''))+'">'
+    var col=RC[bandKey(m.score)]||'#aaa',wd=maxD>0?Math.abs(m.delta)/maxD*100:0;
+    return '<div class="pps-row '+cls+'" data-tk="'+_attr(m.ticker)+'" onclick="openDet(this.dataset.tk)" title="'+_attr((m.company_name||m.ticker)+(m.score!=null?' · score '+Math.round(m.score):''))+'">'
       +'<span class="pps-tk" style="border-left-color:'+col+'">'+_esc(m.ticker)+'</span>'
       +'<span class="pps-track"><span class="pps-fill" style="width:'+wd.toFixed(1)+'%"></span></span>'
       +'<span class="pps-num">'+(m.delta>=0?'+':'−')+Math.abs(m.delta*100).toFixed(1)+' pp</span>'
@@ -16756,8 +16756,8 @@ function _ppChartView(btn,v){
    counted, never zero-filled. */
 function _ppEpRows(list,cls,maxV){
   return list.map(function(m){
-    var col=RC[m.rating]||'#aaa',wd=maxV>0?Math.abs(m.ep)/maxV*100:0;
-    return '<div class="pps-row '+cls+'" data-tk="'+_attr(m.ticker)+'" onclick="openDet(this.dataset.tk)" title="'+_attr((m.company_name||m.ticker)+(m.rating?' · score '+bandLabel(m.rating):''))+'">'
+    var col=RC[bandKey(m.score)]||'#aaa',wd=maxV>0?Math.abs(m.ep)/maxV*100:0;
+    return '<div class="pps-row '+cls+'" data-tk="'+_attr(m.ticker)+'" onclick="openDet(this.dataset.tk)" title="'+_attr((m.company_name||m.ticker)+(m.score!=null?' · score '+Math.round(m.score):''))+'">'
       +'<span class="pps-tk" style="border-left-color:'+col+'">'+_esc(m.ticker)+'</span>'
       +'<span class="pps-track"><span class="pps-fill" style="width:'+wd.toFixed(1)+'%"></span></span>'
       +'<span class="pps-num">'+(m.ep>=0?'+':'−')+_ppBn(Math.abs(m.ep))+'/yr</span>'
@@ -18137,7 +18137,7 @@ function _ppfExpVal(e,v){
 }
 function _ppfChips(e,list){
   return list.map(function(m){
-    return '<span class="ppf-chip" data-tk="'+_attr(m.ticker)+'" onclick="openDet(this.dataset.tk)" title="'+_attr((m.company_name||m.ticker)+(m.rating?' · score '+bandLabel(m.rating):''))+'">'+_esc(m.ticker)+(m.value!=null?'<i>'+_ppfExpVal(e,m.value)+'</i>':'')+'</span>';
+    return '<span class="ppf-chip" data-tk="'+_attr(m.ticker)+'" onclick="openDet(this.dataset.tk)" title="'+_attr((m.company_name||m.ticker)+(m.score!=null?' · score '+Math.round(m.score):''))+'">'+_esc(m.ticker)+(m.value!=null?'<i>'+_ppfExpVal(e,m.value)+'</i>':'')+'</span>';
   }).join('');
 }
 function _ppfExposure(f){

@@ -147,6 +147,23 @@ def test_shifts_net_to_zero_and_rank_gainers_and_losers():
     assert all(math.isclose(m['delta'], m['share1'] - m['share0']) for m in moves)
 
 
+def test_shifts_and_economic_entries_carry_scores_not_ratings():
+    """Took/Lost share and the EP creators/destroyers name each company's
+    composite score, never its BUY / HOLD rating."""
+    rows = [_flat('UP', YEARS, 100, 0.1, 0.15), _flat('DOWN', YEARS, 100, 0.1, -0.05),
+            _flat('FLAT', YEARS, 100, 0.1), _flat('FLAT2', YEARS, 100, 0.1)]
+    for r, s in zip(rows, (64.0, 22.5, None, 40.0), strict=True):
+        r.update(rating='BUY', _composite_score=s)
+    sh = sector_pool_history(rows)['shifts']
+    assert sh['gainers'][0]['score'] == 64.0 and sh['losers'][0]['score'] == 22.5
+    ic = {'2025': 100.0}
+    e = economic_pool([_co('A', 'Semis', 100, 30, spread=0.2, _ic_by_year=ic, rating='BUY', _composite_score=58.0),
+                       _co('B', 'Semis', 100, 20, spread=-0.1, _ic_by_year=ic, rating='PASS', _composite_score=12.0)])
+    assert (e['creators'][0]['score'], e['destroyers'][0]['score']) == (58.0, 12.0)
+    for m in sh['gainers'] + sh['losers'] + e['creators'] + e['destroyers']:
+        assert 'rating' not in m
+
+
 def test_hhi_trend_reads_concentration():
     rows = [_flat('BIG', YEARS, 100, 0.1, 0.25)] + [
         _flat(t, YEARS, 100, 0.1) for t in 'ABC']
