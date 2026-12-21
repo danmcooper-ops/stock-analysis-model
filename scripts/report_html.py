@@ -2368,10 +2368,12 @@ def _app_pool_companies(rows):
     return out
 
 
-def _build_app_sectors(chart_records, sector_pool, run_date):
+def _build_app_sectors(chart_records, sector_pool, run_date, value_chains=None):
     """``app/sectors.json``: the heatmap, the profit pool, and each sector's
     pool (the sector pages' narrative, history, industries, economics and
-    forces, as built for SECTOR_POOL), plus its largest companies."""
+    forces, as built for SECTOR_POOL), plus its largest companies, and the
+    value chains (``models/value_chain.value_chain_pools``) as a list in
+    their curated order, each with its ``id``."""
     pools = {}
     by_sector = {}
     for r in chart_records or ():
@@ -2386,6 +2388,7 @@ def _build_app_sectors(chart_records, sector_pool, run_date):
         'heatmap': _app_sector_heatmap(chart_records),
         'profit_pool': _app_profit_pool(chart_records),
         'pools': pools,
+        'value_chains': [dict(v, id=k) for k, v in (value_chains or {}).items()],
     }
 
 
@@ -2681,7 +2684,7 @@ def _build_app_portfolios(payload, index, run_date, chart_records=None, details_
 
 def _write_app_feed(app_dir, chart_records, details_payload, rows, run_date,
                     sector_pool=None, portfolios=None, pf_index=None, etfs=None,
-                    score_hist_dates=None):
+                    score_hist_dates=None, value_chains=None):
     """Write ``app/latest.json``, ``app/detail/<TICKER>.json``,
     ``app/sectors.json``, ``app/screener.json``, ``app/portfolios.json`` and
     ``app/manifest.json``;
@@ -2751,7 +2754,8 @@ def _write_app_feed(app_dir, chart_records, details_payload, rows, run_date,
         # the night, not the night.
         try:
             _write_app_json(os.path.join(app_dir, 'sectors.json'),
-                            _build_app_sectors(chart_records, sector_pool, _date))
+                            _build_app_sectors(chart_records, sector_pool, _date,
+                                               value_chains))
         except Exception as _se:
             print(f"[warn] app/sectors.json write failed: {_se}")
         # The screener: best-effort the same way.
@@ -3258,7 +3262,8 @@ def build_html(rows, filename, prices_dir=None, run_date=None, run_provenance=No
                     sector_pool=sector_pool_data, portfolios=portfolios_payload,
                     pf_index=_pf_index, etfs=etf_payload,
                     score_hist_dates=([] if _score_series.get('stale')
-                                      else _score_series.get('dates')))
+                                      else _score_series.get('dates')),
+                    value_chains=value_chains)
 
     # Render Jinja2 template
     template_dir = os.path.join(os.path.dirname(__file__), '..', 'templates')
