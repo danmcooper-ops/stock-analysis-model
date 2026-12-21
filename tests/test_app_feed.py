@@ -682,3 +682,16 @@ def test_the_sectors_file_carries_scores_not_ratings(tmp_path):
     text = (app / 'sectors.json').read_text(encoding='utf-8')
     assert '"rating"' not in text
     assert not re.search(r'"(BUY|LEAN BUY|HOLD|PASS)"', text)
+
+
+def test_the_sectors_file_lists_value_chains_in_order(tmp_path):
+    """Value chains ride app/sectors.json as a list in their curated order
+    (a JSON object's key order does not survive Swift's decoding)."""
+    chains = {'autos': {'name': 'Autos', 'stages': []}, 'air': {'name': 'Air travel', 'stages': []}}
+    app = tmp_path / 'app'
+    _write_app_feed(str(app), _records() + _sector_rows(), _details(), _rows(), '2026-12-20',
+                    sector_pool={'Tech': {'overview': 'x'}}, value_chains=chains)
+    vc = json.loads((app / 'sectors.json').read_text(encoding='utf-8'))['value_chains']
+    assert [(c['id'], c['name']) for c in vc] == [('autos', 'Autos'), ('air', 'Air travel')]
+    _write_app_feed(str(tmp_path / 'b'), _records() + _sector_rows(), _details(), _rows(), '2026-12-20')
+    assert json.loads((tmp_path / 'b' / 'sectors.json').read_text(encoding='utf-8'))['value_chains'] == []
