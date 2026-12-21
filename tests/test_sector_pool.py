@@ -152,7 +152,7 @@ def test_shifts_and_economic_entries_carry_scores_not_ratings():
     composite score, never its BUY / HOLD rating."""
     rows = [_flat('UP', YEARS, 100, 0.1, 0.15), _flat('DOWN', YEARS, 100, 0.1, -0.05),
             _flat('FLAT', YEARS, 100, 0.1), _flat('FLAT2', YEARS, 100, 0.1)]
-    for r, s in zip(rows, (64.0, 22.5, None, 40.0)):
+    for r, s in zip(rows, (64.0, 22.5, None, 40.0), strict=True):
         r.update(rating='BUY', _composite_score=s)
     sh = sector_pool_history(rows)['shifts']
     assert sh['gainers'][0]['score'] == 64.0 and sh['losers'][0]['score'] == 22.5

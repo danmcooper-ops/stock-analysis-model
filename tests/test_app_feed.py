@@ -672,7 +672,7 @@ def test_a_small_sector_has_no_others():
 def test_the_sectors_file_carries_scores_not_ratings(tmp_path):
     """No rating word (BUY, LEAN BUY, HOLD, PASS) reaches app/sectors.json:
     each company carries its composite score and the app bands it."""
-    rows = [dict(r, _composite_score=s) for r, s in zip(_sector_rows(), (61.2, 30.0, 45.5, None, None))]
+    rows = [dict(r, _composite_score=s) for r, s in zip(_sector_rows(), (61.2, 30.0, 45.5, None, None), strict=True)]
     shown = _app_pool_companies([r for r in rows if r['sector'] == 'Tech' and 'pp_revenue_share' in r])['shown']
     assert [(c['ticker'], c['score']) for c in shown] == [('A1', 61.2), ('A2', 30.0)]
     assert all('rating' not in c for c in shown)
