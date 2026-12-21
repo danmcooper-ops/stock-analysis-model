@@ -12,9 +12,8 @@ import math
 import pytest
 
 from models.sector_pool import (
-    COMPLETE_COVERAGE_RATIO, ENDPOINT_BLOCK, panel_pools, pool_rows,
-    sector_pool_history, year_series)
-from scripts.scoring import _compute_pool_share_trajectory
+    COMPLETE_COVERAGE_RATIO, ENDPOINT_BLOCK, economic_history, panel_pools, pool_rows,
+    sector_pool_history, share_stability, year_series)
 
 
 def _row(t, rev_by, oi_by, revenue=None, oi=None, **kw):
@@ -50,21 +49,6 @@ def test_year_series_parses_live_and_round_tripped_keys():
 def test_panel_pools_counts_only_histories_holding_both_years():
     hs = [{2020: 10, 2025: 20}, {2020: -5, 2025: 5}, {2025: 100}]
     assert panel_pools(hs, 2020, 2025) == (10.0, 25.0, 2)
-
-
-def test_scoring_gate_unchanged_by_the_shared_helpers():
-    """The Pool Share gate now parses years and sums its panel through the
-    shared helpers; the value it produces must not move."""
-    rows = [_flat('A', YEARS, 100, 0.1, 0.10), _flat('B', YEARS, 100, 0.1),
-            _flat('C', YEARS, 100, 0.1)]
-    _compute_pool_share_trajectory(rows)
-    a = rows[0]['pool_share_cagr']
-    # A grows 10%/yr against two flat peers: its share goes from 1/3 to
-    # 1.1^9 / (1.1^9 + 2) over the 2020->2025 window... measured on 2020/2025.
-    s0 = 1.1 ** 4 / (1.1 ** 4 + 2)
-    s1 = 1.1 ** 9 / (1.1 ** 9 + 2)
-    assert a == pytest.approx((s1 / s0) ** (1 / 5) - 1)
-    assert rows[1]['pool_share_cagr'] < 0
 
 
 def test_pool_rows_drop_duplicate_listings_and_rows_without_income():
@@ -312,13 +296,93 @@ def test_structure_measures_profit_concentration_spread_drag_and_price():
     rows = ([_co('BIG', 'X', 100, 80, mcap=2000)]
             + [_co('S%d' % i, 'X', 100 + i, 5, mcap=100) for i in range(4)]
             + [_co('L', 'X', 100, -20, mcap=50)])
+    for r in rows:
+        r['enterprise_value'] = r['mcap'] * 1.2
     st = pool_structure(rows, {'pool_multiple': 10.0})
     assert st['pool'] == 100 and st['net'] == 80 and st['loss_makers'] == 1
     assert st['profit_cr4'] == pytest.approx(0.95)
     assert st['lorenz']['companies'] == 1                     # BIG alone earns 80%
     assert st['margins']['p50'] == pytest.approx(0.05, abs=1e-3)
-    assert st['pool_multiple'] == pytest.approx(2450 / 100)
+    # EV over operating income, profitable companies on both sides: L's
+    # EV is not in the multiple but is its own share beside it.
+    assert st['pool_multiple'] == pytest.approx(2400 * 1.2 / 100)
+    assert st['loss_maker_ev_share'] == pytest.approx(50 / 2450)
     assert st['universe_pool_multiple'] == 10.0
+
+
+def test_price_of_the_pool_uses_ev_and_leaves_lenders_out():
+    rows = [_co('U%d' % i, 'Utilities - Regulated Electric', 100 + i, 20,
+                mcap=200, enterprise_value=400) for i in range(3)]
+    rows += [_co('BK', 'Banks - Regional', 100, 30, sector='Financial Services',
+                 mcap=300, enterprise_value=9000)]
+    st = pool_structure(rows)
+    assert st['pool_multiple'] == pytest.approx(1200 / 60)   # not market cap's 10x
+    assert st['pool_multiple_n'] == 3
+    assert st['pool_multiple_lenders_out'] == 1
+
+
+def test_no_ev_no_price():
+    rows = [_co('A', 'X', 100, 10, mcap=100), _co('B', 'X', 100, 20, mcap=100)]
+    assert 'pool_multiple' not in pool_structure(rows)
+
+
+def _hist_co(t, industry, rev_by, **kw):
+    # A per-ticker nudge, as in _flat: pool_rows folds equal statements.
+    r = _co(t, industry, rev_by[max(rev_by)] + ord(t[0]) * 1e-6,
+            rev_by[max(rev_by)] * 0.1, **kw)
+    r['edgar_history'] = {'revenue_history': rev_by,
+                          'operating_income_history': {y: v * 0.1 for y, v in rev_by.items()}}
+    return r
+
+
+def test_share_stability_is_mean_absolute_share_change_in_points():
+    years = range(2018, 2026)
+    rows = [_hist_co('A', 'X', {y: 100.0 for y in years}),
+            _hist_co('B', 'X', {y: 100.0 for y in years}),
+            _hist_co('C', 'X', {y: (100.0 if y <= 2020 else 200.0) for y in years})]
+    st = share_stability(rows, [2020, 2025, 1])
+    # shares 1/3 each -> 25/25/50: moves 8.33, 8.33, 16.67 points
+    assert st['avg_abs_change_pts'] == pytest.approx((25 / 3 * 2 + 50 / 3) / 3)
+    assert st['n'] == 3
+    assert share_stability(rows[:2], [2020, 2025, 1]) is None   # under MIN_PANEL
+
+
+def test_industry_entries_carry_mauboussin_blocks():
+    rows = [_co('A%d' % i, 'Semis', 100 + i, 40, spread=0.20, _ic_by_year={'2025': 300.0})
+            for i in range(3)]
+    rows += [_co('B%d' % i, 'Services', 100 + i, 5, spread=-0.05, _ic_by_year={'2025': 100.0})
+             for i in range(3)]
+    inds = {d['industry']: d for d in industry_pools(rows)}
+    assert inds['Semis']['ic_share'] == pytest.approx(0.75)
+    assert inds['Semis']['ep_spread'] == pytest.approx(0.20)
+    assert inds['Services']['ep'] == pytest.approx(-15.0)
+
+
+def test_economic_history_today_five_and_ten_years_back():
+    def co(t, ind, nop, ic, wacc=0.10):
+        return _co(t, ind, 100 + ord(t[0]) + ord(t[1]) * 0.01, 10, wacc=wacc, _nopat_by_year=nop,
+                   _ic_by_year=ic)
+    ys = range(2013, 2026)        # 3-year blocks: 2015's is FY2013-15
+    rows = [co('A%d' % i, 'Semis', {y: 30.0 for y in ys}, {y: 100.0 for y in ys})
+            for i in range(3)]
+    rows += [co('B%d' % i, 'Services', {y: 5.0 for y in ys}, {y: 100.0 for y in ys})
+             for i in range(3)]
+    # One early filer has 2026: too little capital for 2026 to be "today".
+    rows[0]['_nopat_by_year'][2026] = 40.0
+    rows[0]['_ic_by_year'][2026] = 100.0
+    h = economic_history(rows)
+    assert h['years'] == [2025, 2020, 2015] and h['block'] == 3
+    y = h['by_year'][2025]
+    assert y['groups']['Semis']['ep'] == pytest.approx(3 * (30 - 10))
+    assert y['groups']['Services']['ep'] == pytest.approx(3 * (5 - 10))
+    assert y['n'] == 6
+
+
+def test_economic_history_leaves_lenders_out():
+    rows = [_co('B%d' % i, 'Banks - Regional', 100 + i, 10, sector='Financial Services',
+                wacc=0.1, _nopat_by_year={2025: 5.0}, _ic_by_year={2025: 100.0})
+            for i in range(4)]
+    assert economic_history(rows) is None
 
 
 def test_structure_ignores_margins_on_a_meaningless_base():
@@ -387,3 +451,35 @@ def test_industries_grow_over_the_sectors_window_where_they_can():
     assert inds['Infra']['window'] == window and not inds['Infra']['own_window']
     assert inds['Infra']['pool_cagr'] == pytest.approx(0.10)
     assert inds['Power']['window'] == [2022, 2025, 1] and inds['Power']['own_window']
+
+
+def test_economic_history_averages_each_snapshot_over_three_years():
+    ys = range(2013, 2026)
+    nop = {y: (-50.0 if y == 2020 else 30.0) for y in ys}      # one trough year
+    rows = [_co('A%d' % i, 'X', 100 + i, 10, wacc=0.1, _nopat_by_year=dict(nop),
+                _ic_by_year={y: 100.0 for y in ys}) for i in range(3)]
+    y2020 = economic_history(rows)['by_year'][2020]
+    assert y2020['ep'] == pytest.approx(3 * ((30 + 30 - 50) / 3 - 10))
+
+
+def test_group_ep_withheld_when_measurable_companies_hold_little_of_the_pool():
+    rows = [_co('L%d' % i, 'Mortgage Finance', 100 + i, 50, sector='Financial Services')
+            for i in range(3)]
+    rows.append(_co('M', 'Mortgage Finance', 90, 5, sector='Financial Services',
+                    epv_bridge='enterprise', spread=0.3, _ic_by_year={'2025': 10.0}))
+    ind = industry_pools(rows)[0]
+    assert ind['ep'] is None and ind['ep_spread'] is None and ind['ic_share'] is None
+
+
+def test_pool_price_takes_ev_in_dollars():
+    """A foreign filer's enterprise_value is in its own currency; the pool's
+    price uses market cap plus net debt, which are in dollars."""
+    from models.sector_pool import pool_price
+    rows = [_co('KEP', 'Utilities - Regulated Electric', 100, 6, mcap=12.0, net_debt=4.0,
+                enterprise_value=1.3e4, currency_financial='KRW'),
+            _co('DUK', 'Utilities - Regulated Electric', 100, 2, mcap=6.0, net_debt=2.0,
+                enterprise_value=8.0, currency_financial='USD'),
+            _co('XX', 'Utilities - Regulated Electric', 100, 1, enterprise_value=9e3,
+                currency_financial='ARS')]
+    p = pool_price(rows)
+    assert p['n'] == 2 and p['multiple'] == pytest.approx((16 + 8) / 8)

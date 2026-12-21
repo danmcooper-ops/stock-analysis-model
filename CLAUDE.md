@@ -929,14 +929,52 @@ ruff check .
     spun off in 2022.
 
   `year_series` and `panel_pools` are shared with the Pool Share gate.
-  The same module also builds three more blocks:
+  The same module also builds these blocks:
   - `industries`: the Industries toggle on the pool chart. Industries
-    with fewer than 3 companies fold into "Other".
+    with fewer than 3 companies fold into "Other" (`industry_groups`).
+    Each entry also carries:
+    - `stability` (`share_stability`, Mauboussin's market-share
+      stability): the average absolute revenue-share change of the 10
+      largest companies over the sector's window, in points; 2 or less
+      reads as stable;
+    - `ep`, `ic`, `ic_share` and `ep_spread`, for Mauboussin's blocks.
   - `economic`: the Accounting vs Economic Pool section. EP = (5-year
     median ROIC − WACC) × latest `_ic_by_year`. Both of a sector's US
-    shares are taken over the companies whose EP is measurable.
+    shares are taken over the companies whose EP is measurable. A group's
+    EP is withheld when its measurable companies hold under half of its
+    pool (`group_economic_profit`): a mortgage-lender stage otherwise read
+    a 36% spread.
+  - `economic_history` (`economic_by_group`): the economic pool by
+    industry at today, 5 and 10 years back. Each snapshot is a 3-year
+    average of `_nopat_by_year` − WACC × `_ic_by_year`; single years read
+    2020 as airlines' and oil's whole story. Every year uses TODAY's WACC,
+    since there is no history of it. Drawn as Mauboussin's chart (width
+    = share of capital, height = return over cost, `_ppMaubChart`).
   - `structure_stats`: profit-based concentration, margin spread,
-    loss-maker drag, and market value ÷ pool against the universe.
+    loss-maker drag, and the price of the pool (`pool_price`):
+    - enterprise value (market cap + net debt, in dollars: a foreign
+      filer's `enterprise_value` is in its own currency) ÷ operating income, profitable companies on both
+      sides. Market cap read indebted sectors cheap, and loss-makers'
+      value in the numerator read pre-profit sectors dear;
+    - `loss_maker_ev_share` is reported beside it;
+    - lenders are left out and counted.
+
+  **Value chains (`models/value_chain.py`, Charts tab, 2026-12-18):**
+  `VALUE_CHAINS` is a curated list of eight cross-sector chains (autos,
+  pharmaceuticals, computing, air travel, oil & gas, food & drink,
+  housing, electricity). Each chain's stages are sets of Yahoo industries,
+  after Gadiesh & Gilbert's HBR 1998 cases and Mauboussin's airline and
+  health-care pools.
+  - `value_chain_pools` gives each stage its revenue / pool / capital
+    shares, margin, EP spread and pool CAGR over the chain's window.
+  - `migration` holds each stage's pool share at both ends of that window.
+  - The economic pool by stage is given then and now.
+  - It ships as `VALUE_CHAINS` and is drawn by `renderValueChains`, with
+    revenue and economic views.
+  - A stage is whole industries, so a company lands in one stage whatever
+    it does. Stages that exist in no industry (auto leasing, PBMs inside
+    insurers) are named in the chain's note, not approximated.
+    `tests/test_value_chain.py` pins the industry names. Display only.
 
   Balance-sheet financials have no EP (`is_balance_sheet_financial`):
   GS, MS and COF otherwise read as the largest value destroyers. The row's
