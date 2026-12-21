@@ -2176,18 +2176,47 @@ ruff check .
     solves for L with the shape fixed and reports the equivalent rate too;
   - **growth sigma:** `k·exp(β·[1, rev vol, log revenue, |L|])` (~8pp
     typical), fitted by CRPS on realised revenue growth;
-  - **starting-FCF sigma:** `0.15 + 0.63 × FCF volatility` (std of yearly
-    FCF changes over mean |FCF|, last 6 years), floored at 0.10 and capped at
-    0.60, a persistent log-normal level drawn on a fifth Sobol dimension
-    (driver `base_fcf`, "Starting cash flow"); EBITDA keeps its own base.
+  - **starting-FCF sigma:** the fitted line `0.15 + 0.63 × FCF volatility`
+    (std of yearly FCF changes over mean |FCF|, last 6 years), a persistent
+    log-normal level drawn on a fifth Sobol dimension (driver `base_fcf`,
+    "Starting cash flow"); EBITDA keeps its own base. Since 2026-12-19 the
+    draw is split at the median (`montecarlo.split_lognormal_from_uniform`,
+    `monte_carlo_dcf(base_sigma_low=)`): the side that lowers the cash takes
+    the line × 2.0 (`widen_low`, cap 3.0, never reached), the side that
+    raises it × 1.5 (`widen`, cap 1.0; the fit capped at 0.60), floor 0.10
+    (`growth_v2.base_sigma` / `base_sigma_low`; the constants live in
+    `growth_hindcast.BASE_SIGMA_*` and every refit writes them). The row
+    records both in `dcf_inputs.v2` (`base_sigma`, `base_sigma_low`), and the
+    weekly backtest measures such rows as growth model `v2s`, apart from the
+    narrower v2 before them. Why: on 2012-2020 five-year cash outcomes with
+    departed companies counted, the fitted range held 40% / 63% / 72% in its
+    middle 50% / 80% / 90%, with 16% below its 5% line and 12.5% above its
+    95%; split, 56% / 77% / 84%, 9% and 7%. Walk-forward (settings chosen
+    on finished windows only, 2018-2020) it beat a symmetric 1.5x on
+    quantile score every year and kept 10-11% below the 5% line against
+    13-14% (pass mark and test: `output/proposals/2026-12-19-split-ranges/`).
+    The rest of the shortfall is outright failure, which no smooth range
+    shows. On the 12-17 snapshot no fair value, score or rating moves; the
+    simulated median slips ~2.7% (the skewed level mixes with the other
+    draws), typical P10 / P90 go from 0.38 / 2.50x to 0.30 / 3.08x the
+    median, P10 = 0 from 7.4% to 10.7% of rows, price inside P10-P90 from
+    76% to 84%, and 64 rows lose the Summary's "priced above fair value" red
+    flag (`_mos_tempered`: confidence LOW and price at or below P90).
+    Lowering the Energy, Real Estate and Communication Services base rates
+    was tested at the same time and rejected.
   Parameters: `models/growth_v2_params.json`, from `python
   scripts/growth_hindcast.py --fit-v2 models/growth_v2_params.json`
   (walk-forward on 2012-2021: rank IC +0.20 vs v1's +0.09, five-year cash
   error 0.375 vs 0.393, bias +0.08 vs +0.17). MC confidence cut-offs
-  (`MC_CONFIDENCE_CUTS['v2']` 0.66 / 1.19 on mc_cv) and the Summary PDF's
-  P90/P10 sign (`profile_verdict.MC_SPREAD_WIDE_BY_MODEL['v2']` 20.7x, read
-  per row from `dcf_model`) keep v1's shares of rows (`--label-cuts`, a
-  proxy until a v2 snapshot exists: re-run it on the first one). v2 bands
+  (`MC_CONFIDENCE_CUTS['v2']` 0.84 / 1.65 on mc_cv) and the Summary PDF's
+  P90/P10 sign (`profile_verdict.MC_SPREAD_WIDE_BY_MODEL['v2']` 50x, read
+  per row from `dcf_model`) were first set to v1's shares of rows
+  (`--label-cuts`, proxy: 0.66 / 1.19 and 20.7x), then moved with the split
+  starting-FCF sigma to the values that keep the shares the live v2 run had
+  (12-17: HIGH / MEDIUM / LOW 715 / 1,497 / 377 -> 716 / 1,434 / 439; 16.7%
+  past the P90/P10 sign, wipeouts included). Those rest on widths rebuilt
+  for the 954 rows then at the old cap (MEDIUM / LOW cut 1.51-1.69 and sign
+  40-72x at their bounds): re-match both on the first split nightly. v2 bands
   are ~3x wider (median CV ~0.8 vs ~0.26), and P10 = 0 (the "wipeout" LOW
   sign) rises from ~1% to ~10% of DCF rows. Under v2 the fingerprint gains
   `dcf_growth_model`, the params file's hash and the cut-offs; under v1 it

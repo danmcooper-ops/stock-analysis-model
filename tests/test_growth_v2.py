@@ -83,6 +83,31 @@ def test_base_sigma_widens_and_is_attributed():
     assert noisy['median_fv'] == pytest.approx(plain['median_fv'], rel=0.15)
 
 
+def test_split_base_sigma_widens_the_downside_and_keeps_the_median():
+    sym = monte_carlo_dcf(**MC, base_sigma=0.4)
+    split = monte_carlo_dcf(**MC, base_sigma=0.4, base_sigma_low=0.8)
+    assert split['base_sigma_low'] == 0.8 and sym['base_sigma_low'] is None
+    assert split['p10_fv'] < sym['p10_fv']                          # downside widens
+    assert split['p90_fv'] == pytest.approx(sym['p90_fv'], rel=0.02)  # upside kept
+    # The starting FCF's median holds; mixed with the other draws the fair
+    # value's median slips a little, far less than its P10.
+    assert sym['median_fv'] * 0.9 < split['median_fv'] <= sym['median_fv']
+    assert sym['p10_fv'] - split['p10_fv'] > sym['median_fv'] - split['median_fv']
+    same = monte_carlo_dcf(**MC, base_sigma=0.4, base_sigma_low=0.4)
+    assert same['quantiles'] == pytest.approx(sym['quantiles'])
+    assert monte_carlo_dcf(**MC, base_sigma_low=0.8)['quantiles'] == monte_carlo_dcf(**MC)['quantiles']
+
+
+def test_split_draw_lowers_a_negative_base_on_its_downside():
+    from models.montecarlo import split_lognormal_from_uniform
+    u = np.array([0.05, 0.5, 0.95])
+    pos = split_lognormal_from_uniform(u, 100.0, 1.0, 0.1)
+    neg = split_lognormal_from_uniform(u, -100.0, 1.0, 0.1)
+    assert pos[1] == pytest.approx(100) and neg[1] == pytest.approx(-100)
+    assert 100 - pos[0] > pos[2] - 100          # the wide side lowers a positive base
+    assert -100 - neg[2] > neg[0] + 100         # and makes a negative one more negative
+
+
 def test_path_moves_the_mc_centre_like_the_point_value():
     off = g2.path_offsets(g2.stage1_path(0.15, 0.05), 0.05)
     flat = monte_carlo_dcf(**{**MC, 'growth_sigma': 0.001})
@@ -138,6 +163,33 @@ def test_shipped_params_load_and_fit_the_contract():
     lo, hi = g2.BASE_RATE_BOUNDS
     assert all(lo <= v <= hi for v in p['base_rates'].values())
     assert 0 < p['shrink_lambda'] < 1 and len(p['growth_sigma']['beta']) == 4
+
+
+def test_shipped_base_sigma_is_the_fitted_line_split_and_widened():
+    """The starting-FCF sigma ships as the fitted line, widened 2.0x on the
+    side that lowers the cash and 1.5x on the side that raises it."""
+    from scripts import growth_hindcast as gh
+    p = g2.load_params()
+    b = p['base_sigma']
+    assert (b['widen'], b['cap']) == (gh.BASE_SIGMA_WIDEN, gh.BASE_SIGMA_CAP) == (1.5, 1.0)
+    assert (b['widen_low'], b['cap_low']) == (gh.BASE_SIGMA_WIDEN_LOW, gh.BASE_SIGMA_CAP_LOW) == (2.0, 3.0)
+    steady, lumpy = [100, 101, 102, 103, 104, 105], [100, -40, 160, 20, 140, 60]
+    line = b['a'] + b['b'] * g2.fcf_volatility(steady)
+    assert g2.base_sigma(steady, p) == pytest.approx(1.5 * line)
+    assert g2.base_sigma_low(steady, p) == pytest.approx(2.0 * line)
+    assert g2.base_sigma(lumpy, p) == 1.0 < g2.base_sigma_low(lumpy, p) <= 3.0
+    assert g2.base_sigma_low(lumpy, P) is None                # no split keys: symmetric
+    assert g2.base_sigma(lumpy, P) == P['base_sigma']['cap']  # and unwidened
+
+
+def test_v2_label_cuts_and_spread_sign_moved_with_the_width():
+    """The label cut-offs and the Summary PDF's P90/P10 sign belong to the
+    split, wider ranges: wider than the ones set for the fitted width."""
+    from models.profile_verdict import MC_SPREAD_WIDE_BY_MODEL
+    from scripts.config import MC_CONFIDENCE_CUTS
+    hi, lo = MC_CONFIDENCE_CUTS['v2']
+    assert (hi, lo) == (0.84, 1.65) and hi < lo
+    assert MC_SPREAD_WIDE_BY_MODEL['v2'] == 50.0
 
 
 # --- Wiring behind the flag ---------------------------------------------
@@ -211,5 +263,8 @@ def test_fit_v2_produces_a_usable_parameter_set():
     lo, hi = g2.BASE_RATE_BOUNDS
     assert lo <= p['base_rates']['Industrials'] <= hi
     assert p['growth_sigma']['k'] > 0 and p['base_sigma']['b'] > 0   # noisier FCF, wider
+    bs = p['base_sigma']                                               # a refit stays split
+    assert (bs['widen'], bs['cap']) == (gh.BASE_SIGMA_WIDEN, gh.BASE_SIGMA_CAP)
+    assert (bs['widen_low'], bs['cap_low']) == (gh.BASE_SIGMA_WIDEN_LOW, gh.BASE_SIGMA_CAP_LOW)
     assert set(p['fit']['walk_forward_lambda']) <= {str(x) for x in gh.LAMBDA_GRID}
     assert g2.growth_sigma(0.1, 1e9, 0.05, p) > 0 and g2.base_sigma([1, 2, 3, 4], p) > 0

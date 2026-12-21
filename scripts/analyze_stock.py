@@ -2643,7 +2643,7 @@ def run_forward_dcf(yf_data, wacc, sector=None, exit_multiple=None, roic_data=No
             fcf_growth, growth_signals, growth_weights, rev_growth_vol,
             years=MC_GROWTH_SIGMA_HISTORY_YEARS, floor=MC_GROWTH_SIGMA_FLOOR,
             cap=MC_GROWTH_SIGMA_CAP, ratio=MC_GROWTH_SIGMA_RATIO)
-        b_sigma = None
+        b_sigma = b_sigma_low = None
         if v2_params is not None:
             # Fitted to realised growth (growth_hindcast --fit-v2): the growth
             # draw's sigma from revenue volatility, size and |long-run rate|,
@@ -2651,7 +2651,10 @@ def run_forward_dcf(yf_data, wacc, sector=None, exit_multiple=None, roic_data=No
             g_sigma = growth_v2.growth_sigma(rev_growth_vol, _latest_revenue(yf_data),
                                              dcf_g, v2_params)
             b_sigma = growth_v2.base_sigma(fcf_values, v2_params)
+            b_sigma_low = growth_v2.base_sigma_low(fcf_values, v2_params)
             v2_diag['base_sigma'] = b_sigma
+            if b_sigma_low is not None:
+                v2_diag['base_sigma_low'] = b_sigma_low
         else:
             g_sigma = (ev_sigma if MC_GROWTH_SIGMA_EVIDENCE else
                        growth_sigma(fcf_growth, MC_GROWTH_SIGMA_RATIO, MC_GROWTH_SIGMA_FLOOR))
@@ -2673,7 +2676,7 @@ def run_forward_dcf(yf_data, wacc, sector=None, exit_multiple=None, roic_data=No
             exit_mult_floor=EXIT_MULT_MIN,
             total_years=DCF_YEARS, stage1_years=DCF_STAGE1,
             wacc_tg_corr=MC_WACC_TG_CORRELATION, seed=seed, attribution=True,
-            stage1_offsets=dcf_off, base_sigma=b_sigma)
+            stage1_offsets=dcf_off, base_sigma=b_sigma, base_sigma_low=b_sigma_low)
         if mc_result:
             mc_result['growth_sigma_evidence'] = ev_sigma
             mc_result['growth_sigma_basis'] = g_sigma_basis

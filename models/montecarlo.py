@@ -104,6 +104,16 @@ def lognormal_from_uniform(u, median, sigma):
     return median * np.exp(s * norm.ppf(u))
 
 
+def split_lognormal_from_uniform(u, median, s_down, s_up):
+    """Log-normal draw around MEDIAN with one log-sd on the side that lowers
+    the value and another on the side that raises it (each half keeps half
+    the mass, so the median is unchanged). For a negative median "lower" is
+    the larger magnitude. s_down == s_up is lognormal_from_uniform."""
+    z = norm.ppf(u)
+    lowers = z < 0 if median > 0 else z > 0
+    return median * np.exp(np.where(lowers, s_down, s_up) * z)
+
+
 # ---------------------------------------------------------------------------
 # Growth uncertainty from evidence
 # ---------------------------------------------------------------------------

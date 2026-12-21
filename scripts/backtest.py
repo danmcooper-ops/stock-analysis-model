@@ -95,7 +95,15 @@ def growth_model_of(row):
             di = json.loads(di)
         except ValueError:
             di = None
-    return (di.get('model') if isinstance(di, dict) else None) or 'v1'
+    if not isinstance(di, dict):
+        return 'v1'
+    model = di.get('model') or 'v1'
+    # v2 with the split starting-FCF range (2026-12-19) is measured apart
+    # from the narrower v2 before it, so its range check is not pooled.
+    v2 = di.get('v2')
+    if model == 'v2' and isinstance(v2, dict) and v2.get('base_sigma_low') is not None:
+        return 'v2s'
+    return model
 
 
 def growth_models(all_metrics):
