@@ -802,92 +802,92 @@ _SECTOR_EDUCATION = {
 
 _SECTOR_THESIS_RISKS = {
     'Technology': [
-        'Antitrust and platform-regulation risk — the larger the network effect, '
-        'the larger the regulatory target on its back, and a single consent decree can reset the moat.',
-        'AI disruption of existing software moats — incumbents with durable margins face commoditisation '
-        'as AI-native competitors replicate features at a fraction of the R&D cost.',
-        'Cybersecurity liability and talent cost inflation — a single breach can erase years of goodwill, '
-        'and the war for engineering talent compresses margins even at scale.',
+        'Antitrust and platform-regulation risk — the bigger the network effect, '
+        'the bigger the target; one consent decree can reset the moat.',
+        'AI disruption of existing software moats — AI-native rivals copy '
+        'features at a fraction of the R&D cost, commoditising durable margins.',
+        'Cybersecurity liability and talent cost inflation — one breach can erase'
+        ' years of goodwill, and engineer pay squeezes margins.',
     ],
     'Communication Services': [
-        'Advertising-cycle exposure and content/regulatory risk — '
-        'a single platform policy shift or ad-spend contraction cascades through the P&L quickly.',
-        'Cord-cutting acceleration and audience fragmentation — legacy distribution bundles unravel '
-        'faster than subscription revenue can replace them.',
-        'AI-generated content commoditisation — as creation costs collapse toward zero, '
-        'content libraries lose pricing power and differentiation narrows.',
+        'Advertising-cycle exposure and content/regulatory risk — one platform '
+        'policy change or ad-spend pullback hits the P&L fast.',
+        'Cord-cutting acceleration and audience fragmentation — legacy bundles '
+        'unravel faster than subscriptions replace them.',
+        'AI-generated content commoditisation — as creation costs near zero, '
+        'content libraries lose pricing power.',
     ],
     'Consumer Cyclical': [
-        'Consumer demand is fundamentally cyclical — '
-        'a recession compresses both unit volume and pricing power, and operating leverage cuts both ways.',
-        'E-commerce margin compression and tariff exposure — digital competition erodes pricing power '
-        'while trade policy reshuffles supply-chain cost structures overnight.',
-        'Brand relevance decay — shifting consumer preferences and social-media-driven trends '
-        'can strand inventory and invalidate positioning faster than product cycles can adapt.',
+        'Consumer demand is fundamentally cyclical — a recession cuts volume and '
+        'pricing, and operating leverage cuts both ways.',
+        'E-commerce margin compression and tariff exposure — online rivals erode '
+        'pricing while tariffs reshuffle supply-chain costs overnight.',
+        'Brand relevance decay — fast-shifting tastes can strand inventory before'
+        ' product cycles adapt.',
     ],
     'Consumer Defensive': [
-        'Slow-motion taste and channel shifts — private label, Gen-Z health preferences, '
-        'or a DTC disruption can erode decade-old brand moats without a single dramatic quarter.',
-        'Input cost inflation from agricultural commodities — when raw materials spike, '
-        'pass-through pricing lags and margin compression is immediate.',
-        'GLP-1 and health-trend demand destruction — weight-loss drugs and wellness shifts '
-        'are structurally reducing consumption in snack, beverage, and packaged food categories.',
+        'Slow-motion taste and channel shifts — private label, Gen-Z health '
+        'tastes and DTC rivals quietly erode old brand moats.',
+        'Input cost inflation from agricultural commodities — when crop costs '
+        'spike, price rises lag and margins compress at once.',
+        'GLP-1 and health-trend demand destruction — weight-loss drugs are '
+        'cutting consumption of snacks, drinks and packaged food.',
     ],
     'Energy': [
-        'The commodity cycle — revenue and free cash flow are ultimately hostage to '
-        'a price the company does not set, and the long-run energy-transition arc adds a structural overhang.',
-        'ESG-driven capital flight and stranded asset risk — tightening climate policy and investor mandates '
-        'raise the cost of capital and risk leaving reserves permanently in the ground.',
-        'Geopolitical supply shocks — wars, sanctions, and OPEC decisions create volatility '
-        'that no hedging programme can fully neutralise.',
+        'The commodity cycle — revenue hangs on a price the company does not set,'
+        ' with the energy transition as an overhang.',
+        'ESG-driven capital flight and stranded asset risk — climate policy and '
+        'investor mandates raise capital costs and may strand reserves.',
+        'Geopolitical supply shocks — wars, sanctions and OPEC moves create '
+        'volatility no hedge fully offsets.',
     ],
     'Financial Services': [
-        'Credit cycles and regulatory capital — losses accumulate invisibly in good years '
-        'and appear all at once, and the time to worry is when underwriting standards are loosest.',
-        'Fintech disintermediation — neobanks, embedded finance, and blockchain rails are unbundling '
-        'the fee streams that traditional banks took for granted.',
-        'Interest rate regime shifts — a rapid move in rates can invert the yield curve, '
-        'crush bond portfolios, and trigger deposit flight simultaneously.',
+        'Credit cycles and regulatory capital — losses build quietly in good '
+        'years and land all at once; worry when underwriting is loosest.',
+        'Fintech disintermediation — neobanks, embedded finance and blockchain '
+        "rails are unbundling banks' fee streams.",
+        'Interest rate regime shifts — a fast rate move can invert the curve, hit'
+        ' bond books and drain deposits at once.',
     ],
     'Healthcare': [
-        'Patent cliffs, drug-pricing reform, and reimbursement pressure — '
-        'a single regulatory change can reset the pricing power that justifies the multiple.',
-        'Clinical trial concentration risk — binary FDA outcomes on a lead asset '
-        'can wipe out billions in market cap in a single session.',
-        'GLP-1 disruption across sub-sectors — weight-loss drugs are reshaping demand for '
-        'orthopaedics, cardiovascular devices, and sleep-apnea treatments in ways not yet priced in.',
+        'Patent cliffs, drug-pricing reform, and reimbursement pressure — one '
+        'regulatory change can reset the pricing power behind the multiple.',
+        'Clinical trial concentration risk — a single FDA verdict on a lead drug '
+        'can erase billions in a day.',
+        'GLP-1 disruption across sub-sectors — weight-loss drugs are reshaping '
+        'demand for orthopaedic, heart and sleep-apnea products.',
     ],
     'Industrials': [
-        'Cyclicality and capital intensity — order books turn on a dime, '
-        'and the heavy fixed cost base that creates the moat also magnifies the downturn.',
-        'Supply chain reshoring costs and labour shortages — onshoring mandates raise capex requirements '
-        'while a shrinking skilled-labour pool inflates operating costs.',
-        'Tariff and trade-policy exposure — industrial exporters sit squarely in the crosshairs '
-        'of protectionist policy, and retaliatory tariffs can close markets without warning.',
+        'Cyclicality and capital intensity — order books turn fast, and the fixed'
+        ' costs behind the moat magnify downturns.',
+        'Supply chain reshoring costs and labour shortages — onshoring raises '
+        'capex while a shrinking skilled workforce lifts costs.',
+        'Tariff and trade-policy exposure — exporters face protectionism, and '
+        'retaliatory tariffs can close markets overnight.',
     ],
     'Basic Materials': [
-        'Commodity price volatility and cost-curve position — '
-        'in a downturn only the lowest-cost producer has a business, and the rest carry the overhead.',
-        'Environmental remediation liability — tightening regulations on emissions, tailings, and water use '
-        'create open-ended balance-sheet risk that grows with each legislative cycle.',
-        'Trade policy and tariff whiplash — materials producers are first-order casualties '
-        'of protectionist swings, and margin gets squeezed from both input and output pricing.',
+        'Commodity price volatility and cost-curve position — in a downturn only '
+        'the lowest-cost producer earns a profit.',
+        'Environmental remediation liability — tighter rules on emissions, '
+        'tailings and water create open-ended liabilities.',
+        'Trade policy and tariff whiplash — protectionist swings squeeze margins '
+        'from both input and output prices.',
     ],
     'Utilities': [
-        'Regulatory rate-case risk and rising cost of capital — '
-        'the allowed return is set by commissions, and the business lives or dies by that negotiation.',
-        'Grid modernisation capex burden — aging infrastructure requires massive reinvestment '
-        'that regulators may not fully allow into rate base, compressing earned returns.',
-        'Wildfire and climate liability — extreme weather events create catastrophic, '
-        'uninsurable losses that can push even investment-grade utilities toward restructuring.',
+        'Regulatory rate-case risk and rising cost of capital — regulators set '
+        'the allowed return, and the business lives by that negotiation.',
+        'Grid modernisation capex burden — ageing grids need heavy reinvestment '
+        'that regulators may not fully allow.',
+        'Wildfire and climate liability — extreme weather can bring uninsurable '
+        'losses that push even strong utilities toward restructuring.',
     ],
     'Real Estate': [
-        'Interest-rate sensitivity and tenant-credit risk — '
-        'cap rates and refinancing costs move faster than the 10-year leases can absorb.',
-        'Remote work structural vacancy — the post-pandemic shift to hybrid work '
-        'has permanently impaired demand for urban office space across most markets.',
-        'Climate and insurance cost escalation — rising premiums and coverage withdrawals '
-        'in flood/fire zones are repricing assets that the market once treated as perpetuities.',
+        'Interest-rate sensitivity and tenant-credit risk — cap rates and '
+        'refinancing costs move faster than 10-year leases can absorb.',
+        'Remote work structural vacancy — hybrid work has permanently cut demand '
+        'for city offices.',
+        'Climate and insurance cost escalation — rising premiums in flood and '
+        'fire zones are repricing once-safe assets.',
     ],
 }
 
@@ -897,125 +897,96 @@ _SECTOR_THESIS_RISKS = {
 # shows both sides of the structural picture. Three bullets per sector to match.
 _SECTOR_THESIS_TAILWINDS = {
     'Technology': [
-        'AI capex super-cycle — hyperscaler infrastructure buildout is recapitalising '
-        'the entire semiconductor, networking, and data-centre stack, with multi-year '
-        'order visibility for the picks-and-shovels names.',
-        'Software dollar share keeps rising — every dollar of corporate IT spending '
-        'reallocates further toward software, and SaaS unit economics make incremental '
-        'revenue almost pure operating leverage.',
-        'Durable enterprise digitisation — cloud, security, and developer-tooling '
-        'spending have proven non-discretionary across business cycles, anchoring '
-        'recurring revenue even when other tech budgets get cut.',
+        'AI capex super-cycle — hyperscaler build-out gives chips, networking and'
+        ' data centres multi-year order visibility.',
+        'Software dollar share keeps rising — IT budgets keep shifting to '
+        'software, where extra revenue is nearly all profit.',
+        'Durable enterprise digitisation — cloud, security and developer tools '
+        'have proven non-discretionary, anchoring recurring revenue.',
     ],
     'Communication Services': [
-        'Retail-media and connected-TV ad surge — the shift of ad dollars from linear '
-        'to digital and from search to retail media is creating a structurally '
-        'higher-margin advertising mix.',
-        'Premium content scarcity value — owners of must-have sports rights, '
-        'franchise libraries, and live-event IP command pricing power as distribution '
-        'fragments and aggregators compete for differentiation.',
-        '5G and fixed-wireless monetisation — telecoms are finally translating their '
-        'spectrum and tower investments into accretive enterprise and fixed-wireless '
-        'broadband revenue, lifting the legacy access business.',
+        'Retail-media and connected-TV ad surge — ad dollars moving from linear '
+        'TV and search to digital and retail media lift margins.',
+        'Premium content scarcity value — owners of sports rights, franchises and'
+        ' live events gain pricing power as distribution fragments.',
+        '5G and fixed-wireless monetisation — telecoms are finally turning '
+        'spectrum and towers into enterprise and home-broadband revenue.',
     ],
     'Consumer Cyclical': [
-        'Rate-cut sensitivity on big-ticket categories — autos, housing-adjacent, '
-        'and durable-goods demand are highly geared to financing costs, so a '
-        'cutting cycle releases pent-up replacement demand quickly.',
-        'Brand consolidation and DTC scale — winners with omni-channel scale '
-        'and proprietary loyalty data are taking share permanently from sub-scale '
-        'category players who can no longer fund customer acquisition.',
-        'Travel and experiences super-cycle — services-vs-goods rebalancing, '
-        'combined with under-built capacity in lodging and cruise, keeps pricing '
-        'power durable even after the post-pandemic surge.',
+        'Rate-cut sensitivity on big-ticket categories — autos, housing and '
+        'durables track financing costs, so rate cuts release pent-up demand.',
+        'Brand consolidation and DTC scale — scaled brands with loyalty data take'
+        " share from sub-scale rivals that can't fund customer acquisition.",
+        'Travel and experiences super-cycle — spending shifting to services, plus'
+        ' tight lodging and cruise capacity, keeps pricing firm.',
     ],
     'Consumer Defensive': [
-        'Pricing power durability — strong brands in essentials have proven they '
-        'can pass through cumulative inflation without volume loss, defending '
-        'margin through a multi-year cost surge.',
-        'Defensive flows in late-cycle markets — when growth scares hit, capital '
-        'rotates toward predictable cash flows and dividends, providing valuation '
-        'support exactly when the rest of the market sells off.',
-        'Emerging-market demographic and category penetration — long-runway volume '
-        'growth in personal care, packaged food, and beverages as middle-class '
-        'households add the staples that developed markets already consume.',
+        'Pricing power durability — strong essentials brands passed on inflation '
+        'without losing volume.',
+        'Defensive flows in late-cycle markets — in growth scares, money rotates '
+        'to steady cash flows and dividends.',
+        'Emerging-market demographic and category penetration — a growing '
+        'emerging-market middle class adds personal care, food and drinks.',
     ],
     'Energy': [
-        'Capital discipline supporting per-barrel returns — the post-2015 industry '
-        'shift from volume growth to free-cash-flow return has structurally lifted '
-        'shareholder yield even at mid-cycle prices.',
+        'Capital discipline supporting per-barrel returns — the post-2015 shift '
+        'from volume growth to cash returns has lifted shareholder yield.',
         'Structural underinvestment in conventional supply — a decade of capex '
-        'underspending on long-cycle projects means even modest demand growth '
-        'tightens balances and supports the long-dated price deck.',
-        'Geopolitical risk premium — supply concentration in unstable regions and '
-        'the strategic-asset designation of energy security in the West provide a '
-        'persistent put under prices.',
+        'underspending means modest demand growth tightens supply.',
+        'Geopolitical risk premium — supply concentrated in unstable regions '
+        'keeps a floor under prices.',
     ],
     'Financial Services': [
-        'Yield-curve normalisation — a steeper curve restores net interest margin '
-        'on the asset-sensitive bank book and lifts pre-provision profit without '
-        'requiring loan-growth heroics.',
-        'M&A, IPO, and capital-markets recovery — investment-banking and advisory '
-        'revenue is operating-leveraged off depressed levels, and pent-up deal '
-        'pipelines convert quickly when financing conditions ease.',
-        'Demographic tailwind for wealth and asset management — the great wealth '
-        'transfer plus rising 401(k)/pension balances keep AUM-fee compounding '
-        'positive almost independent of market direction.',
+        'Yield-curve normalisation — a steeper curve restores bank net interest '
+        'margins without loan growth.',
+        'M&A, IPO, and capital-markets recovery — advisory and underwriting '
+        'revenue rebounds fast from low levels when financing eases.',
+        'Demographic tailwind for wealth and asset management — the wealth '
+        'transfer and rising retirement balances keep fee assets compounding.',
     ],
     'Healthcare': [
-        'Aging-demographics demand growth — every developed-market and large EM '
-        'cohort is shifting older, locking in mid-single-digit volume growth '
-        'across pharma, devices, and care delivery for the next two decades.',
-        'GLP-1 demand expansion beyond obesity — emerging indications across '
-        'cardiovascular, addiction, and Alzheimer\'s are dramatically widening '
-        'the addressable market and pulling forward the peak-sales curve.',
-        'AI-accelerated drug discovery and trial design — compressing pre-clinical '
-        'timelines and improving Phase II/III hit rates can structurally lift '
-        'pharma R&D returns from the dismal historical baseline.',
+        'Aging-demographics demand growth — ageing populations lock in '
+        'mid-single-digit volume growth for two decades.',
+        "GLP-1 demand expansion beyond obesity — heart, addiction and Alzheimer's"
+        ' uses are widening the market and pulling peak sales forward.',
+        'AI-accelerated drug discovery and trial design — faster discovery and '
+        'better trial hit rates can lift pharma R&D returns.',
     ],
     'Industrials': [
-        'Reshoring and friend-shoring capex — manufacturing realignment away from '
-        'China is driving a sustained multi-year capex cycle in machinery, '
-        'automation, electrification, and industrial real estate.',
-        'Defence spending uplift — NATO members hitting 2%+ of GDP and Asia-Pacific '
-        'allies expanding their budgets translate into multi-decade order-book '
-        'visibility for primes and key sub-suppliers.',
-        'Infrastructure and grid modernisation — federal infrastructure spending '
-        'and AI data-centre power demand are driving above-trend orders for '
-        'engineering, electrical, and HVAC industrial names.',
+        'Reshoring and friend-shoring capex — moving manufacturing out of China '
+        'drives a multi-year capex cycle in machinery and automation.',
+        'Defence spending uplift — NATO and Asia-Pacific budget rises give primes'
+        ' decades of order visibility.',
+        'Infrastructure and grid modernisation — federal spending and data-centre'
+        ' power demand lift orders for electrical and HVAC names.',
     ],
     'Basic Materials': [
-        'Electrification metals demand — copper, lithium, nickel, and rare earths '
-        'face structural deficits as EV adoption, grid build-out, and AI data '
-        'centres pull demand growth well above mine-supply response time.',
-        'Supply-side discipline from a decade of underinvestment — major producers '
-        'cut capex through the 2014-2020 down-cycle, leaving a thin pipeline of '
-        'new projects that supports prices on the next demand uptick.',
+        'Electrification metals demand — EVs, grids and AI data centres pull '
+        'copper, lithium, nickel and rare-earth demand ahead of mine supply.',
+        'Supply-side discipline from a decade of underinvestment — capex cuts in '
+        '2014-2020 left few new projects, supporting prices when demand picks up.',
         'Dollar weakness as a tailwind to dollar-denominated commodities — when '
-        'real rates ease and DXY softens, commodity prices and producer margins '
-        'mechanically lift even without a demand-side catalyst.',
+        'real rates ease and the dollar softens, commodity prices and margins '
+        'lift.',
     ],
     'Utilities': [
-        'AI data-centre electricity demand — load-growth forecasts have stepped up '
-        'sharply for the first time in a generation, allowing rate-base expansion '
-        'and earnings growth above the long-run 4-6% trend.',
-        'Grid modernisation and electrification capex — federal incentives plus '
-        'state-level decarbonisation mandates create a regulatory-blessed capex '
-        'cycle, and rate base grows mechanically with approved spend.',
+        'AI data-centre electricity demand — load-growth forecasts are rising for'
+        ' the first time in a generation, lifting earnings growth above the 4-6% '
+        'trend.',
+        'Grid modernisation and electrification capex — incentives and '
+        'decarbonisation mandates create approved capex, and rate base grows with'
+        ' it.',
         'Defensive yield bid in down markets — high-yield, low-beta utilities '
-        'attract capital exactly when growth sectors derate, providing valuation '
-        'support and total-return cushion through downturns.',
+        'draw money when growth sectors fall.',
     ],
     'Real Estate': [
         'Data-centre and AI-infrastructure REIT demand — hyperscaler power and '
-        'space requirements are driving record pre-leasing rates and rent growth '
-        'in a category that didn\'t meaningfully exist a decade ago.',
+        'space needs drive record pre-leasing and rent growth.',
         'Industrial / logistics tailwind from reshoring and e-commerce — '
-        'fulfilment and last-mile warehouse demand keeps occupancy near full '
-        'across most major markets, supporting durable mid-single-digit rent growth.',
-        'Rate-cut re-rating of cap rates — every 100bps of policy easing flows '
-        'roughly into a 50-100bps cap-rate compression, providing meaningful '
-        'NAV uplift across most asset classes outside legacy office.',
+        'warehouse demand keeps occupancy near full and rents rising mid-single '
+        'digits.',
+        'Rate-cut re-rating of cap rates — each 100bp of easing compresses cap '
+        'rates by roughly 50-100bp, lifting NAV outside office.',
     ],
 }
 
