@@ -483,3 +483,22 @@ def test_pool_price_takes_ev_in_dollars():
                 currency_financial='ARS')]
     p = pool_price(rows)
     assert p['n'] == 2 and p['multiple'] == pytest.approx((16 + 8) / 8)
+
+
+def test_a_loss_year_earns_its_latest_roic_not_its_median():
+    from models.sector_pool import economic_profit
+    ic = {'2024': 50.0, '2025': 60.0}
+    roic = {'2023': 0.37, '2024': 0.06, '2025': -0.37}
+    loser = _co('L', 'Cars', 100, -28, spread=0.30, wacc=0.07, roic_by_year=roic, _ic_by_year=ic)
+    ep, c, why = economic_profit(loser)
+    assert why is None and c == 60.0
+    assert ep == pytest.approx((-0.37 - 0.07) * 60.0)        # not +0.30 x 60
+    # A profitable year keeps the normalised median spread.
+    earner = dict(loser, operating_income=5)
+    assert economic_profit(earner)[0] == pytest.approx(0.30 * 60.0)
+    # No yearly ROIC to fall back on: the median, as before.
+    assert economic_profit(dict(loser, roic_by_year=None))[0] == pytest.approx(0.30 * 60.0)
+    # The creators and destroyers list shows the spread actually used.
+    e = economic_pool([loser, _co('A', 'Cars', 100, 30, spread=0.2, wacc=0.07, _ic_by_year=ic)])
+    shown = {m['ticker']: m['spread'] for m in e['destroyers'] + e['creators']}
+    assert shown['L'] == pytest.approx(-0.44)

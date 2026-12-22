@@ -18138,7 +18138,7 @@ function renderPoolEcon(sec){
   if(ex.balance_sheet)parts.push(ex.balance_sheet+' lenders and broker-dealers, whose capital funds a loan book or trading inventory');
   if(ex.no_capital)parts.push(ex.no_capital+' without invested capital');
   if(ex.no_spread)parts.push(ex.no_spread+' without a ROIC−WACC spread');
-  out+=_noteQ('Economic profit = (5-year median ROIC − WACC) × latest invested capital. Both US shares above count only companies whose economic profit is measurable, so the operating-profit share can differ from the one on the Trading tab.'+(parts.length?' Not measured: '+parts.join('; ')+'.':'')+'');
+  out+=_noteQ('Economic profit = (5-year median ROIC − WACC) × latest invested capital; a company with an operating loss now uses its latest year’s ROIC. Both US shares above count only companies whose economic profit is measurable, so the operating-profit share can differ from the one on the Trading tab.'+(parts.length?' Not measured: '+parts.join('; ')+'.':'')+'');
   var eh=n.economic_history;
   if(eh&&eh.years&&eh.years.length){
     var id='sec:'+sec,order=(n.industries||[]).map(function(d){return d.industry;});
@@ -19645,7 +19645,7 @@ function renderValueChains(){
       +'<td data-v="'+_attr((d.top||[]).join(' '))+'">'+_esc((d.top||[]).join(', '))+'</td></tr>';
   });
   out+='</tbody></table></div>';
-  out+=_noteQ((v.note?_esc(v.note)+' ':'')+'Hover a stage for its industries; * marks a stage with a caveat. Pool share in green or red where it is at least 1.25× or at most 0.75× the stage’s revenue share. Pool CAGR and pool share at both ends are measured over the chain’s window'+(wl?' ('+wl+')':'')+', each stage over its companies reporting throughout; a move of 3 points or more is coloured, the profit migrating along the chain. Return over cost is economic profit over invested capital (5-year median ROIC − WACC). US-listed companies the model covers only. Framework: '+_esc(v.source)+'.');
+  out+=_noteQ((v.note?_esc(v.note)+' ':'')+'Hover a stage for its industries; * marks a stage with a caveat. Pool share in green or red where it is at least 1.25× or at most 0.75× the stage’s revenue share. Pool CAGR and pool share at both ends are measured over the chain’s window'+(wl?' ('+wl+')':'')+', each stage over its companies reporting throughout; a move of 3 points or more is coloured, the profit migrating along the chain. Return over cost is economic profit over invested capital (5-year median ROIC − WACC, or the latest year’s ROIC for a company with an operating loss now). US-listed companies the model covers only. Framework: '+_esc(v.source)+'.');
   var eh=v.economic;
   if(eh&&eh.years&&eh.years.length){
     var id='vc:'+cid;
