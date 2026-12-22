@@ -693,6 +693,12 @@ def compute_trap_signals(results):
 # Interest coverage is capped at this in the Int Coverage score, and a
 # debt-free filer with no interest series is assigned it.
 INT_COV_CAP = 40.0
+# EBIT/EV is left out when EV is under this share of market cap (net cash
+# nearly equal to the company's whole value). There the ratio measures the
+# cash figure more than the price: a cash line 10% of market cap off moves
+# EV by 100% or more. On 2026-12-21 that read CUVL 948%, YB 508% and
+# ZLDPF 474% (EV 2-9% of market cap), against 8% to pass.
+EBIT_EV_MIN_EV_TO_MCAP = 0.10
 # Debt below this share of total assets counts as debt-free for that purpose.
 INT_COV_DEBT_FREE_MAX_DEBT_TO_ASSETS = 0.02
 # ...and the debt figure must be no older than this many years behind the
@@ -961,11 +967,21 @@ def prepare_scoring_fields(results):
 
         # EBIT/EV earnings yield (Valuation: EBIT/EV gate) — capital-
         # structure-neutral counterpart to the equity-based FCF yield.
+        # An EV that is a sliver of market cap leaves the gate out of the
+        # Valuation average (as a stale input does) instead of scoring 0: a
+        # company really holding its value in cash is not penalised, and
+        # the ratio is not trusted either (EBIT_EV_MIN_EV_TO_MCAP).
         op_inc = r.get('operating_income')
         ev = r.get('enterprise_value')
         r['ebit_ev'] = (op_inc / ev) if (
             isinstance(op_inc, (int, float)) and
             isinstance(ev, (int, float)) and ev > 0) else None
+        r['_ev_small'] = bool(
+            isinstance(ev, (int, float)) and mcap and mcap > 0
+            and ev < EBIT_EV_MIN_EV_TO_MCAP * mcap)
+        if r['_ev_small']:
+            r['ebit_ev'] = None
+            r['_stale_inputs'] = sorted(set(r.get('_stale_inputs') or ()) | {'ebit_ev'})
 
         # Incremental ROIC (Moat: Incr ROIC gate) — ΔNOPAT/ΔIC between the
         # first and last common statement years. When the capital base

@@ -382,6 +382,25 @@ def calculate_interest_coverage(financials):
 
 
 
+def calculate_ebitda(financials):
+    """Latest fiscal year's EBITDA (operating income + D&A) from the
+    statements, so in the run's currency (dollars, after conversion), or
+    None without an operating line or a D&A line.
+
+    Unlike Net Debt/EBITDA's own sum, a missing D&A is not read as 0: EBIT
+    in its place overstates EV/EBITDA and set off the DCF's multiples blend
+    on its own (REECF, 49 of ~540 foreign rows on 2026-12-21)."""
+    inc = financials.get('income_statement')
+    cf = financials.get('cash_flow')
+    if inc is None or inc.empty or cf is None or cf.empty:
+        return None
+    ebit = _get(inc.iloc[:, 0], ['Operating Income'])
+    da = _get(cf.iloc[:, 0], DA_KEYS)
+    if ebit is None or da is None:
+        return None
+    return ebit + da
+
+
 def calculate_net_debt_ebitda(financials):
     """Net Debt / EBITDA — want < 3x."""
     inc = financials.get('income_statement')
