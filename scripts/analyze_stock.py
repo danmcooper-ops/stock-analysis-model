@@ -5442,6 +5442,16 @@ def _collapse_listings(results, issuer_map, prov=None):
     return folded
 
 
+def needs_own_enterprise_value(r):
+    """Whether yfinance's EV cannot be taken for row *r*: statements in a
+    currency other than dollars, or a company domiciled outside the US
+    (a missing country counts as US)."""
+    if (r.get('currency_financial') or 'USD') != 'USD':
+        return True
+    country = r.get('country')
+    return bool(country) and country != 'United States'
+
+
 def apply_usd_enterprise_value(results):
     """A foreign filer's enterprise value in dollars: market cap plus net
     debt, both of which the run converts; and its EV/EBITDA on that EV.
@@ -5464,14 +5474,20 @@ def apply_usd_enterprise_value(results):
     gives none at home (1 of 237 US regional banks). The reported ratio is
     kept as ``_ev_ebitda_reported``.
 
-    Dollar filers keep yfinance's figures: theirs are in dollars, and where
-    EV differs from market cap plus net debt it is mostly lease liabilities,
-    a question of method rather than units. A foreign row without both
-    figures gets None, not the unconverted number. The reported value is
+    The same holds for a company domiciled outside the US that reports in
+    dollars (``needs_own_enterprise_value``): 42 of 452 on 2026-12-21 had a
+    yfinance EV over twice market cap plus net debt (NICE 28x, ARGX 26x,
+    DEO 14x, HSBC 8x, BUD 4.6x, BP 3.7x), which read as hundreds of
+    billions of net debt in the DCF's multiples check.
+
+    US dollar filers keep yfinance's figures: theirs are in dollars, and
+    where EV differs from market cap plus net debt it is mostly lease
+    liabilities, a question of method rather than units. A row taking its
+    own EV without both figures gets None, not the reported number. The reported value is
     kept as ``_ev_reported``. Idempotent: run before the valuation blend
     and again after the market-cap guard, which can recover ``mcap``."""
     for r in results:
-        if (r.get('currency_financial') or 'USD') == 'USD':
+        if not needs_own_enterprise_value(r):
             continue
         if '_ev_reported' not in r:
             r['_ev_reported'] = r.get('enterprise_value')
@@ -5534,6 +5550,8 @@ def _run_postprocess(results, ms_pfv_data, _carry_prior_rows,
             multiples_ev = med * ebitda
             # Net debt = EV − equity market cap; price is guaranteed here, so
             # no falsy-price fallback that would set net_debt = full EV.
+            # A row whose EV is its own (apply_usd_enterprise_value) gets its
+            # own net debt and EBITDA back here.
             net_debt = ev_raw - (price * shares)
             multiples_fv = (multiples_ev - net_debt) / shares
             if multiples_fv > 0:

@@ -80,3 +80,24 @@ def test_foreign_lender_gets_no_ev_ebitda():
     assert bank['ev_ebitda'] is None and lender_flag['ev_ebitda'] is None
     assert bank['enterprise_value'] == 120.0          # EV itself is still set
     assert insurer['ev_ebitda'] == 20.0
+
+
+def test_non_us_dollar_reporter_takes_its_own_ev():
+    # BUD on 2026-12-21: dollar statements, yfinance EV 955B vs 148B market cap.
+    from scripts.analyze_stock import needs_own_enterprise_value
+    r = {'ticker': 'BUD', 'currency_financial': 'USD', 'country': 'Belgium',
+         'mcap': 147.8e9, 'net_debt': 61.4e9, 'enterprise_value': 955.0e9,
+         'ev_ebitda': 47.13, 'ebitda': 21.0e9}
+    assert needs_own_enterprise_value(r)
+    apply_usd_enterprise_value([r])
+    assert r['enterprise_value'] == 147.8e9 + 61.4e9
+    assert r['_ev_reported'] == 955.0e9 and r['_ev_ebitda_reported'] == 47.13
+    assert r['ev_ebitda'] == round((147.8e9 + 61.4e9) / 21.0e9, 3)
+
+
+def test_us_and_unknown_country_dollar_filers_keep_yfinance():
+    from scripts.analyze_stock import needs_own_enterprise_value
+    us = {'currency_financial': 'USD', 'country': 'United States'}
+    unknown = {'currency_financial': 'USD', 'country': None}
+    assert not needs_own_enterprise_value(us) and not needs_own_enterprise_value(unknown)
+    assert needs_own_enterprise_value({'currency_financial': 'EUR', 'country': 'United States'})
