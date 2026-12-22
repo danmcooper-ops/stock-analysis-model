@@ -99,8 +99,9 @@ MC_SPREAD_WIDE = 3.0       # Monte Carlo P90 / P10 above 3x: a 3-fold range (v1)
 # split, wider starting-FCF sigma, the ratio that keeps the share past it
 # (16.7% of the 12-17 snapshot's v2 rows, wipeouts included) where it was.
 # A wider downside puts P10 near 0 for more rows, so the ratio is touchy:
-# 40-72 at the bounds of the widths rebuilt that day. Re-match it with
-# config.MC_CONFIDENCE_CUTS on the first nightly with the split.
+# 40-72 at the bounds of the widths rebuilt that day. Re-matched on the
+# first nightly with the split (2026-12-21): 48.9x keeps 16.7% past it
+# (wipeouts 10.6%), so 50 stands.
 MC_SPREAD_WIDE_BY_MODEL = {'v1': MC_SPREAD_WIDE, 'v2': 50.0}
 CONFIDENCE_LEVELS = ('HIGH', 'MEDIUM', 'LOW')
 

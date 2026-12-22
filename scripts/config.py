@@ -123,8 +123,11 @@ DCF_GROWTH_MODEL = os.environ.get('DCF_GROWTH_MODEL', 'v1')
 # label shares hold (HIGH / MEDIUM / LOW 715 / 1,497 / 377 -> 716 / 1,434 /
 # 439 of 2,589). The 954 rows then at the old 0.60 cap had their width
 # rebuilt from filings; at its bounds the MEDIUM / LOW cut reads 1.51-1.69.
-# Re-match both on the first nightly with the split (real mc_cv, same
-# quantiles: HIGH 27.6%, LOW 14.6% of v2 DCF rows).
+# Re-matched on the first nightly with the split (2026-12-21, real mc_cv,
+# 2,588 v2 DCF rows): those quantiles fall at 0.842 / 1.64, so the cut-offs
+# stand (HIGH 27.4%, LOW 14.0% by CV). LOW labels read 16.9%, up from
+# 14.5%: the rest are "constrained" downgrades (275 rows, from 189), rows
+# where over 10% of draws wipe out the equity under the wider downside.
 MC_CONFIDENCE_CUTS = {'v1': (0.20, 0.40), 'v2': (0.84, 1.65)}
 # profile_verdict.MC_SPREAD_WIDE_BY_MODEL is set by the same fit.
 MC_GROWTH_SIGMA_CAP = 0.10
