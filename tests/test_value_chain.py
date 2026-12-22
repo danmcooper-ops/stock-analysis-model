@@ -70,6 +70,19 @@ def test_stage_shares_sum_to_one_and_absent_stages_drop():
     assert make['margin'] == pytest.approx(90 / 303)
 
 
+def test_a_stage_carries_its_losses_and_the_companies_behind_them():
+    rows = ([_co('M0', 'Makers', 100, 40), _co('M1', 'Makers', 100, -30),
+             _co('M2', 'Makers', 100, -20), _co('M3', 'Makers', 100, -1),
+             _co('M4', 'Makers', 100, -5)]
+            + [_co('S%d' % i, 'Sellers', 300, 10) for i in range(3)])
+    make, sell = value_chain_pool(rows, CHAIN)['stages']
+    assert make['pool'] == 40 and make['net'] == -16
+    assert make['loss'] == 56                           # the pool less the net
+    assert make['loss_top'] == [{'ticker': 'M1', 'oi': -30}, {'ticker': 'M2', 'oi': -20},
+                                {'ticker': 'M4', 'oi': -5}]
+    assert sell['loss'] == 0 and sell['loss_top'] == []
+
+
 def test_migration_shares_at_both_ends_of_the_chain_window():
     ys = range(2016, 2026)
     rows = [_hist('M%d' % i, 'Makers', {y: 10.0 for y in ys},

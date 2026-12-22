@@ -91,10 +91,11 @@ VALUE_CHAINS = {
     'air': {
         'name': 'Air travel',
         'source': 'Mauboussin 2013 (airline profit pool)',
-        'note': ('Mauboussin\'s airline pool: airlines and airports hold most '
-                 'of the capital and earn least on it. Here two stages are '
-                 'broad: Aerospace & Defense includes defence, and Travel '
-                 'Services includes the cruise lines.'),
+        'note': ('Mauboussin found airlines and airports hold most of the '
+                 'capital and earn least on it. Here the airports are a few '
+                 'listed Latin American operators, and the aircraft stage '
+                 'includes defence, so it holds most of the capital instead; '
+                 'Travel Services includes the cruise lines.'),
         'stages': [
             ('Aircraft & engines', ['Aerospace & Defense'], 'Includes defence.'),
             ('Airlines', ['Airlines'], None),
@@ -195,6 +196,13 @@ def _stage_entry(name, industries, note, rs):
         'ep_measured': measured,
         'top': [r.get('ticker') for r in sorted(
             rs, key=lambda r: -max(_num(r['operating_income']), 0.0))[:3]],
+        # The pool counts profits only, so a stage can hold most of the
+        # chain's pool and still lose money overall: its losses, and the
+        # companies behind most of them, say why.
+        'loss': pos - net,
+        'loss_top': [{'ticker': r.get('ticker'), 'oi': _num(r['operating_income'])}
+                     for r in sorted(rs, key=lambda r: _num(r['operating_income']))[:3]
+                     if _num(r['operating_income']) < 0],
     }
 
 
