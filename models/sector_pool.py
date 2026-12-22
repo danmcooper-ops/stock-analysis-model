@@ -599,17 +599,35 @@ def _latest_ic(r):
     return v if v > 0 else None
 
 
+def _loss_year_spread(r):
+    """The latest year's ROIC less WACC when the row's operating income is
+    negative and both are known, else None."""
+    oi, wacc = _num(r.get('operating_income')), _num(r.get('wacc'))
+    if oi is None or oi >= 0 or wacc is None:
+        return None
+    roic = year_series(r.get('roic_by_year'))
+    if not roic:
+        return None
+    latest = _num(roic[max(roic)])
+    return None if latest is None else latest - wacc
+
+
 def economic_profit(r):
     """``(ep, ic, reason)``: economic profit = (ROIC - WACC) x latest
     invested capital, or None with the reason it is not measurable
     ('balance_sheet', 'no_capital', 'no_spread'). ROIC is the row's 5-year median,
-    so this is today's capital earning a normalised spread."""
+    so this is today's capital earning a normalised spread, except in a
+    loss year: a company losing money now earns its latest year's ROIC, not
+    a median its good years set (Stellantis lost $28B in 2025 on a 37%
+    median, which read as +$18B of economic profit)."""
     if is_balance_sheet_financial(r):
         return None, None, 'balance_sheet'
     ic = _latest_ic(r)
     if ic is None:
         return None, None, 'no_capital'
-    spread = _num(r.get('spread'))
+    spread = _loss_year_spread(r)
+    if spread is None:
+        spread = _num(r.get('spread'))
     if spread is None:
         return None, ic, 'no_spread'
     return spread * ic, ic, None
@@ -672,7 +690,7 @@ def economic_pool(rows, universe=None, n=EP_LIST_N):
     def _entry(r, ep, ic):
         return {'ticker': r.get('ticker'), 'company_name': r.get('company_name'),
                 'score': _num(r.get('_composite_score')), 'ep': ep, 'ic': ic,
-                'spread': _num(r.get('spread'))}
+                'spread': ep / ic}             # the spread economic_profit used
 
     total = sum(ep for _, ep, _ in measured)
     ic_tot = sum(ic for _, _, ic in measured)
