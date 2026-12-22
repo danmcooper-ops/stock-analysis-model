@@ -378,6 +378,23 @@ ruff check .
   DCF, two alternative models more than `BLEND_CONFLICT_RATIO` (5x) apart
   give no effective fair value (`_fv_source` `'conflict'`, 17 rows on 10-08)
   rather than their average.
+- **Foreign enterprise value and EV/EBITDA in dollars
+  (`analyze_stock.apply_usd_enterprise_value`, #699 and 2026-12-22):**
+  yfinance's `enterpriseValue` and `enterpriseToEbitda` are not in dollars
+  for a foreign filer (KEP's EV in won, RELX 91x, ASML 1,886x). Foreign rows
+  take market cap + net debt and that EV over the row's `ebitda`
+  (`quality.calculate_ebitda`: latest operating income + D&A from the
+  converted statements, None without a D&A line); a lender
+  (`sector_pool.is_balance_sheet_financial`) gets no EV/EBITDA, as US banks
+  get none from yfinance. The reported figures stay as `_ev_reported` /
+  `_ev_ebitda_reported`; dollar filers keep yfinance's. The ratio feeds the
+  sector medians and the DCF's multiples check, so a wrong one cut RELX's
+  fair value from $48 to $28. **Small EV:** an EV under
+  `EBIT_EV_MIN_EV_TO_MCAP` (10%) of market cap (net cash near the whole
+  value; any row) leaves EBIT/EV out of the Valuation average as a stale
+  input does (`_ev_small`), since the ratio then measures the cash line
+  (CUVL 948%, YB 508%). Tests: `tests/test_usd_enterprise_value.py`,
+  `tests/test_ebit_ev_small_ev.py`.
 - **One read of total debt (`models/field_keys.get_total_debt`, 2026-12-13):**
   an SEC filer tagging its borrowings under a concept we do not map leaves the
   frame's newest 'Total Debt' blank, and `get_net_debt` read blank as 0. On

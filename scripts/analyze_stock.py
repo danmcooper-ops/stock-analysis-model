@@ -50,7 +50,7 @@ from models.ratios import (compute_ratios, calculate_roic, calculate_wacc,
                            through_cycle_tax_rate)
 from models.quality import (calculate_earnings_quality, calculate_piotroski_f,
                             calculate_revenue_cagr, calculate_interest_coverage,
-                            calculate_net_debt_ebitda, get_net_debt,
+                            calculate_net_debt_ebitda, calculate_ebitda, get_net_debt,
                             get_ev_to_equity_bridge,
                             calculate_altman_z, calculate_beneish_m)
 from models.market import compute_relative_multiples, compute_analyst_consensus, extract_next_earnings
@@ -63,6 +63,7 @@ from models.rim import (residual_income_model_valuation,
                         retention_from_shareholder_returns)
 from models.nav import tangible_equity_per_share
 from models.portfolio import position_sizes, concentration_analysis
+from models.sector_pool import is_balance_sheet_financial
 from models.utils import rank
 from models.field_keys import (OPERATING_CF_KEYS, CAPEX_KEYS, _get,
                                CASH_KEYS, NET_INCOME_KEYS, EQUITY_KEYS,
@@ -4763,6 +4764,7 @@ def _run_phase2_analysis(qualifying, screen_cache, prices_dir,
             # Step 3C: Balance sheet health
             int_cov = calculate_interest_coverage(yf_data)
             nd_ebitda = calculate_net_debt_ebitda(yf_data)
+            ebitda_val = calculate_ebitda(yf_data)
 
             # Debt levels — see _debt_levels for the statements-first /
             # per-field .info fallback and provenance rules.
@@ -5271,6 +5273,7 @@ def _run_phase2_analysis(qualifying, screen_cache, prices_dir,
                 # Balance sheet (Step 3C)
                 'int_cov': int_cov,
                 'nd_ebitda': nd_ebitda,
+                'ebitda': ebitda_val,
                 'total_debt': total_debt_val,
                 'net_debt': net_debt_val,
                 'cash': cash_val,
@@ -5441,7 +5444,7 @@ def _collapse_listings(results, issuer_map, prov=None):
 
 def apply_usd_enterprise_value(results):
     """A foreign filer's enterprise value in dollars: market cap plus net
-    debt, both of which the run converts.
+    debt, both of which the run converts; and its EV/EBITDA on that EV.
 
     yfinance's ``enterpriseValue`` is not in dollars for these rows and not
     on one basis either: KEP's is in won (7,680x market cap plus net debt),
@@ -5449,8 +5452,20 @@ def apply_usd_enterprise_value(results):
     EBIT/EV gate (ASML and KEP failed it at ~0.0001) and the profit pool's
     price. Net debt is the figure the DCF's equity bridge already uses.
 
-    Dollar filers keep yfinance's figure: theirs is in dollars, and where it
-    differs from market cap plus net debt it is mostly lease liabilities,
+    yfinance's ``enterpriseToEbitda`` is built from that same EV, so it is
+    replaced too (RELX read 91x, ASML 1,886x): the dollar EV over the row's
+    ``ebitda``, the latest year's operating income plus D&A from the
+    converted statements (the figure Net Debt/EBITDA divides by). Left as
+    the reported ratio, it gave the DCF's multiples check an EBITDA of
+    EV / 91 and cut RELX's fair value from $48 to $28 on 2026-12-21. No
+    positive EBITDA, or a row without one, gets None, as yfinance gives
+    loss-makers; so does a lender (``is_balance_sheet_financial``, the
+    sector pages' rule), whose EBITDA means nothing and to which yfinance
+    gives none at home (1 of 237 US regional banks). The reported ratio is
+    kept as ``_ev_ebitda_reported``.
+
+    Dollar filers keep yfinance's figures: theirs are in dollars, and where
+    EV differs from market cap plus net debt it is mostly lease liabilities,
     a question of method rather than units. A foreign row without both
     figures gets None, not the unconverted number. The reported value is
     kept as ``_ev_reported``. Idempotent: run before the valuation blend
@@ -5460,10 +5475,18 @@ def apply_usd_enterprise_value(results):
             continue
         if '_ev_reported' not in r:
             r['_ev_reported'] = r.get('enterprise_value')
+        if '_ev_ebitda_reported' not in r:
+            r['_ev_ebitda_reported'] = r.get('ev_ebitda')
         mc, nd = r.get('mcap'), r.get('net_debt')
         ok = (isinstance(mc, (int, float)) and mc > 0
               and isinstance(nd, (int, float)) and mc + nd > 0)
-        r['enterprise_value'] = (mc + nd) if ok else None
+        ev = (mc + nd) if ok else None
+        r['enterprise_value'] = ev
+        eb = r.get('ebitda')
+        r['ev_ebitda'] = (round(ev / eb, 3)
+                          if ev is not None and isinstance(eb, (int, float)) and eb > 0
+                          and not is_balance_sheet_financial(r)
+                          else None)
 
 
 def _run_postprocess(results, ms_pfv_data, _carry_prior_rows,

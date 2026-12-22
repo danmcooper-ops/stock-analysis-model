@@ -36,3 +36,47 @@ def test_second_pass_uses_a_recovered_market_cap_and_keeps_the_original():
     r['mcap'] = 100.0          # the market-cap guard recovers it
     apply_usd_enterprise_value([r])
     assert r['enterprise_value'] == 90.0 and r['_ev_reported'] == 1.18e13
+
+
+def test_foreign_ev_ebitda_is_the_dollar_ev_over_dollar_ebitda():
+    # RELX on 2026-12-21: yfinance's ratio read 91x on its own EV.
+    r = {'ticker': 'RELX', 'currency_financial': 'GBP', 'mcap': 72.0e9,
+         'net_debt': 9.1e9, 'enterprise_value': 296.9e9, 'ev_ebitda': 91.07,
+         'ebitda': 4.0e9}
+    apply_usd_enterprise_value([r])
+    assert r['ev_ebitda'] == round(81.1e9 / 4.0e9, 3)
+    assert r['_ev_ebitda_reported'] == 91.07
+    apply_usd_enterprise_value([r])                       # idempotent
+    assert r['_ev_ebitda_reported'] == 91.07 and r['ev_ebitda'] == round(81.1e9 / 4.0e9, 3)
+
+
+def test_foreign_ev_ebitda_none_without_positive_ebitda_or_ev():
+    rows = [{'currency_financial': 'EUR', 'mcap': 10.0, 'net_debt': 1.0, 'ev_ebitda': 8.0, 'ebitda': -2.0},
+            {'currency_financial': 'EUR', 'mcap': 10.0, 'net_debt': 1.0, 'ev_ebitda': 8.0},
+            {'currency_financial': 'EUR', 'mcap': None, 'net_debt': 1.0, 'ev_ebitda': 8.0, 'ebitda': 2.0}]
+    apply_usd_enterprise_value(rows)
+    assert [r['ev_ebitda'] for r in rows] == [None, None, None]
+
+
+def test_dollar_filer_keeps_the_reported_ev_ebitda():
+    r = {'currency_financial': 'USD', 'mcap': 100e9, 'net_debt': 40e9,
+         'enterprise_value': 150e9, 'ev_ebitda': 12.5, 'ebitda': 10e9}
+    apply_usd_enterprise_value([r])
+    assert r['ev_ebitda'] == 12.5 and '_ev_ebitda_reported' not in r
+
+
+def test_foreign_lender_gets_no_ev_ebitda():
+    # A bank's EBITDA means nothing; yfinance gives US banks none either.
+    bank = {'currency_financial': 'INR', 'sector': 'Financial Services',
+            'industry': 'Banks - Regional', 'mcap': 100.0, 'net_debt': 20.0,
+            'ev_ebitda': None, 'ebitda': 0.3}
+    lender_flag = {'currency_financial': 'EUR', 'sector': 'Financial Services',
+                   'industry': 'Insurance - Diversified', 'epv_bridge': 'equity',
+                   'mcap': 100.0, 'net_debt': 20.0, 'ebitda': 5.0}
+    insurer = {'currency_financial': 'EUR', 'sector': 'Financial Services',
+               'industry': 'Insurance - Diversified', 'epv_bridge': 'enterprise',
+               'mcap': 100.0, 'net_debt': 20.0, 'ebitda': 6.0}
+    apply_usd_enterprise_value([bank, lender_flag, insurer])
+    assert bank['ev_ebitda'] is None and lender_flag['ev_ebitda'] is None
+    assert bank['enterprise_value'] == 120.0          # EV itself is still set
+    assert insurer['ev_ebitda'] == 20.0
