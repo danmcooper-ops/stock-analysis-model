@@ -2419,7 +2419,15 @@ by analyze_stock and gitignored):
   empty board is omitted. The board rides `sidecar.board` and, without
   each row's `hist`, `summary.board`, so it paints first. It is display
   only, and its numbers are not handed to the narrative. Tests:
-  `tests/test_macro_board.py`. Below it are four
+  `tests/test_macro_board.py`. `sidecar.gdp` (2026-12-24, `_build_gdp`, `GDP_PARTS`) is GDP by
+  expenditure for the latest quarter every series has: consumer spending,
+  investment, government and net exports, each with nominal dollars, share
+  of GDP, contribution to real growth (points, annual rate) and its own
+  parts; `GDP_INDUSTRIES` (hand-picked) lists the industries the card's
+  screener links open. It feeds the iOS app's GDP card on Macro › Overview only (not the
+  report, the summary or the narrative), and is kept out of `MACRO_SERIES`
+  so no part becomes a chart card. The block is left out when a series is
+  missing or the parts miss the whole by more than rounding. Below the board are four
   cards read top down (schema v10, 2026-11-27; v11 lengthened both
   economy paragraphs by three sentences): The World Economy
   (`_macIntlHTML`, `world`: one paragraph of 6-7 sentences, 140 words, set as the

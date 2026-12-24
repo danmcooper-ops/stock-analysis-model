@@ -14,6 +14,7 @@ from scripts.macro_dashboard import (
     build_macro_payload, make_narrative_client, _sector_facts,
     MACRO_SERIES, OVERVIEW_IDS, DAILY_HISTORY_YEARS, REGIONS,
     STALE_AFTER_DAYS, MIN_SERIES_FOR_DASHBOARD, BOARD, BOARD_HISTORY_YEARS,
+    _build_gdp, GDP_PARTS, GDP_INDUSTRIES,
 )
 
 
@@ -647,3 +648,125 @@ def test_world_growth_and_trade_series():
     assert all(by_id[i]['sec'] == 'intl' for i in (
         'DTWEXBGS', 'XTEXVA01KRM664S', 'DEULOLITOAASTSAM',
         'CHNLOLITOAASTSAM', 'XTEXVA01CNM664S'))
+
+
+# ---------------------------------------------------------------------------
+# GDP breakdown (sidecar['gdp'])
+# ---------------------------------------------------------------------------
+
+# BEA's third quarter of 2026, as FRED published it in December 2026.
+_GDP_Q3 = {
+    'GDP': 33067.806, 'A191RL1Q225SBEA': 4.3,
+    'PCEC': 22327.469, 'DPCERY2Q224SBEA': 2.64,
+    'PCESV': 15377.045, 'DSERRY2Q224SBEA': 1.65,
+    'PCDG': 2430.497, 'PCND': 4519.928, 'DGDSRY2Q224SBEA': 0.99,
+    'GPDI': 6173.571, 'A006RY2Q224SBEA': 3.80,
+    'PNFI': 4961.357, 'A008RY2Q224SBEA': 2.14,
+    'PRFI': 1171.478, 'A011RY2Q224SBEA': -0.16,
+    'CBI': 40.737, 'A014RY2Q224SBEA': 1.82,
+    'GCE': 5770.820, 'A822RY2Q224SBEA': 0.95,
+    'FGCE': 2058.019, 'A823RY2Q224SBEA': 0.90,
+    'SLCE': 3712.801, 'A829RY2Q224SBEA': 0.06,
+    'NETEXP': -1204.055, 'A019RY2Q224SBEA': -3.14,
+    'EXPGS': 3758.211, 'A020RY2Q224SBEA': -0.60,
+    'IMPGS': 4962.266, 'A021RY2Q224SBEA': -2.54,
+}
+_Q3, _Q4 = date(2026, 7, 1), date(2026, 10, 1)
+_GDP_AS_OF = date(2026, 12, 24)
+
+
+def _gdp_table():
+    return {sid: {_Q3: v} for sid, v in _GDP_Q3.items()}
+
+
+class TestGDPBreakdown:
+    def test_parts_add_up(self):
+        g = _build_gdp(StubFRED(_gdp_table()), _GDP_AS_OF)
+        assert (g['d'], g['q'], g['growth']) == ('2026-07-01', 'Q3 2026', 4.3)
+        parts = {p['k']: p for p in g['parts']}
+        assert list(parts) == ['consumer', 'investment', 'government', 'net_exports']
+        assert sum(p['share'] for p in g['parts']) == pytest.approx(100, abs=0.05)
+        assert parts['investment']['contrib'] == 3.80
+        for p in g['parts']:
+            assert sum(k['usd'] for k in p['parts']) == pytest.approx(p['usd'], abs=1)
+            assert sum(k['contrib'] for k in p['parts']) == pytest.approx(p['contrib'], abs=0.02)
+
+    def test_goods_sums_two_series_and_imports_are_taken_off(self):
+        g = _build_gdp(StubFRED(_gdp_table()), _GDP_AS_OF)
+        kids = {k['k']: k for p in g['parts'] for k in p['parts']}
+        assert kids['goods']['usd'] == pytest.approx(6950.4)
+        assert kids['imports']['usd'] < 0 and kids['imports']['share'] < 0
+        # BEA's contribution is signed already: not flipped again.
+        assert kids['imports']['contrib'] == -2.54
+
+    def test_uses_the_latest_quarter_every_series_has(self):
+        table = _gdp_table()
+        for sid in table:
+            if sid != 'IMPGS':
+                table[sid][_Q4] = 1.0
+        assert _build_gdp(StubFRED(table), _GDP_AS_OF)['q'] == 'Q3 2026'
+
+    def test_nothing_from_after_the_run_date(self):
+        assert _build_gdp(StubFRED(_gdp_table()), date(2026, 6, 30)) is None
+
+    def test_a_missing_series_means_no_block(self):
+        table = _gdp_table()
+        del table['CBI']
+        assert _build_gdp(StubFRED(table), _GDP_AS_OF) is None
+
+    def test_a_dropped_request_is_asked_again(self):
+        class Flaky(StubFRED):
+            def fetch_series(self, series_id, start=None, end=None, force=False):
+                if series_id == 'CBI' and not force:
+                    return {}
+                return super().fetch_series(series_id)
+        assert _build_gdp(Flaky(_gdp_table()), _GDP_AS_OF) is not None
+
+    def test_parts_that_miss_the_whole_are_not_shown(self):
+        table = _gdp_table()
+        table['A006RY2Q224SBEA'] = {_Q3: 1.0}
+        assert _build_gdp(StubFRED(table), _GDP_AS_OF) is None
+        table = _gdp_table()
+        table['PCEC'] = {_Q3: 20000.0}
+        assert _build_gdp(StubFRED(table), _GDP_AS_OF) is None
+
+    def test_children_that_miss_their_part_are_left_out_alone(self):
+        table = _gdp_table()
+        table['A823RY2Q224SBEA'] = {_Q3: 5.0}
+        parts = {p['k']: p for p in _build_gdp(StubFRED(table), _GDP_AS_OF)['parts']}
+        assert parts['government']['parts'] == []
+        assert len(parts['investment']['parts']) == 3
+
+    def test_payload_carries_it_apart_from_the_series(self):
+        fred, _ = full_stub()
+        before = build_macro_payload(fred, as_of=_GDP_AS_OF)['sidecar']
+        assert 'gdp' not in before
+        for sid, obs in _gdp_table().items():
+            fred.table[sid] = {**fred.table.get(sid, {}), **obs}
+        after = build_macro_payload(fred, as_of=_GDP_AS_OF)['sidecar']
+        assert after['gdp']['q'] == 'Q3 2026'
+        assert after['sections'] == before['sections']
+        # The headline is a chart card already; no part becomes one.
+        ids = {n['pp'] for p in GDP_PARTS for n in (p, *p['parts'])}
+        assert not ids & set(after['series'])
+
+    def test_industries_are_known_and_in_one_part_each(self):
+        from tests.test_value_chain import KNOWN_INDUSTRIES
+        names = [i for v in GDP_INDUSTRIES.values() for i in v]
+        # The rest as rows carried them on 2026-12-23.
+        known = KNOWN_INDUSTRIES | {
+            'Lodging', 'Resorts & Casinos', 'Gambling', 'Medical Care Facilities',
+            'Telecom Services', 'Entertainment', 'Personal Services',
+            'Education & Training Services', 'Recreational Vehicles',
+            'Apparel Retail', 'Apparel Manufacturing', 'Footwear & Accessories',
+            'Luxury Goods', 'Department Stores', 'Specialty Retail',
+            'Internet Retail', 'Tobacco', 'Household & Personal Products',
+            'Leisure', 'Specialty Industrial Machinery',
+            'Farm & Heavy Construction Machinery', 'Engineering & Construction'}
+        assert set(names) <= known
+        assert len(names) == len(set(names))
+        kids = {k['k']: k for p in _build_gdp(StubFRED(_gdp_table()), _GDP_AS_OF)['parts']
+                for k in p['parts']}
+        assert set(GDP_INDUSTRIES) <= set(kids)
+        assert kids['housing']['industries'] == GDP_INDUSTRIES['housing']
+        assert 'industries' not in kids['inventories']
