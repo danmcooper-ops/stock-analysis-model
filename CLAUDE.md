@@ -2423,7 +2423,8 @@ by analyze_stock and gitignored):
   expenditure for the latest quarter every series has: consumer spending,
   investment, government and net exports, each with nominal dollars, share
   of GDP, contribution to real growth (points, annual rate) and its own
-  parts. It feeds the iOS app's GDP card on Macro › Overview only (not the
+  parts; `GDP_INDUSTRIES` (hand-picked) lists the industries the card's
+  screener links open. It feeds the iOS app's GDP card on Macro › Overview only (not the
   report, the summary or the narrative), and is kept out of `MACRO_SERIES`
   so no part becomes a chart card. The block is left out when a series is
   missing or the parts miss the whole by more than rounding. Below the board are four

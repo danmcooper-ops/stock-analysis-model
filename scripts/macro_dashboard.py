@@ -792,6 +792,43 @@ GDP_PARTS = [
         dict(k='imports', l='Imports', usd=('IMPGS',), pp='A021RY2Q224SBEA', sign=-1),
     ]),
 ]
+# The industries whose companies mostly sell into a part, for the card's link
+# to the screener (Yahoo's names, as rows carry them; the tests pin them).
+# Hand-picked, and only a guide: GDP counts who spends, an industry what is
+# sold. State & local, inventories, exports and imports have no industries
+# that stand for them, so they carry none.
+GDP_INDUSTRIES = {
+    'services': [
+        'Restaurants', 'Lodging', 'Resorts & Casinos', 'Gambling',
+        'Travel Services', 'Airlines', 'Medical Care Facilities',
+        'Healthcare Plans', 'Telecom Services', 'Entertainment',
+        'Personal Services', 'Education & Training Services',
+    ],
+    'goods': [
+        'Auto Manufacturers', 'Auto & Truck Dealerships',
+        'Recreational Vehicles', 'Apparel Retail', 'Apparel Manufacturing',
+        'Footwear & Accessories', 'Luxury Goods', 'Department Stores',
+        'Discount Stores', 'Specialty Retail', 'Internet Retail',
+        'Grocery Stores', 'Packaged Foods', 'Beverages - Non-Alcoholic',
+        'Beverages - Brewers', 'Beverages - Wineries & Distilleries',
+        'Confectioners', 'Tobacco', 'Household & Personal Products',
+        'Furnishings, Fixtures & Appliances', 'Consumer Electronics',
+        'Leisure',
+    ],
+    'business': [
+        'Specialty Industrial Machinery', 'Electrical Equipment & Parts',
+        'Farm & Heavy Construction Machinery', 'Engineering & Construction',
+        'Computer Hardware', 'Communication Equipment',
+        'Software - Application', 'Software - Infrastructure',
+    ],
+    'housing': [
+        'Residential Construction', 'Building Products & Equipment',
+        'Building Materials', 'Home Improvement Retail',
+    ],
+    'federal': [
+        'Aerospace & Defense',
+    ],
+}
 GDP_LOOKBACK_DAYS = 800
 # How far the parts may miss the whole (rounding) before they are not shown.
 GDP_SHARE_TOLERANCE = 0.3
@@ -825,9 +862,12 @@ def _build_gdp(fred, as_of):
 
     def entry(node):
         usd = node.get('sign', 1) * sum(obs[i][q] for i in node['usd'])
-        return {'k': node['k'], 'l': node['l'], 'usd': round(usd, 1),
-                'share': round(usd / total * 100, 3),
-                'contrib': round(obs[node['pp']][q], 2)}
+        out = {'k': node['k'], 'l': node['l'], 'usd': round(usd, 1),
+               'share': round(usd / total * 100, 3),
+               'contrib': round(obs[node['pp']][q], 2)}
+        if node['k'] in GDP_INDUSTRIES:
+            out['industries'] = list(GDP_INDUSTRIES[node['k']])
+        return out
 
     def adds_up(parts, share, contrib):
         return (abs(sum(p['share'] for p in parts) - share) <= GDP_SHARE_TOLERANCE

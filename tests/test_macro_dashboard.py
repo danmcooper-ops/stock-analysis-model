@@ -14,7 +14,7 @@ from scripts.macro_dashboard import (
     build_macro_payload, make_narrative_client, _sector_facts,
     MACRO_SERIES, OVERVIEW_IDS, DAILY_HISTORY_YEARS, REGIONS,
     STALE_AFTER_DAYS, MIN_SERIES_FOR_DASHBOARD, BOARD, BOARD_HISTORY_YEARS,
-    _build_gdp, GDP_PARTS,
+    _build_gdp, GDP_PARTS, GDP_INDUSTRIES,
 )
 
 
@@ -749,3 +749,24 @@ class TestGDPBreakdown:
         # The headline is a chart card already; no part becomes one.
         ids = {n['pp'] for p in GDP_PARTS for n in (p, *p['parts'])}
         assert not ids & set(after['series'])
+
+    def test_industries_are_known_and_in_one_part_each(self):
+        from tests.test_value_chain import KNOWN_INDUSTRIES
+        names = [i for v in GDP_INDUSTRIES.values() for i in v]
+        # The rest as rows carried them on 2026-12-23.
+        known = KNOWN_INDUSTRIES | {
+            'Lodging', 'Resorts & Casinos', 'Gambling', 'Medical Care Facilities',
+            'Telecom Services', 'Entertainment', 'Personal Services',
+            'Education & Training Services', 'Recreational Vehicles',
+            'Apparel Retail', 'Apparel Manufacturing', 'Footwear & Accessories',
+            'Luxury Goods', 'Department Stores', 'Specialty Retail',
+            'Internet Retail', 'Tobacco', 'Household & Personal Products',
+            'Leisure', 'Specialty Industrial Machinery',
+            'Farm & Heavy Construction Machinery', 'Engineering & Construction'}
+        assert set(names) <= known
+        assert len(names) == len(set(names))
+        kids = {k['k']: k for p in _build_gdp(StubFRED(_gdp_table()), _GDP_AS_OF)['parts']
+                for k in p['parts']}
+        assert set(GDP_INDUSTRIES) <= set(kids)
+        assert kids['housing']['industries'] == GDP_INDUSTRIES['housing']
+        assert 'industries' not in kids['inventories']
