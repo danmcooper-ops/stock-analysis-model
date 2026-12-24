@@ -397,6 +397,19 @@ ruff check .
   input does (`_ev_small`), since the ratio then measures the cash line
   (CUVL 948%, YB 508%). Tests: `tests/test_usd_enterprise_value.py`,
   `tests/test_ebit_ev_small_ev.py`.
+- **OTC ADRs against their home listing (`data/yfinance_client._apply_home_listing`,
+  2026-12-24):** Yahoo's `marketCap` for an OTC ADR is sometimes the home
+  company's ordinary-share count times the ADR price (SYNSY $0.91B against
+  $8.8B at home; fair value 7.6x the ADR price) or off the other way (ARSTY
+  4x). `data/adr_home_listings.json` maps 121 OTC ADRs (...Y tickers) to their
+  primary home line. When the two market caps differ by more than
+  `HOME_MCAP_TOLERANCE` (1.5x) and the ADR's price is its home price times a
+  standard depositary ratio (within `HOME_RATIO_TOLERANCE`, 10%), the home
+  value replaces `marketCap` and the share count becomes market cap / ADR
+  price; otherwise the ADR's own quote is the problem (stale OTC print, other
+  share class: FRLCY, SNHIY) and the row stays as reported with
+  `marketCap_home_price_off`. A missing `financialCurrency` is filled from the
+  file (NEXHY's yen read as dollars). Tests: `tests/test_adr_home_listing.py`.
 - **One read of total debt (`models/field_keys.get_total_debt`, 2026-12-13):**
   an SEC filer tagging its borrowings under a concept we do not map leaves the
   frame's newest 'Total Debt' blank, and `get_net_debt` read blank as 0. On
