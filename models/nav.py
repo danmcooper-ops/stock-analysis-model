@@ -26,6 +26,26 @@ from models.field_keys import (
 # a single class of a multi-class filer, not the whole capital base.
 _SHARE_COUNT_BAND = (2.0 / 3.0, 1.5)
 
+# The Treasury's senior preferred in Fannie Mae and Freddie Mac, at its
+# aggregate liquidation preference: the claim that stands ahead of the
+# common shares. SEC company facts carry only the junior preferred
+# (Fannie's $19.1bn, Freddie's $14.1bn), because the senior issue sits in each
+# company's own XBRL tags, so without this the common holders were credited
+# with the Treasury's claim (P/TBV 0.05 and 0.03, Dec 2026). Liquidation
+# preference is used here, not the carrying amount, because under the senior
+# preferred terms every quarter's rise in net worth adds to it: it is what the
+# common holders stand behind. The figure only rises, so a dated one
+# understates today's claim, and common tangible book stays negative while it
+# exceeds equity (Fannie $119.6bn, Freddie $81.0bn at Sep 30, 2026). Update both figures if the conservatorship ends or
+# the senior preferred is converted or written down.
+#   FNMA: $238.0bn at Sep 30, 2026 (10-Q for Q2 2026)
+#   FMCC: $150.4bn at Sep 30, 2026 (10-Q for Q3 2026,
+#         PreferredStockLiquidationPreferenceValue)
+SENIOR_PREFERRED_LIQUIDATION = {
+    'FNMA': 238.0e9,
+    'FMCC': 150.417e9,
+}
+
 
 def _resolve_share_count(latest_bs, info):
     """Pick the denominator for per-share book metrics.
@@ -53,29 +73,32 @@ def _resolve_share_count(latest_bs, info):
     return None
 
 
-def _preferred_in_equity(latest_bs):
+def _preferred_in_equity(latest_bs, ticker=None):
     """Preferred stock carried inside the equity row the NAV model reads.
 
     'Stockholders Equity' (SEC ``StockholdersEquity``, yfinance's row of the
     same name) includes preferred stock; 'Common Stock Equity' already
     excludes it. Returns the amount to take off to reach common equity: the
     preferred line when the equity row read is one that includes it, else 0.
-    Untagged preferred reads as 0.
+    Untagged preferred reads as 0. For the two companies in
+    SENIOR_PREFERRED_LIQUIDATION the Treasury's senior preferred is added
+    whatever equity row is read, since no statement row excludes it.
     """
+    senior = SENIOR_PREFERRED_LIQUIDATION.get(ticker, 0.0) if ticker else 0.0
     for key in EQUITY_KEYS:
         if key in latest_bs.index and _get(latest_bs, [key]) is not None:
             if key == 'Common Stock Equity':
-                return 0.0
+                return senior
             break
     preferred = _get(latest_bs, PREFERRED_STOCK_KEYS)
     try:
         preferred = float(preferred)
     except (TypeError, ValueError):
-        return 0.0
-    return preferred if preferred > 0 else 0.0
+        return senior
+    return (preferred if preferred > 0 else 0.0) + senior
 
 
-def tangible_equity_per_share(financials):
+def tangible_equity_per_share(financials, ticker=None):
     """Signed tangible COMMON equity per share =
     (Equity − Preferred − Goodwill − Intangibles) / Shares.
 
@@ -103,7 +126,9 @@ def tangible_equity_per_share(financials):
     float
         Signed tangible equity per share when equity and shares are present
         and shares are positive. Goodwill / intangibles absent are treated
-        as 0 (some firms legitimately carry none).
+        as 0 (some firms legitimately carry none). *ticker* names the
+        company so the senior preferred in SENIOR_PREFERRED_LIQUIDATION
+        comes off too.
     None
         When equity, shares, or the balance sheet itself are missing.
 
@@ -145,7 +170,7 @@ def tangible_equity_per_share(financials):
     if shares is None:
         return None
 
-    preferred = _preferred_in_equity(latest_bs)
+    preferred = _preferred_in_equity(latest_bs, ticker)
     tangible_equity = float(equity) - preferred - float(goodwill) - float(intangibles)
 
     # Heads-up when intangibles dominate equity — caller may want to treat

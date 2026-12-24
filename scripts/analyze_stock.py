@@ -4905,7 +4905,7 @@ def _run_phase2_analysis(qualifying, screen_cache, prices_dir,
             # Signed TBV/share feeds scoring's P/TBV applicability predicate
             # (negative tangible book -> gate inapplicable, not a failed
             # test); the positive-only floor feeds nav_fv / p_tbv.
-            tangible_book_ps = tangible_equity_per_share(yf_data)
+            tangible_book_ps = tangible_equity_per_share(yf_data, ticker)
             tangible_book_per_share = (tangible_book_ps
                 if tangible_book_ps is not None and tangible_book_ps > 0 else None)
             nav_fv = tangible_book_per_share
