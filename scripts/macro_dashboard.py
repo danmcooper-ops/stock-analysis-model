@@ -765,6 +765,87 @@ def make_narrative_client():
                                  max_tokens=CLAUDE_NARRATIVE_MAX_TOKENS)
 
 
+# Real GDP by expenditure, for the Overview's GDP card. Each part carries its
+# nominal dollars ($bn, annual rate; several ids are summed) and its
+# contribution to real growth (percentage points, annual rate), as BEA
+# publishes both. These are not MACRO_SERIES: each would become a chart card
+# on Growth & Labor. ``sign`` is -1 for imports, which are taken off GDP (BEA's
+# contribution already carries that sign; its dollars do not).
+GDP_TOTAL = 'GDP'
+GDP_GROWTH = 'A191RL1Q225SBEA'
+GDP_PARTS = [
+    dict(k='consumer', l='Consumer spending', usd=('PCEC',), pp='DPCERY2Q224SBEA', parts=[
+        dict(k='services', l='Services', usd=('PCESV',), pp='DSERRY2Q224SBEA'),
+        dict(k='goods', l='Goods', usd=('PCDG', 'PCND'), pp='DGDSRY2Q224SBEA'),
+    ]),
+    dict(k='investment', l='Investment', usd=('GPDI',), pp='A006RY2Q224SBEA', parts=[
+        dict(k='business', l='Business', usd=('PNFI',), pp='A008RY2Q224SBEA'),
+        dict(k='housing', l='Housing', usd=('PRFI',), pp='A011RY2Q224SBEA'),
+        dict(k='inventories', l='Inventories', usd=('CBI',), pp='A014RY2Q224SBEA'),
+    ]),
+    dict(k='government', l='Government', usd=('GCE',), pp='A822RY2Q224SBEA', parts=[
+        dict(k='federal', l='Federal', usd=('FGCE',), pp='A823RY2Q224SBEA'),
+        dict(k='state_local', l='State & local', usd=('SLCE',), pp='A829RY2Q224SBEA'),
+    ]),
+    dict(k='net_exports', l='Net exports', usd=('NETEXP',), pp='A019RY2Q224SBEA', parts=[
+        dict(k='exports', l='Exports', usd=('EXPGS',), pp='A020RY2Q224SBEA'),
+        dict(k='imports', l='Imports', usd=('IMPGS',), pp='A021RY2Q224SBEA', sign=-1),
+    ]),
+]
+GDP_LOOKBACK_DAYS = 800
+# How far the parts may miss the whole (rounding) before they are not shown.
+GDP_SHARE_TOLERANCE = 0.3
+GDP_CONTRIB_TOLERANCE = 0.15
+
+
+def _build_gdp(fred, as_of):
+    """GDP's four parts and what each is made of, for the latest quarter every
+    series has. None when a series is missing or the parts do not add up to
+    the whole, so a half-updated release never shows."""
+    nodes = [n for p in GDP_PARTS for n in (p, *p['parts'])]
+    ids = {GDP_TOTAL, GDP_GROWTH} | {n['pp'] for n in nodes}
+    ids |= {i for n in nodes for i in n['usd']}
+    start = as_of - timedelta(days=GDP_LOOKBACK_DAYS)
+    obs = {}
+    for sid in sorted(ids):
+        # One dropped request would cost the whole card, so ask twice.
+        raw = (fred.fetch_series(sid, start=start)
+               or fred.fetch_series(sid, start=start, force=True) or {})
+        obs[sid] = {d: v for d, v in raw.items()
+                    if start <= d <= as_of and v is not None}
+        if not obs[sid]:
+            return None
+    common = set.intersection(*(set(o) for o in obs.values()))
+    if not common:
+        return None
+    q = max(common)
+    total, growth = obs[GDP_TOTAL][q], obs[GDP_GROWTH][q]
+    if total <= 0:
+        return None
+
+    def entry(node):
+        usd = node.get('sign', 1) * sum(obs[i][q] for i in node['usd'])
+        return {'k': node['k'], 'l': node['l'], 'usd': round(usd, 1),
+                'share': round(usd / total * 100, 3),
+                'contrib': round(obs[node['pp']][q], 2)}
+
+    def adds_up(parts, share, contrib):
+        return (abs(sum(p['share'] for p in parts) - share) <= GDP_SHARE_TOLERANCE
+                and abs(sum(p['contrib'] for p in parts) - contrib)
+                <= GDP_CONTRIB_TOLERANCE)
+
+    parts = []
+    for node in GDP_PARTS:
+        part = entry(node)
+        kids = [entry(n) for n in node['parts']]
+        part['parts'] = kids if adds_up(kids, part['share'], part['contrib']) else []
+        parts.append(part)
+    if not adds_up(parts, 100.0, growth):
+        return None
+    return {'d': q.isoformat(), 'q': f'Q{(q.month - 1) // 3 + 1} {q.year}',
+            'usd': round(total, 1), 'growth': round(growth, 1), 'parts': parts}
+
+
 def build_macro_payload(fred, regime_result=None, macro_adj=None, as_of=None,
                         sector_data=None, local_rs=None,
                         narrative_client=None, yahoo=None,
@@ -875,6 +956,14 @@ def build_macro_payload(fred, regime_result=None, macro_adj=None, as_of=None,
         board = None
     if board:
         sidecar['board'] = board
+
+    try:
+        gdp = _build_gdp(fred, as_of)
+    except Exception as e:
+        print(f"  GDP breakdown skipped ({e}).")
+        gdp = None
+    if gdp:
+        sidecar['gdp'] = gdp
 
     sector_facts = _sector_facts(sector_data, local_rs)
     if sector_facts:
