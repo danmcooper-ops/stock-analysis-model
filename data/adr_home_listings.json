@@ -1,0 +1,487 @@
+{
+ "_doc": "OTC ADRs (five-letter ...Y tickers) and their primary home listing, for data/yfinance_client._apply_home_listing. Yahoo's marketCap and sharesOutstanding for an OTC ADR are sometimes the home company's ordinary-share count times the ADR price (SYNSY 0.1x its value, 2026-12-23) or otherwise off (SNHIY 3.5x); the home line's market cap in dollars replaces them when the two disagree by more than HOME_MCAP_TOLERANCE. financial_currency is the home line's statement currency, used only when Yahoo gives the ADR none (NEXHY: yen read as dollars). Built 2026-12-24 from Yahoo search, each home kept only where the names match and the ADR/home price ratio is within 15% of a standard ADR ratio, or checked by hand; primary listings only (highest dollar volume, no Frankfurt/regional lines or depositary receipts).",
+ "AARTY": {
+  "home": "AAF.L",
+  "financial_currency": "USD"
+ },
+ "ABBNY": {
+  "home": "ABBN.SW",
+  "financial_currency": "USD"
+ },
+ "ADOOY": {
+  "home": "ADRO.JK",
+  "financial_currency": "USD"
+ },
+ "AEBZY": {
+  "home": "AEFES.IS",
+  "financial_currency": "TRY"
+ },
+ "AELKY": {
+  "home": "ASELS.IS",
+  "financial_currency": "TRY"
+ },
+ "AKZOY": {
+  "home": "AKZA.AS",
+  "financial_currency": "EUR"
+ },
+ "AMVOY": {
+  "home": "AMV0.DE",
+  "financial_currency": "EUR"
+ },
+ "ARNNY": {
+  "home": "ASRNL.AS",
+  "financial_currency": null
+ },
+ "ARSTY": {
+  "home": "ARIS.MI",
+  "financial_currency": "EUR"
+ },
+ "ASAIY": {
+  "home": "ASAI3.SA",
+  "financial_currency": "BRL"
+ },
+ "ATEYY": {
+  "home": "6857.T",
+  "financial_currency": "JPY"
+ },
+ "AVVIY": {
+  "home": "AV.L",
+  "financial_currency": "GBP"
+ },
+ "AWATY": {
+  "home": "4088.T",
+  "financial_currency": "JPY"
+ },
+ "AXIAY": {
+  "home": "AXIA3.SA",
+  "financial_currency": "BRL"
+ },
+ "AZBLY": {
+  "home": "6845.T",
+  "financial_currency": "JPY"
+ },
+ "BAESY": {
+  "home": "BA.L",
+  "financial_currency": "GBP"
+ },
+ "BAWAY": {
+  "home": "BG.VI",
+  "financial_currency": "EUR"
+ },
+ "BCHMY": {
+  "home": "BANB.SW",
+  "financial_currency": "CHF"
+ },
+ "BJGPY": {
+  "home": "2590.HK",
+  "financial_currency": "CNY"
+ },
+ "BLFBY": {
+  "home": "BBY.L",
+  "financial_currency": "GBP"
+ },
+ "BMBOY": {
+  "home": "BIMBOA.MX",
+  "financial_currency": "MXN"
+ },
+ "BMRRY": {
+  "home": "BME.L",
+  "financial_currency": "GBP"
+ },
+ "BORAY": {
+  "home": "6472.TW",
+  "financial_currency": "TWD"
+ },
+ "BTDPY": {
+  "home": "BTRW.L",
+  "financial_currency": "GBP"
+ },
+ "BUHPY": {
+  "home": "BH.BK",
+  "financial_currency": "THB"
+ },
+ "BVENY": {
+  "home": "BRAV3.SA",
+  "financial_currency": "BRL"
+ },
+ "BZLFY": {
+  "home": "BNZL.L",
+  "financial_currency": "GBP"
+ },
+ "CAJPY": {
+  "home": "7751.T",
+  "financial_currency": "JPY"
+ },
+ "CKHGY": {
+  "home": "CPI.JO",
+  "financial_currency": "ZAR"
+ },
+ "CNGKY": {
+  "home": "1113.HK",
+  "financial_currency": "HKD"
+ },
+ "CSANY": {
+  "home": "CSAN3.SA",
+  "financial_currency": "BRL"
+ },
+ "CYATY": {
+  "home": "300750.SZ",
+  "financial_currency": "CNY"
+ },
+ "DFKUY": {
+  "home": "6383.T",
+  "financial_currency": "JPY"
+ },
+ "DHRPY": {
+  "home": "DEQ.DE",
+  "financial_currency": "EUR"
+ },
+ "DLAKY": {
+  "home": "LHA.DE",
+  "financial_currency": "EUR"
+ },
+ "DSEEY": {
+  "home": "8601.T",
+  "financial_currency": "JPY"
+ },
+ "DTEGY": {
+  "home": "DTE.DE",
+  "financial_currency": "EUR"
+ },
+ "EBCRY": {
+  "home": "EMBRAC-B.ST",
+  "financial_currency": "SEK"
+ },
+ "EBOSY": {
+  "home": "EBO.AX",
+  "financial_currency": "AUD"
+ },
+ "EONGY": {
+  "home": "EOAN.DE",
+  "financial_currency": "EUR"
+ },
+ "ESYJY": {
+  "home": "EZJ.L",
+  "financial_currency": "GBP"
+ },
+ "FORTY": {
+  "home": "FORTY.TA",
+  "financial_currency": "USD"
+ },
+ "FRLCY": {
+  "home": "FLN.AX",
+  "financial_currency": "AUD"
+ },
+ "FSNUY": {
+  "home": "FRE.DE",
+  "financial_currency": "EUR"
+ },
+ "GALDY": {
+  "home": "GALD.SW",
+  "financial_currency": "USD"
+ },
+ "HACBY": {
+  "home": "8359.T",
+  "financial_currency": "JPY"
+ },
+ "HKHHY": {
+  "home": "HEIO.AS",
+  "financial_currency": "EUR"
+ },
+ "HPHTY": {
+  "home": "6965.T",
+  "financial_currency": "JPY"
+ },
+ "HTHIY": {
+  "home": "6501.T",
+  "financial_currency": "JPY"
+ },
+ "HYPMY": {
+  "home": "HYPE3.SA",
+  "financial_currency": "BRL"
+ },
+ "IFNNY": {
+  "home": "IFX.DE",
+  "financial_currency": "EUR"
+ },
+ "JHPCY": {
+  "home": "600276.SS",
+  "financial_currency": "CNY"
+ },
+ "JXAMY": {
+  "home": "5016.T",
+  "financial_currency": "JPY"
+ },
+ "KBGGY": {
+  "home": "KOG.OL",
+  "financial_currency": "NOK"
+ },
+ "KOZAY": {
+  "home": "TRALT.IS",
+  "financial_currency": null
+ },
+ "KXIAY": {
+  "home": "285A.T",
+  "financial_currency": "JPY"
+ },
+ "KYOAY": {
+  "home": "6971.T",
+  "financial_currency": "JPY"
+ },
+ "LFCBY": {
+  "home": "LIFCO-B.ST",
+  "financial_currency": "SEK"
+ },
+ "LGSXY": {
+  "home": "LIGT3.SA",
+  "financial_currency": "BRL"
+ },
+ "LNTCY": {
+  "home": "300433.SZ",
+  "financial_currency": "CNY"
+ },
+ "LPGCY": {
+  "home": "6181.HK",
+  "financial_currency": "CNY"
+ },
+ "LSEGY": {
+  "home": "LSEG.L",
+  "financial_currency": "GBP"
+ },
+ "LTGHY": {
+  "home": "LHC.JO",
+  "financial_currency": "ZAR"
+ },
+ "MBSHY": {
+  "home": "4182.T",
+  "financial_currency": "JPY"
+ },
+ "MDCOY": {
+  "home": "MEDC.JK",
+  "financial_currency": "USD"
+ },
+ "MGCLY": {
+  "home": "000333.SZ",
+  "financial_currency": "CNY"
+ },
+ "MINBY": {
+  "home": "6479.T",
+  "financial_currency": "JPY"
+ },
+ "MNSKY": {
+  "home": "MONY.L",
+  "financial_currency": "GBP"
+ },
+ "MSSHY": {
+  "home": "9302.T",
+  "financial_currency": "JPY"
+ },
+ "MTLMY": {
+  "home": "MTM.AX",
+  "financial_currency": "AUD"
+ },
+ "MTNOY": {
+  "home": "MTN.JO",
+  "financial_currency": "ZAR"
+ },
+ "MXUBY": {
+  "home": "2097.HK",
+  "financial_currency": "CNY"
+ },
+ "NCLTY": {
+  "home": "9843.T",
+  "financial_currency": "JPY"
+ },
+ "NEXHY": {
+  "home": "9147.T",
+  "financial_currency": "JPY"
+ },
+ "NIABY": {
+  "home": "NIBE-B.ST",
+  "financial_currency": "SEK"
+ },
+ "NSANY": {
+  "home": "7201.T",
+  "financial_currency": "JPY"
+ },
+ "NTTYY": {
+  "home": "9432.T",
+  "financial_currency": "JPY"
+ },
+ "NWSGY": {
+  "home": "0659.HK",
+  "financial_currency": "HKD"
+ },
+ "OBICY": {
+  "home": "4684.T",
+  "financial_currency": "JPY"
+ },
+ "OBOCY": {
+  "home": "OBCK.DE",
+  "financial_currency": "EUR"
+ },
+ "ORANY": {
+  "home": "ORA.PA",
+  "financial_currency": "EUR"
+ },
+ "ORCRY": {
+  "home": "6368.T",
+  "financial_currency": "JPY"
+ },
+ "OTGLY": {
+  "home": "CDR.WA",
+  "financial_currency": "PLN"
+ },
+ "PNDRY": {
+  "home": "PNDORA.CO",
+  "financial_currency": "DKK"
+ },
+ "PTXKY": {
+  "home": "EXCL.JK",
+  "financial_currency": "IDR"
+ },
+ "RBGLY": {
+  "home": "RKT.L",
+  "financial_currency": "GBP"
+ },
+ "RMVEY": {
+  "home": "RMV.L",
+  "financial_currency": "GBP"
+ },
+ "RSHGY": {
+  "home": "8308.T",
+  "financial_currency": "JPY"
+ },
+ "RYAAY": {
+  "home": "RYA.IR",
+  "financial_currency": "EUR"
+ },
+ "SBCLY": {
+  "home": "4203.T",
+  "financial_currency": "JPY"
+ },
+ "SCMWY": {
+  "home": "SCMN.SW",
+  "financial_currency": "CHF"
+ },
+ "SFDMY": {
+  "home": "688385.SS",
+  "financial_currency": "CNY"
+ },
+ "SFGYY": {
+  "home": "8729.T",
+  "financial_currency": "JPY"
+ },
+ "SHMXY": {
+  "home": "7701.T",
+  "financial_currency": "JPY"
+ },
+ "SHTPY": {
+  "home": "1SXP.DE",
+  "financial_currency": "EUR"
+ },
+ "SLFPY": {
+  "home": "ABDN.L",
+  "financial_currency": "GBP"
+ },
+ "SMERY": {
+  "home": "ENR.DE",
+  "financial_currency": "EUR"
+ },
+ "SMMNY": {
+  "home": "SHL.DE",
+  "financial_currency": "EUR"
+ },
+ "SMTOY": {
+  "home": "5802.T",
+  "financial_currency": "JPY"
+ },
+ "SNHIY": {
+  "home": "600031.SS",
+  "financial_currency": "CNY"
+ },
+ "SNROY": {
+  "home": "8136.T",
+  "financial_currency": "JPY"
+ },
+ "SOAGY": {
+  "home": "SRT3.DE",
+  "financial_currency": "EUR"
+ },
+ "SOTGY": {
+  "home": "2382.HK",
+  "financial_currency": "CNY"
+ },
+ "SPGNY": {
+  "home": "SPG.DE",
+  "financial_currency": "EUR"
+ },
+ "SPIIY": {
+  "home": "SPIE.PA",
+  "financial_currency": "EUR"
+ },
+ "SYNSY": {
+  "home": "SYENS.BR",
+  "financial_currency": "EUR"
+ },
+ "TBNGY": {
+  "home": "PTBA.JK",
+  "financial_currency": "IDR"
+ },
+ "TELFY": {
+  "home": "TEF.MC",
+  "financial_currency": "EUR"
+ },
+ "TELNY": {
+  "home": "TEL.OL",
+  "financial_currency": "NOK"
+ },
+ "THYCY": {
+  "home": "5233.T",
+  "financial_currency": "JPY"
+ },
+ "TKMTY": {
+  "home": "9023.T",
+  "financial_currency": "JPY"
+ },
+ "TKOMY": {
+  "home": "8766.T",
+  "financial_currency": "JPY"
+ },
+ "TYHOY": {
+  "home": "8015.T",
+  "financial_currency": "JPY"
+ },
+ "TYOYY": {
+  "home": "6976.T",
+  "financial_currency": "JPY"
+ },
+ "UNVGY": {
+  "home": "UMG.AS",
+  "financial_currency": "EUR"
+ },
+ "VBREY": {
+  "home": "VBBR3.SA",
+  "financial_currency": "BRL"
+ },
+ "WBKCY": {
+  "home": "WBC.AX",
+  "financial_currency": "AUD"
+ },
+ "WEGRY": {
+  "home": "WEIR.L",
+  "financial_currency": "GBP"
+ },
+ "WTKWY": {
+  "home": "WKL.AS",
+  "financial_currency": "EUR"
+ },
+ "YARIY": {
+  "home": "YAR.OL",
+  "financial_currency": "USD"
+ },
+ "YMHAY": {
+  "home": "7272.T",
+  "financial_currency": "JPY"
+ }
+}

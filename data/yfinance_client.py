@@ -150,6 +150,124 @@ def _reconcile_shares_with_mcap(info, tolerance=SHARES_MCAP_TOLERANCE):
     return ['sharesOutstanding_implied']
 
 
+# An OTC ADR's market cap is checked against its home listing (data/
+# adr_home_listings.json) and replaced when the two disagree by more than
+# this factor either way. Inside it the ADR's own figure stands: premiums,
+# a day's FX and quote timing move the two by a few percent.
+HOME_MCAP_TOLERANCE = 1.5
+# ...and only when the ADR's price is its home price times a standard
+# depositary ratio, within this fraction. Otherwise the ADR's own quote is
+# the problem (a stale OTC print: Freelancer FRLCY at 302x its home price;
+# or an ADR on another share class: Sany's on H shares at 3.5x the A line),
+# and a share count of home value / ADR price would be as wrong as Yahoo's.
+HOME_RATIO_TOLERANCE = 0.10
+STANDARD_ADR_RATIOS = (0.01, 0.02, 0.025, 0.04, 0.05, 0.1, 0.125, 0.2, 0.25, 1 / 3, 0.4,
+                       0.5, 2 / 3, 1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10, 12, 15, 16, 20, 25,
+                       30, 40, 50, 100, 200)
+# Yahoo quotes some markets in minor units: pence, cents, agorot.
+_MINOR_UNITS = {'GBp': ('GBP', 100.0), 'GBX': ('GBP', 100.0),
+                'ZAc': ('ZAR', 100.0), 'ILA': ('ILS', 100.0)}
+_HOME_LISTINGS = None
+
+
+def _load_home_listings():
+    """``{adr ticker: {'home', 'financial_currency'}}`` from
+    data/adr_home_listings.json; empty when the file is missing or bad."""
+    global _HOME_LISTINGS
+    if _HOME_LISTINGS is None:
+        path = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'adr_home_listings.json')
+        try:
+            import json
+            with open(path, encoding='utf-8') as f:
+                raw = json.load(f)
+            _HOME_LISTINGS = {k: v for k, v in raw.items()
+                              if not k.startswith('_') and isinstance(v, dict) and v.get('home')}
+        except (OSError, ValueError) as e:
+            logger.warning('adr_home_listings.json unreadable: %s', e)
+            _HOME_LISTINGS = {}
+    return _HOME_LISTINGS
+
+
+def _usd_per_unit(currency, rate=None):
+    """Dollars per unit of a Yahoo quote currency (minor units included), or
+    None when no rate is known."""
+    if rate is None:
+        from data.fx_convert import get_spot_fx_rate as rate
+    base, div = _MINOR_UNITS.get(currency, (currency, 1.0))
+    if not base:
+        return None
+    if base.upper() == 'USD':
+        return 1.0 / div
+    r = rate(base)
+    return (r / div) if r and r > 0 else None
+
+
+def _apply_home_listing(ticker, info, listings=None, home_quote=None, rate=None):
+    """Check an OTC ADR's market cap, and its statement currency, against
+    its home listing.
+
+    Yahoo's ``marketCap`` for an OTC ADR is sometimes the home company's
+    ordinary-share count times the ADR price: Syensqo (SYNSY, 1 ADR = 0.1
+    share) read $0.91B against $8.8B at home on 2026-12-23, so every
+    per-share fair value was 10x the ADR price. Others are off the other way
+    (Sany SNHIY 3.5x, Ariston ARSTY 4x). When the home line's market cap in
+    dollars and the ADR's differ by more than ``HOME_MCAP_TOLERANCE``, the
+    home figure replaces ``marketCap`` and the share count becomes market cap
+    / ADR price, so per-share figures are in ADRs. The reported values stay
+    under ``marketCap_reported`` / ``sharesOutstanding_reported``.
+
+    A missing ``financialCurrency`` (Yahoo gives Nippon Express none, so its
+    yen statements were read as dollars) is filled from the file.
+
+    The swap needs the ADR's price to be its home price times a standard
+    depositary ratio (``HOME_RATIO_TOLERANCE``); when it is not, the row is
+    left as Yahoo has it and ``marketCap_home_price_off`` is reported.
+
+    *home_quote(symbol)* returns ``(market_cap, currency, price)`` in the
+    home quote currency; *rate* is passed to ``_usd_per_unit``. Mutates
+    *info*; returns a list describing what changed."""
+    entry = (listings if listings is not None else _load_home_listings()).get(ticker)
+    if not entry:
+        return []
+    changed = []
+    if not info.get('financialCurrency') and entry.get('financial_currency'):
+        info['financialCurrency'] = entry['financial_currency']
+        changed.append('financialCurrency_home')
+    if home_quote is None:
+        def home_quote(sym):
+            fi = yf.Ticker(sym).fast_info
+            return fi['market_cap'], fi['currency'], fi['last_price']
+    try:
+        home_mc, home_ccy, home_px = home_quote(entry['home'])
+        per = _usd_per_unit(home_ccy, rate) if home_mc else None
+    except Exception as e:                  # the home quote must never cost the row
+        logger.debug('home listing %s for %s failed: %s', entry['home'], ticker, e)
+        return changed
+    if not per or not home_mc or home_mc <= 0:
+        return changed
+    home_usd = float(home_mc) * per
+    mcap = info.get('marketCap')
+    price = info.get('currentPrice') or info.get('regularMarketPrice')
+    if not price or price <= 0:
+        return changed
+    if mcap and mcap > 0 and 1 / HOME_MCAP_TOLERANCE <= mcap / home_usd <= HOME_MCAP_TOLERANCE:
+        return changed
+    ratio = float(price) / (float(home_px) * per) if home_px and home_px > 0 else None
+    if ratio is None or min(abs(ratio / r - 1) for r in STANDARD_ADR_RATIOS) > HOME_RATIO_TOLERANCE:
+        logger.info('home listing %s for %s: market caps differ but the ADR is %s its '
+                    'home price; left as reported', entry['home'], ticker,
+                    'not quoted against' if ratio is None else f'{ratio:.3g}x')
+        changed.append('marketCap_home_price_off')
+        return changed
+    info['marketCap_reported'] = mcap
+    info.setdefault('sharesOutstanding_reported', info.get('sharesOutstanding'))
+    info['marketCap'] = home_usd
+    info['sharesOutstanding'] = info['impliedSharesOutstanding'] = home_usd / float(price)
+    info['_home_listing'] = entry['home']
+    changed.append('marketCap_home')
+    return changed
+
+
 # A shares-outstanding series whose newest observation is older than this is
 # no evidence about today's count. Yahoo's series for the Fannie/Freddie and
 # Ameren preferred lines stops at 2021-03-17 (FMCCG: 460,190,016 forever), so
@@ -825,6 +943,13 @@ class YFinanceClient:
             if _reconciled:
                 data['info'] = info
                 data['_info_shares_reconciled'] = _reconciled
+            # OTC ADRs: market cap and statement currency against the home
+            # listing (data/adr_home_listings.json). Last, so it judges the
+            # figures every other repair has settled on.
+            _home = _apply_home_listing(ticker, info)
+            if _home:
+                data['info'] = info
+                data['_info_home_listing'] = _home
             # Growth estimates and earnings history (may fail for some tickers)
             try:
                 data['growth_estimates'] = stock.growth_estimates
