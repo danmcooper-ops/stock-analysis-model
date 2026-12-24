@@ -315,6 +315,31 @@ class TestPreferredStock:
         assert tangible_equity_per_share(fin) == pytest.approx(-0.3)
         assert tangible_book_value_per_share(fin) is None
 
+    def test_senior_preferred_named_company(self):
+        """Fannie Mae: the Treasury's senior preferred is not on the statement
+        rows, so the named liquidation preference comes off as well."""
+        fin = self._fin({'Stockholders Equity': 119.6e9, 'Preferred Stock Equity': 19.1e9},
+                        shares=1.158e9)
+        without = tangible_equity_per_share(fin)
+        assert without > 0
+        tbv = tangible_equity_per_share(fin, 'FNMA')
+        assert tbv == pytest.approx((119.6e9 - 19.1e9 - 238.0e9) / 1.158e9)
+        assert tbv < 0
+        assert tangible_book_value_per_share(fin) is not None
+        assert _appl_positive_tbv({'tangible_book_ps': tbv}) is False
+
+    def test_senior_preferred_with_common_stock_equity_row(self):
+        """No statement row excludes the senior preferred, so it comes off
+        even when the row read is 'Common Stock Equity'."""
+        fin = self._fin({'Common Stock Equity': 81.0e9}, shares=0.65e9)
+        assert tangible_equity_per_share(fin, 'FMCC') == pytest.approx(
+            (81.0e9 - 150.417e9) / 0.65e9)
+
+    def test_other_tickers_unchanged(self):
+        fin = self._fin({'Stockholders Equity': 1000.0, 'Preferred Stock Equity': 200.0})
+        assert tangible_equity_per_share(fin, 'JPM') == pytest.approx(8.0)
+        assert tangible_equity_per_share(fin, None) == pytest.approx(8.0)
+
     def test_sec_path_preferred_stock_value(self):
         c = _make_client()
         c._cache['TEST'] = _company_facts({
