@@ -193,6 +193,16 @@ CLAUDE_NARRATIVE_MODEL = 'claude-opus-5'
 # per-cap, so buying margin here is free.
 CLAUDE_NARRATIVE_MAX_TOKENS = 32000
 
+# Sentiment engine (Claude API; data/sentiment_engine/, scripts/enrich_sentiment.py).
+# Writes the sent_* row fields, which are signals under measurement: no gate
+# or weight reads them. Off by default; SENTIMENT_ENABLED=1 in .env turns the
+# nightly step on. The cap is per run date and shared by every agent.
+SENTIMENT_ENABLED = os.environ.get('SENTIMENT_ENABLED', '0') == '1'
+SENTIMENT_HEADLINE_MODEL = 'claude-haiku-5-5'
+SENTIMENT_NIGHTLY_CAP_USD = float(os.environ.get('SENTIMENT_NIGHTLY_CAP_USD', 3.0))
+SENTIMENT_CONCURRENCY = int(os.environ.get('SENTIMENT_CONCURRENCY', 12))
+SENTIMENT_TIME_LIMIT_SEC = 1500
+
 # Post-processing
 BLEND_TRIGGER = 1.5            # DCF > 1.5× multiples-FV triggers blending
 BLEND_DCF_WEIGHT = 0.60        # Blend: 60% DCF
