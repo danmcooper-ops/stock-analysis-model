@@ -92,7 +92,7 @@ $d
 }$d"
 }
 [ -n "$EXTRA_REPO" ] && add_candidate "$EXTRA_REPO"
-add_candidate "/Volumes/LaCie/Projects/Workspace Folder"
+add_candidate "$HOME/Projects/Workspace Folder"
 while IFS= read -r f; do
   add_candidate "$(dirname "$(dirname "$f")")"
 done <<EOF
