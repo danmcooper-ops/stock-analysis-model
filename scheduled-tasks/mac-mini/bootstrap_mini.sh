@@ -22,14 +22,14 @@
 #
 # Options:
 #   --transfer DIR   the folder pack_old_mac.sh wrote (default ~/StockModelTransfer, if it exists)
-#   --repo PATH      where the checkout lives (default "~/Projects/Workspace Folder",
+#   --repo PATH      where the checkout lives (default "/Volumes/LaCie/Projects/Workspace Folder",
 #                    the path the runbooks and the weekly plist use)
 #   --check          report only
 #   --skip-seed      skip the caches, snapshots and store (section 3)
 set -uo pipefail
 
 REPO_URL="${REPO_URL:-https://github.com/danmcooper-ops/stock-analysis-model.git}"
-REPO="$HOME/Projects/Workspace Folder"
+REPO="/Volumes/LaCie/Projects/Workspace Folder"
 VENV="$HOME/.venvs/stock-model"
 TRANSFER=""; CHECK=0; SKIP_SEED=0
 while [ $# -gt 0 ]; do

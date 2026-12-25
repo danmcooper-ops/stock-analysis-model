@@ -9,7 +9,7 @@ scheduled run: work fully autonomously and never pause for confirmation.
 The runbook lives in the repo, version-controlled, so that it changes with the
 code it drives. Read it now and follow it exactly, from Step 1 to the end:
 
-    /Users/dmcooper/Projects/Workspace Folder/scheduled-tasks/weekly-backtest/SKILL.md
+    /Volumes/LaCie/Projects/Workspace Folder/scheduled-tasks/weekly-backtest/SKILL.md
 
 In short, it has you:
 1. Launch `scheduled-tasks/weekly-backtest/mac_run.sh` **detached** (its own

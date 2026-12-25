@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Bond price history for the iOS app's Charts › Bonds, as ``app/bond_px/``.
 
-The bond model's repo (``~/Projects/bond-analysis-model``, bond repo PR #4)
+The bond model's repo (``/Volumes/LaCie/Projects/bond-analysis-model``, bond repo PR #4)
 builds three history tables in its ``output/history/``:
 
 - ``marks_monthly.parquet``: N-PORT fund marks, clean price per 100 face,
@@ -71,7 +71,7 @@ MARK_MIN, MARK_MAX = 5.0, 250.0
 VALIDATION_MIN_FUNDS = 3
 DAILY_DAYS = 365
 MAX_FILE_BYTES = 20 * 2**20
-DEFAULT_HISTORY_DIR = os.path.expanduser('~/Projects/bond-analysis-model/output/history')
+DEFAULT_HISTORY_DIR = os.path.expanduser('/Volumes/LaCie/Projects/bond-analysis-model/output/history')
 
 
 def history_dir() -> str:
@@ -260,7 +260,7 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
     ap.add_argument('bonds_json', help="the night's bonds.json")
     ap.add_argument('dest', help='folder to write (e.g. docs/app/bond_px)')
-    ap.add_argument('--history-dir', default=None, help='bond repo output/history (default: BOND_HISTORY_DIR or ~/Projects/bond-analysis-model/output/history)')
+    ap.add_argument('--history-dir', default=None, help='bond repo output/history (default: BOND_HISTORY_DIR or /Volumes/LaCie/Projects/bond-analysis-model/output/history)')
     args = ap.parse_args(argv)
     src = args.history_dir or history_dir()
 

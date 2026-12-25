@@ -52,10 +52,10 @@ changing the tracked copy, copy it over:
 
 ```bash
 mkdir -p ~/.claude/scheduled-tasks/the-stock-analysis-model
-cp "$HOME/Projects/Workspace Folder/scheduled-tasks/the-stock-analysis-model/SKILL.md" \
+cp "/Volumes/LaCie/Projects/Workspace Folder/scheduled-tasks/the-stock-analysis-model/SKILL.md" \
    ~/.claude/scheduled-tasks/the-stock-analysis-model/SKILL.md
 mkdir -p ~/.claude/scheduled-tasks/the-weekly-backtest
-cp "$HOME/Projects/Workspace Folder/scheduled-tasks/the-weekly-backtest/SKILL.md" \
+cp "/Volumes/LaCie/Projects/Workspace Folder/scheduled-tasks/the-weekly-backtest/SKILL.md" \
    ~/.claude/scheduled-tasks/the-weekly-backtest/SKILL.md
 ```
 
@@ -72,7 +72,7 @@ old `weekly-backtest` symlink was removed at the 2026-10-11 cut-over.)
 Consequences of the arrangement:
 
 - **Moving or renaming this repo breaks the routine** — the entry point and
-  the symlinks name the absolute path `~/Projects/Workspace Folder/scheduled-tasks/`.
+  the symlinks name the absolute path `/Volumes/LaCie/Projects/Workspace Folder/scheduled-tasks/`.
   If the repo moves (as the bond-analysis repo did), edit the runbook path in
   `~/.claude/scheduled-tasks/the-stock-analysis-model/SKILL.md` (and the
   tracked copy) and recreate the symlinks:
@@ -92,9 +92,9 @@ To verify the task copy is current (no output means identical) and the links
 are intact:
 
 ```bash
-diff "$HOME/Projects/Workspace Folder/scheduled-tasks/the-stock-analysis-model/SKILL.md" \
+diff "/Volumes/LaCie/Projects/Workspace Folder/scheduled-tasks/the-stock-analysis-model/SKILL.md" \
      ~/.claude/scheduled-tasks/the-stock-analysis-model/SKILL.md
-diff "$HOME/Projects/Workspace Folder/scheduled-tasks/the-weekly-backtest/SKILL.md" \
+diff "/Volumes/LaCie/Projects/Workspace Folder/scheduled-tasks/the-weekly-backtest/SKILL.md" \
      ~/.claude/scheduled-tasks/the-weekly-backtest/SKILL.md
 readlink ~/.claude/scheduled-tasks/daily-stock-analysis
 readlink ~/.claude/scheduled-tasks/publish-stock-report

@@ -21,10 +21,10 @@
     <key>ProgramArguments</key>
     <array>
         <string>/Users/dmcooper/.venvs/stock-model/bin/python</string>
-        <string>/Users/dmcooper/Projects/Workspace Folder/scripts/run_watchdog.py</string>
+        <string>/Volumes/LaCie/Projects/Workspace Folder/scripts/run_watchdog.py</string>
     </array>
     <key>WorkingDirectory</key>
-    <string>/Users/dmcooper/Projects/Workspace Folder</string>
+    <string>/Volumes/LaCie/Projects/Workspace Folder</string>
     <key>StartCalendarInterval</key>
     <array>
         <dict><key>Weekday</key><integer>1</integer><key>Hour</key><integer>18</integer><key>Minute</key><integer>0</integer></dict>

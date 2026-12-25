@@ -9,7 +9,7 @@
     cp scheduled-tasks/weekly-backtest/com.stockmodel.weekly.plist ~/Library/LaunchAgents/
     launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.stockmodel.weekly.plist
   Runs the repo's mac_run.sh in place (no copy to edit separately). The path
-  assumes the checkout at ~/Projects/Workspace Folder; edit both strings if
+  assumes the checkout at /Volumes/LaCie/Projects/Workspace Folder; edit both strings if
   it lives elsewhere. Only load it after pausing the cloud weekly Routine.
 -->
 <plist version="1.0">
@@ -19,7 +19,7 @@
     <key>ProgramArguments</key>
     <array>
         <string>/bin/bash</string>
-        <string>/Users/dmcooper/Projects/Workspace Folder/scheduled-tasks/weekly-backtest/mac_run.sh</string>
+        <string>/Volumes/LaCie/Projects/Workspace Folder/scheduled-tasks/weekly-backtest/mac_run.sh</string>
     </array>
     <key>StartCalendarInterval</key>
     <dict>

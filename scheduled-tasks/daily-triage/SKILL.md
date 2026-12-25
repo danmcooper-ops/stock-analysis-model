@@ -13,7 +13,7 @@ Unattended: never pause for confirmation. **Every run ends with Step 7 (the
 email), whatever happened before it**, including "no run expected" and a
 triage that hit an error of its own.
 
-Paths: repo `$HOME/Projects/Workspace Folder` (`$R` below), Python
+Paths: repo `/Volumes/LaCie/Projects/Workspace Folder` (`$R` below), Python
 `~/.venvs/stock-model/bin/python` (`$PY`), logs `~/Library/Logs/StockModel/`.
 
 ## Schedule

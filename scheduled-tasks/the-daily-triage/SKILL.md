@@ -10,7 +10,7 @@ never pause for confirmation.
 The runbook lives in the repo, version-controlled, so that it changes with the
 code it checks. Read it now and follow it exactly, from Step 1 to the end:
 
-    /Users/dmcooper/Projects/Workspace Folder/scheduled-tasks/daily-triage/SKILL.md
+    /Volumes/LaCie/Projects/Workspace Folder/scheduled-tasks/daily-triage/SKILL.md
 
 In short, it has you:
 1. Work out last night's RUNDATE and classify the night (OK, still running,

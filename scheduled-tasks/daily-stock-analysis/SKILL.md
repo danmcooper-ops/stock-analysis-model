@@ -37,7 +37,7 @@ in its own session, then wait for its PID in a separate, disposable loop.
 
 **1a. Launch:** run this as one ordinary **foreground** Bash call. It returns at once:
 ```
-cd "$HOME/Projects/Workspace Folder"; L="output/.run_daily.lock"; if [ -f "$L" ] && kill -0 "$(cat "$L")" 2>/dev/null; then echo "ALREADY RUNNING pid $(cat "$L")"; else perl -MPOSIX=setsid -e 'setsid() or die "setsid: $!"; exec @ARGV or die "exec: $!"' nohup scripts/run_daily.sh </dev/null >>"$HOME/Library/Logs/StockModel/run_daily_launch.out" 2>&1 & echo "LAUNCHED pid $! at $(date '+%F %T')"; fi
+cd "/Volumes/LaCie/Projects/Workspace Folder"; L="output/.run_daily.lock"; if [ -f "$L" ] && kill -0 "$(cat "$L")" 2>/dev/null; then echo "ALREADY RUNNING pid $(cat "$L")"; else perl -MPOSIX=setsid -e 'setsid() or die "setsid: $!"; exec @ARGV or die "exec: $!"' nohup scripts/run_daily.sh </dev/null >>"$HOME/Library/Logs/StockModel/run_daily_launch.out" 2>&1 & echo "LAUNCHED pid $! at $(date '+%F %T')"; fi
 ```
 - `setsid` gives the run its own session and process group, and the launching shell exits right away, so the run is reparented to launchd. Nothing the Bash tool stops can reach it.
 - `$!` stays the pipeline's PID for the whole run: perl, `nohup` and the script's `caffeinate` re-exec all `exec` in place.
@@ -100,9 +100,9 @@ The retries:
 
 | Symptom | Command |
 |---|---|
-| enrichment / render failed transiently | `cd "$HOME/Projects/Workspace Folder"; scripts/run_daily.sh --from enrich --date RUNDATE` |
-| `archive_push` failed (network) | `cd "$HOME/Projects/Workspace Folder"; scripts/run_daily.sh --from archive --date RUNDATE` |
-| publish failed | `cd "$HOME/Projects/Workspace Folder"; scripts/run_daily.sh --from publish --date RUNDATE` |
+| enrichment / render failed transiently | `cd "/Volumes/LaCie/Projects/Workspace Folder"; scripts/run_daily.sh --from enrich --date RUNDATE` |
+| `archive_push` failed (network) | `cd "/Volumes/LaCie/Projects/Workspace Folder"; scripts/run_daily.sh --from archive --date RUNDATE` |
+| publish failed | `cd "/Volumes/LaCie/Projects/Workspace Folder"; scripts/run_daily.sh --from publish --date RUNDATE` |
 
 Retry once at most. Do **not** retry these:
 - **`archive_snapshot` rc=2:** the snapshot breached the 80 MiB guard. It needs a size fix, likely splitting out the `edgar_history` series, which are ~25% of a snapshot.
@@ -120,7 +120,7 @@ A market-closed skip is a success, and the criteria below don't apply to it.
 
 ## Reference
 - **Paths:**
-  - Main repo: `$HOME/Projects/Workspace Folder`
+  - Main repo: `/Volumes/LaCie/Projects/Workspace Folder`
   - Snapshots worktree: `.claude/worktrees/snapshots-data` (branch `data/snapshots`)
   - Pages worktree: `.claude/worktrees/pages-live` (branch `pages-live`)
   - Python: `~/.venvs/stock-model/bin/python`, outside the repo so worktree changes cannot delete it (rebuild: `scheduled-tasks/RECOVERY.md` step 3).

@@ -24,7 +24,7 @@ launch it, wait, and write the summary from its report.
   the default branch, so a manual rebuild here would not reach it anyway.
 
 ## Where things are
-- Checkout: `~/Projects/Currency-Screener-` (adjust if it lives elsewhere).
+- Checkout: `/Volumes/LaCie/Projects/Currency-Screener-` (adjust if it lives elsewhere).
 - Work directory (`W`): `~/CurrencyScreener` — the single folder for
   everything the check keeps: `report.md`, `status.json`, `.check.lock` (the
   PID while a run is live), `history/<run_date>/{results,manifest}.json` (one
@@ -41,7 +41,7 @@ for its completion notification. It polls the site every 10 minutes for up
 to 110 minutes until today's build lands, then exits; do not poll it
 yourself with sleep loops, and never start a second copy:
 ```
-cd "$HOME/Projects/Currency-Screener-" && scheduled-tasks/daily-check/mac_run.sh
+cd "/Volumes/LaCie/Projects/Currency-Screener-" && scheduled-tasks/daily-check/mac_run.sh
 ```
 If it prints `ALREADY RUNNING`, wait for that PID to exit instead.
 
