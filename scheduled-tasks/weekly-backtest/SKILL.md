@@ -2,6 +2,14 @@
 name: weekly-backtest
 description: Weekly forward-return backtest on the Mac mini — the Claude app's Sunday task launches mac_run.sh detached, waits for it, and writes the summary
 ---
+> **Moved to launchd on 2026-12-27.** The weekly backtest now runs from
+> `com.stockmodel.weekly` (Sundays 09:45 New York), which starts
+> `launchd_run.py`: it makes the Step 1a catch-up decision, runs `mac_run.sh`,
+> and makes the Step 4 retry, as described below. The Claude app task
+> `the-weekly-backtest` is disabled. Nothing writes a Claude summary any more;
+> the outcome is the email `mac_run.sh` sends, plus
+> `~/Library/Logs/StockModel/weekly_launchd.log`. The steps below remain the
+> reference for reading a run by hand.
 
 > **LIVE on the Mac mini** since the cloud Routine ("Weekly Backtest",
 > `../cloud-weekly-backtest/`) was paused before Sunday 2026-10-11; it is now
@@ -148,8 +156,8 @@ so a Sunday that produced nothing — the app was closed, or the task never
 fired — is red the next day. (Until 2026-10-16 this section described the
 workflow before it existed, which is how 10-11 went unnoticed.)
 
-## Alternative: launchd
-`com.stockmodel.weekly.plist` runs `mac_run.sh` in place on the same
-schedule without the app, but writes no summary. It is **not loaded**; never
-load it while the app task is enabled, or both fire on Sunday (the lock
-would refuse the second, which would then report a failure).
+## launchd (live since 2026-12-27)
+`com.stockmodel.weekly.plist` starts `launchd_run.py` on the same schedule
+without the app. Never re-enable the app task while it is loaded, or both
+fire on Sunday (the lock would refuse the second, which would then report a
+failure).
