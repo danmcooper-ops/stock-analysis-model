@@ -7,6 +7,7 @@ import asyncio
 import json
 import logging
 import time
+from datetime import date
 
 from data.sentiment_engine.cache import headline_key
 from data.sentiment_engine.client import RunStopped
@@ -64,11 +65,20 @@ materiality: how much it could matter to the value of this company, given its si
 Noise kinds are 0."""
 
 
+def _iso_day(value):
+    """``YYYY-MM-DD``, or None when *value* is not a real date. One bad date
+    kept in the store would break every later night's scoring."""
+    try:
+        return date.fromisoformat(str(value)[:10]).isoformat()
+    except ValueError:
+        return None
+
+
 def pending_headlines(row, known):
     """The row's company headlines not labelled yet, newest first as stored."""
     out, seen = [], set()
     for h in row.get('news_headlines') or []:
-        if not h.get('title') or not h.get('date') or h.get('scope') == 'sector':
+        if not h.get('title') or not _iso_day(h.get('date')) or h.get('scope') == 'sector':
             continue
         key = headline_key(h)
         if key in known or key in seen:
@@ -97,7 +107,7 @@ def labels_from_reply(reply, pending):
             continue
         used.add(lab['id'])
         key, h = pending[lab['id'] - 1]
-        out.append({'key': key, 'date': h['date'][:10], 'about': lab['about'],
+        out.append({'key': key, 'date': _iso_day(h['date']), 'about': lab['about'],
                     'kind': lab['kind'], 'direction': lab['direction'],
                     'materiality': lab['materiality'], 'title': h['title'],
                     'link': h.get('link')})
@@ -132,15 +142,21 @@ async def read_headlines(rows, store, client, run_date, *, model, concurrency=12
                     model=model, system=SYSTEM_PROMPT, schema=HEADLINE_SCHEMA,
                     user=build_user_message(row, pending), max_tokens=MAX_TOKENS,
                     label=row['ticker'])
+                labels = labels_from_reply(reply, pending)
+                store.add_labels(row['ticker'], PROMPT_VERSION, run_date, labels)
             except RunStopped:
+                return
+            except Exception as e:
+                # Keep what is read so far; do not pay for calls that a
+                # broken store or parser would waste.
+                logger.exception('sentiment: %s headlines', row['ticker'])
+                client.stop(f'unexpected error ({type(e).__name__})')
                 return
             if reply is None:
                 continue
-            labels = labels_from_reply(reply, pending)
             if len(labels) < len(pending):
                 logger.debug('sentiment: %s labelled %d of %d headlines',
                              row['ticker'], len(labels), len(pending))
-            store.add_labels(row['ticker'], PROMPT_VERSION, run_date, labels)
             stats['stocks_read'] += 1
             stats['headlines_labelled'] += len(labels)
 

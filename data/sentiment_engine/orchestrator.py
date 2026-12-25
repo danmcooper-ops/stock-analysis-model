@@ -13,6 +13,8 @@ logger = logging.getLogger(__name__)
 
 # Fewer independent sites than this sends the Gap Searcher out.
 MIN_SOURCES = 2
+# Longest one stock may take; the run's own limit can cut it shorter.
+STOCK_TIMEOUT_S = 240
 
 
 async def research_stock(client, row, labels, run_date, filings_client, *, reader_model, judge_model):
@@ -21,9 +23,14 @@ async def research_stock(client, row, labels, run_date, filings_client, *, reade
     ``score`` is None when no event held up: researched, nothing found.
     """
     filings = await asyncio.to_thread(filings_client.recent, row['ticker'], run_date)
-    (articles, bad_a), (filed, bad_f) = await asyncio.gather(
+    both = await asyncio.gather(
         read_articles(client, row, labels, run_date, model=reader_model),
-        read_filings(client, row, filings, run_date, model=reader_model))
+        read_filings(client, row, filings, run_date, model=reader_model),
+        return_exceptions=True)          # neither is left running if the other stops
+    for r in both:
+        if isinstance(r, BaseException):
+            raise r
+    (articles, bad_a), (filed, bad_f) = both
     found, rejected, searched = articles + filed, bad_a + bad_f, False
     if len({domain(e['url']) for e in found}) < MIN_SOURCES:
         extra, bad_s = await search_gap(client, row, run_date, model=reader_model)
@@ -54,15 +61,24 @@ async def research(client, picks, rows_by_ticker, labels_by_ticker, store, run_d
 
     async def worker():
         for ticker, reason in queue:
-            if deadline is not None and time.monotonic() > deadline:
+            left = deadline - time.monotonic() if deadline is not None else STOCK_TIMEOUT_S
+            if left <= 0:
                 client.stop('time limit reached')
                 return
             try:
-                result = await research_stock(
+                result = await asyncio.wait_for(research_stock(
                     client, rows_by_ticker[ticker], labels_by_ticker.get(ticker, []), run_date,
-                    filings_client, reader_model=reader_model, judge_model=judge_model)
+                    filings_client, reader_model=reader_model, judge_model=judge_model),
+                    timeout=min(left, STOCK_TIMEOUT_S))
             except RunStopped:
                 return
+            except TimeoutError:
+                logger.warning('sentiment: %s research took too long', ticker)
+                continue
+            except Exception:
+                # One stock's trouble costs that stock only.
+                logger.exception('sentiment: %s research failed', ticker)
+                continue
             if result is None:
                 logger.warning('sentiment: %s not researched (no judgement)', ticker)
                 continue
