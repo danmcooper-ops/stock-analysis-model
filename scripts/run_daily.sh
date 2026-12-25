@@ -461,6 +461,14 @@ if wants enrich; then
   run enrich_reit     soft "$VPY" scripts/enrich_reit.py     "$SNAPSHOT"
   run enrich_xbrl     soft "$VPY" scripts/enrich_xbrl.py     "$SNAPSHOT"
   run enrich_pipeline soft "$VPY" scripts/enrich_pipeline.py "$SNAPSHOT"
+  # News sentiment read by Claude (sent_* fields, measured, never scored) and
+  # output/sentiment_<date>.json for the summary email. Off unless
+  # SENTIMENT_ENABLED=1 in .env. It stops itself at its dollar cap or after
+  # 25 minutes and keeps what it has read.
+  if [ "${SENTIMENT_ENABLED:-0}" = 1 ]; then
+    run enrich_sentiment soft "$VPY" scripts/enrich_sentiment.py "$SNAPSHOT" \
+      || note "news sentiment not updated tonight"
+  fi
   # Tickers that entered Phase 2 tonight without a parquet got a Close-only
   # stub; --max-age-days upgrades stubs and skips everything already current.
   run prices_topup    soft prices_topup

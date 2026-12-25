@@ -320,3 +320,64 @@ def test_html_follows_light_and_dark_mode():
     # Light colours stay inline; each styled tag carries the class the dark block remaps.
     assert '<body class="bg"' in page and 'class="mu' in page and 'class="sf bd"' in page
     assert 'class="bxr"' in page  # failed-step callout
+
+
+SENT = {
+    'run_date': '2026-11-02', 'stocks': 3940,
+    'stats': {'stocks_scored': 2337, 'headlines_night': 4100, 'spent_usd': 0.21,
+              'stocks_not_read': 12, 'stopped': 'spend cap of $3.00 reached'},
+    'positive': [{'ticker': 'GOOD', 'company': 'Good <Co>', 'score': 0.61, 'change_7d': None,
+                  'events': 3, 'composite': 48.2,
+                  'story': {'title': 'Good & Co wins <big> order', 'link': 'https://x.test/a?b=1&c="2',
+                            'date': '2026-11-01', 'kind': 'product_or_contract'}}],
+    'negative': [{'ticker': 'BADCO', 'company': 'Bad', 'score': -0.55, 'change_7d': -0.4,
+                  'events': 2, 'composite': None,
+                  'story': {'title': 'Bad cuts outlook', 'link': 'javascript:alert(1)',
+                            'date': '2026-11-02', 'kind': 'guidance'}}],
+    'changes': [], 'portfolio': [], 'portfolio_read': 0,
+}
+
+
+def test_sentiment_section_in_both_forms():
+    _, body = es.build(SUMMARY, LOG, SENT)
+    page = es.build_html(SUMMARY, LOG, SENT)
+    assert 'NEWS SENTIMENT' in body and 'GOOD    +0.61' in body and 'Bad cuts outlook' in body
+    assert '>News sentiment' in page and '+0.61' in page and '-0.55' in page
+    for text in (body, page):
+        assert '12 stocks with new headlines were not read (spend cap of $3.00 reached)' in text
+        assert 'not part of the composite score' in text and '4,100 new headlines read for $0.21' in text
+        assert 'Largest change in a week' not in text  # an empty list has no heading
+
+
+def test_sentiment_section_escapes_headlines_and_links():
+    page = es.build_html(SUMMARY, LOG, SENT)
+    assert 'Good &amp; Co wins &lt;big&gt; order' in page and '<big>' not in page
+    assert 'href="https://x.test/a?b=1&amp;c=&quot;2"' in page
+    assert 'javascript:' not in page
+
+
+def test_sentiment_section_uses_no_recommendation_wording():
+    section = es._sentiment_html(SENT).lower()
+    for word in ('buy', 'sell', 'hold', 'bullish', 'bearish'):
+        assert word not in section
+
+
+def test_no_sentiment_file_leaves_the_email_as_it_was(tmp_path):
+    assert es.load_sentiment(str(tmp_path / 'none.json')) is None
+    bad = tmp_path / 'bad.json'
+    bad.write_text('{', encoding='utf-8')
+    assert es.load_sentiment(str(bad)) is None
+    assert 'News sentiment' not in es.build_html(SUMMARY, LOG)
+
+
+def test_main_picks_up_the_sentiment_file(run_files, tmp_path, monkeypatch):
+    monkeypatch.setenv('SMTP_USER', 'me@x')
+    monkeypatch.setenv('SMTP_APP_PASSWORD', 'p')
+    summary = run_files[run_files.index('--summary') + 1]
+    date = run_files[run_files.index('--date') + 1]
+    with open(es.os.path.join(es.os.path.dirname(summary), f'sentiment_{date}.json'), 'w', encoding='utf-8') as f:
+        json.dump(SENT, f)
+    sent = []
+    monkeypatch.setattr(es, 'send', lambda msg, *a, **k: sent.append(msg))
+    assert es.main(run_files) == 0
+    assert 'News sentiment' in sent[0].get_content()

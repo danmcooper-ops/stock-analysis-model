@@ -43,7 +43,7 @@ dev = [
 # Entry-point scripts keep a one-line sys.path prelude so a bare
 # `python scripts/analyze_stock.py` still works on an uninstalled checkout.
 [tool.setuptools]
-packages = ["data", "data.db", "models", "scripts"]
+packages = ["data", "data.db", "data.sentiment_engine", "models", "scripts"]
 
 [tool.coverage.run]
 source = ["data", "models", "scripts"]

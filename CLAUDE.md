@@ -2361,6 +2361,26 @@ ruff check .
   context builder and sidecar writers. `scripts/config.py` holds all
   tunable constants; `scripts/param_set.py` validates parameter sets.
 
+- **News sentiment (`data/sentiment_engine/`, `models/sentiment_score.py`,
+  `scripts/enrich_sentiment.py`, 2026-12-25):** Claude Haiku labels each
+  stock's new company headlines (about, kind, direction, materiality) and code
+  turns the labels into `sent_score` (-1..1, 7-day half-life, 30-day window,
+  shrunk toward 0), `sent_change_7d` and `sent_events`. **Measured, never
+  scored:** nothing in `scoring.py` reads a `sent_*` field (pinned by a test).
+  Noise kinds (law-firm notices, price moves, valuation opinions, analyst
+  actions, holdings changes) are labelled and left out. No scoreable event
+  leaves `sent_score` empty, not 0. Labels sit in
+  `data/cache/sentiment/sentiment.sqlite`, keyed by stock and link, with the
+  run date that first saw them, so a past night can be rebuilt; bump
+  `PROMPT_VERSION` when the prompt's meaning changes. The weights are
+  judgement, set before any return was looked at: do not tune them on the
+  months that test the signal. Against 160 hand-labelled headlines Haiku gave
+  0 of 127 non-events a direction and VADER 82. First full read of 32,809
+  headlines: $0.84, 3 minutes. The step also writes
+  `output/sentiment_<date>.json`, the News sentiment section of the nightly
+  email. VADER's `news_sentiment` is unchanged. Tests:
+  `tests/test_sentiment_engine.py`, `tests/test_email_summary.py`.
+
 ## Conventions
 
 - `data/`, `models/`, `scripts/` are packages (`__init__.py`); the editable
@@ -2397,6 +2417,9 @@ by analyze_stock and gitignored):
 - `ALPACA_API_KEY`, `ALPACA_SECRET_KEY` — optional; the Alpaca **paper**
   account's keys for `scripts/paper_trade.py` (without them `rebalance`
   dry-runs against an empty $100k account at snapshot closes)
+- `SENTIMENT_ENABLED` — `1` turns on the nightly news-sentiment step
+  (default off). It uses `MACRO_ANTHROPIC_API_KEY`, and stops at
+  `SENTIMENT_NIGHTLY_CAP_USD` (default 3) per run date
 - `COINGECKO_API_KEY` — optional; a free CoinGecko "demo" key for
   Investing › Crypto (`data/crypto_client.py`), which lifts the keyless
   ~5-calls-a-minute limit (a night's build drops from ~5 min to ~1)

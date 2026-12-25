@@ -262,8 +262,38 @@ def digest(summary, log_text):
     return d
 
 
-def build(summary, log_text):
-    """(subject, plain-text body) for one run."""
+def _sent_groups(sent):
+    """(heading, rows) for each list that has any."""
+    held = sent.get('portfolio') or []
+    n = sent.get('portfolio_read') or 0
+    return [(h, rows) for h, rows in (
+        ('Your portfolios' + (f' (strongest {len(held)} of {n})' if n > len(held) else ''), held),
+        ('Most positive news', sent.get('positive') or []),
+        ('Most negative news', sent.get('negative') or []),
+        ('Largest change in a week', sent.get('changes') or [])) if rows]
+
+
+def _sent_status(sent):
+    """What was read and what it cost; a run cut short says so."""
+    st = sent.get('stats') or {}
+    out = (f"{st.get('stocks_scored', 0):,} of {sent.get('stocks', 0):,} stocks have a reading; "
+           f"{st.get('headlines_night', 0):,} new headlines read for ${st.get('spent_usd') or 0:.2f}.")
+    if st.get('stocks_not_read'):
+        why = f" ({st['stopped']})" if st.get('stopped') else ''
+        out += f" {st['stocks_not_read']:,} stocks with new headlines were not read{why}."
+    return out
+
+
+SENT_NOTE = ('Reading from -1 (bad news for the business) to +1 (good news). '
+             'Being measured only: it is not part of the composite score.')
+
+
+def _num(v, fmt):
+    return fmt.format(v) if isinstance(v, (int, float)) else '–'
+
+
+def build(summary, log_text, sent=None):
+    """(subject, plain-text body) for one run. *sent*: the run's sentiment report."""
     d = digest(summary, log_text)
     status, rundate, notes = d['status'], d['rundate'], d['notes']
     b = [f"Status: {status.upper()}   run date {rundate}   finished {d['finished']}   total {d['total']}", '']
@@ -287,6 +317,16 @@ def build(summary, log_text):
 
     if d['pa']:
         b += ['YOUR PORTFOLIOS'] + [f'  {ln}' if ln else '' for ln in d['pa']] + ['']
+
+    if sent:
+        b += ['NEWS SENTIMENT', f'  {_sent_status(sent)}', f'  {SENT_NOTE}']
+        for title, rows in _sent_groups(sent):
+            b.append(f'  {title}')
+            for r in rows:
+                b.append(f"    {r['ticker']:<7} {_num(r.get('score'), '{:+.2f}')}  "
+                         f"7d {_num(r.get('change_7d'), '{:+.2f}'):>5}  "
+                         f"{(r.get('story') or {}).get('title') or ''}"[:160].rstrip())
+        b.append('')
 
     b.append('CHECKS')
     if d['gate_lines']:
@@ -494,6 +534,31 @@ def _momentum_html(lines, sp):
     return out
 
 
+def _sentiment_html(sent):
+    small = f'margin:0 0 6px;color:{_MUTED};font-size:12px'
+    out = [f'<p style="{small}">{_e(_sent_status(sent))}</p><p style="{small}">{_e(SENT_NOTE)}</p>']
+    groups = _sent_groups(sent)
+    if not groups:
+        out.append('<p style="margin:0;font-size:13px">No stock had enough news to list.</p>')
+    for title, rows in groups:
+        cells = []
+        for r in rows:
+            story = r.get('story') or {}
+            text = _e(story.get('title') or '')
+            link = str(story.get('link') or '')
+            if text and link.startswith(('https://', 'http://')):
+                text = f'<a href="{html.escape(link)}" style="color:#0969da">{text}</a>'
+            when = f' <span style="color:{_MUTED}">{_e(story["date"])}</span>' if story.get('date') else ''
+            cells.append([f'<b>{_e(r["ticker"])}</b><div style="color:{_MUTED};font-size:11px">'
+                          f'{_e((r.get("company") or "")[:28])}</div>',
+                          _signed(_num(r.get('score'), '{:+.2f}')),
+                          _signed(_num(r.get('change_7d'), '{:+.2f}')),
+                          _num(r.get('composite'), '{:.0f}'), text + when])
+        out.append(f'<div style="margin:14px 0 4px;font-size:13px;font-weight:600">{_e(title)}</div>'
+                   + _table(['Stock', 'News', '7d', 'Score', 'Main story'], cells, ['l', 'r', 'r', 'r', 'l']))
+    return ''.join(out)
+
+
 def _rc_cell(rc):
     if rc == 0:
         return f'<span style="color:{_GREEN}">0</span>'
@@ -502,7 +567,7 @@ def _rc_cell(rc):
     return f'<b style="color:{_RED}">{_e(rc)}</b>'
 
 
-def build_html(summary, log_text):
+def build_html(summary, log_text, sent=None):
     """The rich HTML body for one run: section headers, tables, coloured status."""
     d = digest(summary, log_text)
     status = d['status']
@@ -549,6 +614,10 @@ def build_html(summary, log_text):
     if d['pa']:
         p.append(_h2('Your portfolios'))
         p.append(_portfolios_html(d['pa']))
+
+    if sent:
+        p.append(_h2('News sentiment', 'read by Claude'))
+        p.append(_sentiment_html(sent))
 
     p.append(_h2('Checks'))
     checks = []
@@ -693,11 +762,25 @@ def send(msg, host, port, user, password, attempts=SEND_ATTEMPTS, wait=RETRY_WAI
             time.sleep(wait)
 
 
+def load_sentiment(path):
+    """The run's sentiment_<date>.json, or None (step off, failed or unreadable)."""
+    try:
+        with open(path, encoding='utf-8') as f:
+            doc = json.load(f)
+    except FileNotFoundError:
+        return None
+    except (OSError, ValueError) as exc:
+        print(f'email: cannot read {path}: {exc}; leaving out the sentiment section', file=sys.stderr)
+        return None
+    return doc if isinstance(doc, dict) else None
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
     ap.add_argument('--date', required=True, help='the run date, YYYY-MM-DD')
     ap.add_argument('--summary', help='run_summary JSON (default output/run_summary_<date>.json)')
     ap.add_argument('--log', help='daily log (default ~/Library/Logs/StockModel/daily_<date>.log)')
+    ap.add_argument('--sentiment', help='sentiment JSON (default sentiment_<date>.json beside the summary)')
     ap.add_argument('--to', help='recipient (default EMAIL_TO, else SMTP_USER)')
     ap.add_argument('--print', dest='show', action='store_true', help='print the email instead of sending it')
     ap.add_argument('--html', metavar='PATH', help='also write the HTML body to PATH (to preview it in a browser)')
@@ -720,8 +803,10 @@ def main(argv=None):
     except OSError as exc:
         print(f'email: no log at {log_path} ({exc}); sending the summary alone', file=sys.stderr)
         log_text = ''
-    subject, body = build(summary, log_text)
-    html_body = build_html(summary, log_text)
+    sent = load_sentiment(a.sentiment or os.path.join(os.path.dirname(os.path.abspath(summary_path)),
+                                                      f'sentiment_{a.date}.json'))
+    subject, body = build(summary, log_text, sent)
+    html_body = build_html(summary, log_text, sent)
 
     user = os.environ.get('SMTP_USER', '').strip()
     password = os.environ.get('SMTP_APP_PASSWORD', '').strip()

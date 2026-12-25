@@ -56,6 +56,15 @@ def _dry_run(tmp_path, env_file=None, extra_env=None):
     return re.findall(r'^--- \[(\w+)\]', r.stdout, re.M)
 
 
+def test_sentiment_step_is_off_until_switched_on(tmp_path):
+    (tmp_path / 'a').mkdir()
+    (tmp_path / 'b').mkdir()
+    env = {'SENTIMENT_ENABLED': '0'}
+    assert 'enrich_sentiment' not in _dry_run(tmp_path / 'a', extra_env=env)
+    steps = _dry_run(tmp_path / 'b', extra_env={'SENTIMENT_ENABLED': '1'})
+    assert steps.index('enrich_pipeline') + 1 == steps.index('enrich_sentiment') < steps.index('render')
+
+
 def test_plan_without_secrets_matches_the_old_pipeline_plus_topup(tmp_path):
     steps = _dry_run(tmp_path)
     for absent in ('sec_cache_save', 'price_cache_save', 'db_check', 'publish_cloudflare'):
