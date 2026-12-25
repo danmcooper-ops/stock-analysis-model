@@ -319,6 +319,64 @@ class TestBuildYfinanceShapeCapexDA:
         assert pd.isna(latest['Depreciation And Amortization'])
 
 
+class TestIFRSCapexIntangibles:
+    """IFRS capex is PP&E plus intangible assets bought (spectrum, software,
+    concessions), as Yahoo's capital expenditure is. Vodafone's FY2025 read
+    EUR 4.3B of PP&E alone, without EUR 2.4B of intangibles."""
+
+    @staticmethod
+    def _entries(years_values):
+        return [{'form': '20-F', 'fy': fy, 'fp': 'FY', 'val': val,
+                 'filed': f'{fy + 1}-03-15',
+                 'start': f'{fy}-01-01', 'end': f'{fy}-12-31'}
+                for fy, val in years_values.items()]
+
+    def _capex(self, ifrs):
+        c = _make_client()
+        facts = {'facts': {'ifrs-full': {
+            k: {'units': {'EUR': self._entries(v)}} for k, v in ifrs.items()}}}
+        vals, tax, ccy = c._extract_concept_annual(facts, 'capex', units_key='EUR')
+        assert tax == 'ifrs-full' and ccy == 'EUR'
+        return vals
+
+    def test_intangibles_bought_are_added_to_ppe(self):
+        vals = self._capex({
+            'PurchaseOfPropertyPlantAndEquipmentClassifiedAsInvestingActivities':
+                {2023: 4.5e9, 2024: 4.3e9},
+            'PurchaseOfIntangibleAssetsClassifiedAsInvestingActivities':
+                {2024: 2.4e9},
+        })
+        assert vals == {2023: 4.5e9, 2024: 6.7e9}
+
+    def test_combined_tag_already_holds_intangibles(self):
+        vals = self._capex({
+            'PurchaseOfPropertyPlantAndEquipmentIntangibleAssetsOtherThanGoodwill'
+            'InvestmentPropertyAndOtherNoncurrentAssets': {2024: 1.0e9},
+            'PurchaseOfIntangibleAssets': {2024: 0.3e9},
+        })
+        assert vals == {2024: 1.0e9}
+
+    def test_interest_paid_classification_reaches_the_cash_flow_frame(self, monkeypatch):
+        e = self._entries
+        ifrs = {
+            'Revenue': {2024: 37e9},
+            'ProfitLoss': {2024: 1e9},
+            'CashFlowsFromUsedInOperatingActivities': {2024: 15e9},
+            'PurchaseOfPropertyPlantAndEquipmentClassifiedAsInvestingActivities': {2024: 4.3e9},
+            'PurchaseOfIntangibleAssetsClassifiedAsInvestingActivities': {2024: 2.4e9},
+            'InterestPaidClassifiedAsFinancingActivities': {2024: 2.7e9},
+        }
+        facts = {'facts': {'ifrs-full': {
+            k: {'units': {'USD': e(v)}} for k, v in ifrs.items()}}}
+        c = _make_client()
+        monkeypatch.setattr(c, 'fetch_company_facts', lambda tk: facts)
+        latest = c.build_yfinance_shape('TEST')['cash_flow'].iloc[:, 0]
+        assert latest['Capital Expenditure'] == -6.7e9
+        assert latest['Interest Paid Cff'] == -2.7e9
+        import pandas as pd
+        assert pd.isna(latest['Interest Paid Cfo'])
+
+
 class TestCompanyFactsNotFound:
     """Foreign ADR/12g3-2(b) CIKs 404 on companyfacts every night: remembered
     for the run, while transient failures are still retried."""

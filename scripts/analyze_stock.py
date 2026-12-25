@@ -2175,13 +2175,37 @@ def _period_span_years(index):
         return None
 
 
+def _interest_paid_in_financing(cf):
+    """True when the newest cash-flow column reports interest paid under
+    financing activities and none under operating."""
+    if cf is None or getattr(cf, 'empty', True):
+        return False
+    try:
+        latest = cf[max(cf.columns)]
+    except (TypeError, ValueError):
+        latest = cf.iloc[:, 0]
+
+    def _paid(label):
+        v = latest.get(label) if label in latest.index else None
+        return v is not None and pd.notna(v) and v != 0
+
+    return _paid('Interest Paid Cff') and not _paid('Interest Paid Cfo')
+
+
 def _after_tax_interest(yf_data):
     """Latest-year interest expense × (1 − effective tax rate), or 0.0.
 
     The effective rate is Tax Provision / Pretax Income from the same
     column, clamped to [0, DCF_MAX_TAX_RATE]; DCF_DEFAULT_TAX_RATE when
     either is missing or pretax income is non-positive.
+
+    0.0 as well when the newest cash-flow column has interest paid under
+    financing activities and none under operating, as IFRS allows: operating
+    cash flow is then already before interest, and adding it back would count
+    it twice (Vodafone, 2026-12-25: $1.5B on a $11.2B base).
     """
+    if _interest_paid_in_financing(yf_data.get('cash_flow')):
+        return 0.0
     inc = yf_data.get('income_statement')
     if inc is None or (hasattr(inc, 'empty') and inc.empty):
         inc = yf_data.get('income_stmt')
