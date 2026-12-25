@@ -1,8 +1,10 @@
 """Agent 6, the Judge: tests the readers' evidence and settles it."""
 import json
+from datetime import date
 
 from data.sentiment_engine.evidence import clean_text, domain
 from data.sentiment_engine.schemas import JUDGE_SCHEMA, NOISE_KINDS, valid_event
+from models.sentiment_score import WINDOW_DAYS
 
 MAX_TOKENS = 8000
 
@@ -16,14 +18,19 @@ the candidates, not anything you remember about the company.
 
 Challenge each candidate before accepting it:
 - Does the quote really support the summary, direction and materiality? Correct them if not.
-- Is it about this company and recent, or background, opinion or promotion? Leave it out if so.
+- Is it an event at this company, or background, opinion or promotion? Leave it out if so.
 - Is a company's own upbeat wording being taken as fact? Judge the substance.
-- Do several candidates describe one event? Merge them into one, listing every id.
+- Do several candidates describe one event? Merge them into one, listing every id. \
+Articles often repeat last quarter's results weeks later, so a results or outlook story with no \
+new figures belongs with the original announcement, however different the dates.
+- Is it more than 30 days old? Still list it, with every id that repeats it, so that code can \
+tell old news from new. Leave it out of the overview.
 
 events: the accepted events, each with from_ids (candidate ids it rests on), kind, direction \
 (-2 to 2, effect on the business, 0 if mixed or unclear), materiality (1 minor, 2 meaningful, \
-3 could change the company's outlook; use 3 rarely) and a one-sentence factual summary of at \
-most 25 words.
+3 could change the company's outlook; use 3 rarely), a title of at most 8 words naming what \
+happened (such as: New $1.5 billion share repurchase) and a one-sentence factual summary of at \
+most 25 words that adds to the title.
 overview: two sentences at most on what happened and what is unsettled. State facts. Give no \
 advice, no view on the share price, and no analyst ratings. Write for a reader who sees only \
 this text: never mention candidates, quotes, readers or what the evidence lacks.
@@ -32,8 +39,9 @@ dates or outcomes), one short sentence each. A company disputing a ruling or cla
 conflict. Usually empty."""
 
 
-def settle(reply, candidates):
-    """The Judge's events tied back to their evidence; unsupported ones dropped."""
+def settle(reply, candidates, run_date):
+    """The Judge's events tied back to their evidence. Unsupported ones are
+    dropped, and those first reported before the scoring window."""
     out = []
     events = reply.get('events') if isinstance(reply, dict) else None
     for e in events if isinstance(events, list) else []:
@@ -45,9 +53,13 @@ def settle(reply, candidates):
         summary = clean_text(e.get('summary'))
         if not base or not summary:
             continue
+        day = min(b['date'] for b in base)
+        if (date.fromisoformat(run_date) - date.fromisoformat(day)).days >= WINDOW_DAYS:
+            continue
         out.append({'about': 'company', 'kind': e['kind'], 'direction': e['direction'],
-                    'materiality': e['materiality'], 'date': min(b['date'] for b in base),
-                    'summary': summary, 'sources': list(dict.fromkeys(b['url'] for b in base)),
+                    'materiality': e['materiality'], 'date': day,
+                    'title': clean_text(e.get('title')), 'summary': summary,
+                    'sources': list(dict.fromkeys(b['url'] for b in base)),
                     'quotes': [b['quote'] for b in base]})
     return out
 
@@ -66,8 +78,11 @@ async def judge(client, row, candidates, run_date, *, model):
                                     effort='medium', label=f"{row['ticker']} judge")
     if reply is None:
         return None
+    events = settle(reply, candidates, run_date)
+    if not events:                 # nothing recent held up, so nothing to describe
+        return {'events': [], 'overview': '', 'conflicts': []}
     conflicts = reply.get('conflicts')
-    return {'events': settle(reply, candidates),
+    return {'events': events,
             'overview': clean_overview(reply.get('overview')),
             'conflicts': [c for c in map(clean_text, conflicts if isinstance(conflicts, list) else []) if c][:3]}
 

@@ -6,6 +6,10 @@ Adds, per stock:
   sent_events     int    distinct events behind the score
   sent_deep       dict   web research on ~25 stocks a night: score, events with
                          sources, overview, conflicts (score None: nothing held up)
+  sent_deep_prior dict   the same from the last 7 days, for stocks not researched
+                         tonight. For the report only: never measure it.
+  sent_labels     list   how each headline was labelled and whether it counted.
+                         For the report only.
 
 sent_deep is never blended into sent_score. Its stocks are chosen because their
 news is unusual, so mixing the two would bias any test of the signal.
@@ -39,7 +43,7 @@ if _REPO not in sys.path:
 
 from data.provenance import (append_events, attach_enrichment, enrichment_block,
                              make_event, strip_enrichment)
-from data.sentiment_engine.cache import DEFAULT_PATH, SentimentStore
+from data.sentiment_engine.cache import DEFAULT_PATH, SentimentStore, headline_key
 from data.sentiment_engine.client import AgentClient
 from data.sentiment_engine.filings import FilingsClient
 from data.sentiment_engine.headline_reader import PROMPT_VERSION, read_headlines
@@ -48,7 +52,7 @@ from data.sentiment_engine.scout import pick_stocks
 from data.snapshot_store import (read_snapshot, snapshot_date_from_path,
                                  split_snapshot, sync_snapshot_file, write_snapshot_file)
 from models.portfolio_groups import load_portfolios, membership_index
-from models.sentiment_score import WINDOW_DAYS, score_labels
+from models.sentiment_score import WINDOW_DAYS, is_scored, score_labels
 from scripts.config import (SENTIMENT_CONCURRENCY, SENTIMENT_DEEP_CONCURRENCY,
                             SENTIMENT_DEEP_STOCKS, SENTIMENT_ENABLED,
                             SENTIMENT_HEADLINE_MODEL, SENTIMENT_JUDGE_MODEL,
@@ -57,12 +61,30 @@ from scripts.config import (SENTIMENT_CONCURRENCY, SENTIMENT_DEEP_CONCURRENCY,
 
 logger = logging.getLogger(__name__)
 
-NEW_FIELDS = ('sent_score', 'sent_change_7d', 'sent_events', 'sent_deep')
+NEW_FIELDS = ('sent_score', 'sent_change_7d', 'sent_events', 'sent_deep',
+              'sent_deep_prior', 'sent_labels')
+# How long research stays on a stock's report page.
+PRIOR_DAYS = 7
 NAME = 'sentiment'
 
 REPORT_TOP = 10
 # A list of extremes needs more than one story behind each name.
 REPORT_MIN_EVENTS = 2
+
+
+def row_labels(row, labels):
+    """The labels as the report needs them. A headline still on the row is
+    named by its key alone; a counted one that has left it carries its text."""
+    on_row = {headline_key(h) for h in row.get('news_headlines') or []}
+    out = []
+    for x in labels:
+        counted = is_scored(x)
+        if x['key'] not in on_row and not counted:
+            continue
+        out.append({'key': x['key'], 'kind': x['kind'] if x['about'] == 'company' else x['about'],
+                    'direction': x['direction'], 'counted': counted,
+                    **({} if x['key'] in on_row else {k: x[k] for k in ('date', 'title', 'link')})})
+    return out
 
 
 def score_rows(rows, store, run_date):
@@ -82,6 +104,7 @@ def score_rows(rows, store, run_date):
         res = score_labels(labels, run_date)
         r['sent_score'] = res['score']
         r['sent_events'] = res['events']
+        r['sent_labels'] = row_labels(r, labels)
         prior = week.get(r['ticker'])
         r['sent_change_7d'] = (round(res['score'] - prior, 4)
                                if res['score'] is not None and prior is not None else None)
@@ -181,6 +204,10 @@ async def enrich(rows, store, client, run_date, *, targets=None, deep=0, deep_ti
                 # The headline readings must reach the snapshot regardless.
                 logger.exception('sentiment: web research failed')
                 client.stop('web research failed')
+        by_tk = {r['ticker']: r for r in rows}
+        for t, result in store.recent_research(run_date, PRIOR_DAYS).items():
+            if t in by_tk and 'sent_deep' not in by_tk[t] and result.get('events'):
+                by_tk[t]['sent_deep_prior'] = result
     finally:
         await client.aclose()
     # spent_usd and headlines_night cover the run date, reruns included.

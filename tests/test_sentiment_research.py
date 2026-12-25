@@ -104,7 +104,7 @@ class TestEvidence:
         assert ev.source_of('the company', {'u': PAGE}) is None
 
     def test_noise_advice_and_old_news_are_left_out(self):
-        for bad in (_event(kind='analyst_action'), _event(materiality=0), _event(date='2026-10-01'),
+        for bad in (_event(kind='analyst_action'), _event(materiality=0), _event(date='2026-08-01'),
                     _event(summary='A strong buy after the halt.'), _event(direction=5)):
             assert ev.verified_events({'events': [bad]}, {'u': PAGE}, DAY)[0] == []
 
@@ -112,6 +112,8 @@ class TestEvidence:
         for value in ('2027-01-05', 'Monday', None):
             got, _ = ev.verified_events({'events': [_event(date=value)]}, {'u': PAGE}, DAY, {'u': '2026-12-23'})
             assert got[0]['date'] == '2026-12-23'
+            # No date from the page or the feed: never assumed to be today's news.
+            assert ev.verified_events({'events': [_event(date=value)]}, {'u': PAGE}, DAY) == ([], 1)
 
     def test_junk_reply(self):
         for reply in (None, [], {'events': None}, {'events': ['x', 3]}):
@@ -202,9 +204,24 @@ class TestJudge:
         cands = [_cand(date='2026-12-22'), _cand('https://b.test/1', date='2026-12-21')]
         reply = {'events': [_event(from_ids=[1, 2, 2]), _event(from_ids=[7]), _event(from_ids=[]),
                             _event(from_ids=[1], kind='price_move')]}
-        got = jd.settle(reply, cands)
+        got = jd.settle(reply, cands, DAY)
         assert len(got) == 1
         assert got[0]['date'] == '2026-12-21' and got[0]['sources'] == ['https://a.test/1', 'https://b.test/1']
+
+    def test_a_re_report_of_old_news_is_not_an_event(self):
+        # Last month's results, repeated by an article this week.
+        cands = [_cand(date='2026-12-21'), _cand('https://b.test/1', date='2026-11-19'),
+                 _cand('https://c.test/1', date='2026-11-25')]
+        reply = {'events': [_event(from_ids=[1, 2]), _event(from_ids=[3], title='Trial halted')]}
+        got = jd.settle(reply, cands, DAY)
+        assert [(e['date'], e['title']) for e in got] == [('2026-11-25', 'Trial halted')]
+
+    def test_events_listed_are_always_events_scored(self):
+        from datetime import date, timedelta
+        for age in (29, 30):
+            day = (date.fromisoformat(DAY) - timedelta(days=age)).isoformat()
+            got = jd.settle({'events': [_event(from_ids=[1])]}, [_cand(date=day)], DAY)
+            assert bool(got) == (orch.score_labels(got, DAY, merge=False)['score'] is not None) == (age == 29)
 
     def test_overview_with_advice_is_blanked(self):
         assert jd.clean_overview('Trial halted. Investors should wait.') == ''
@@ -287,6 +304,37 @@ class TestResearch:
                 await asyncio.sleep(60)
         got, c = self._go(Stuck(), store, picks=[('A', 'x'), ('B', 'x')], time_limit_s=0.2)
         assert got == {} and c.stop_reason == 'time limit reached'
+
+
+class TestReportFields:
+    def _enrich(self, store, rows, **kw):
+        from scripts import enrich_sentiment as es
+        return asyncio.run(es.enrich(rows, store, AgentClient(1, sdk_client=SDK()), DAY,
+                                     filings_client=NS(recent=lambda *a: []), **kw))
+
+    def test_last_weeks_research_is_kept_apart(self, store):
+        old = {'score': 0.1, 'events': [_event()], 'as_of': '2026-12-18'}
+        store.save_research('2026-12-18', 'A', old)
+        store.save_research('2026-12-18', 'B', {**old, 'events': []})
+        store.save_research('2026-12-16', 'C', old)
+        rows = [{'ticker': t} for t in 'ABC']
+        self._enrich(store, rows)
+        assert rows[0]['sent_deep_prior'] == old and 'sent_deep' not in rows[0]
+        assert not any('sent_deep_prior' in r for r in rows[1:])
+
+    def test_labels_for_the_page(self, store):
+        from data.sentiment_engine.cache import headline_key
+        from scripts import enrich_sentiment as es
+        here = {'title': 'Here', 'link': 'https://a.test/1', 'date': DAY}
+        base = {**_label(), 'title': 't'}
+        store.add_labels('T', es.PROMPT_VERSION, DAY, [
+            {**base, 'key': headline_key(here)}, {**base, 'key': 'gone', 'title': 'Gone'},
+            {**base, 'key': 'noise', 'kind': 'noise', 'materiality': 0}])
+        rows = [{'ticker': 'T', 'news_headlines': [here]}]
+        self._enrich(store, rows)
+        got = {x['key']: x for x in rows[0]['sent_labels']}
+        assert set(got) == {headline_key(here), 'gone'}
+        assert 'title' not in got[headline_key(here)] and got['gone']['title'] == 'Gone'
 
 
 class TestEnrichSurvivesResearch:
