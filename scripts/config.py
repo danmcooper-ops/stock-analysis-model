@@ -362,6 +362,11 @@ PHASE1_LOCAL_PRICE_MAX_AGE_DAYS = 5
 # than this many SPY trading days means Yahoo has no bars for it — 10 is two
 # weeks, far longer than any single-night download failure.
 CARRY_FORWARD_MAX_PRICE_LAG_BARS = 10
+# Two weeks is too long for a company SEC has also dropped from its ticker
+# list: nine taken over around 2026-12-01 (AES, TECH, VAL, HZO) fell back to
+# yfinance statements and were re-scored on a frozen price. Missing from the
+# list AND more than this many trading days without a bar is enough.
+CARRY_FORWARD_DELISTED_LAG_BARS = 1
 # If more than this share of the priced carry-forward set (and more than the
 # floor in absolute terms) reads as stopped, the price refresh failed rather
 # than that many companies delisting at once: drop nothing and warn.
