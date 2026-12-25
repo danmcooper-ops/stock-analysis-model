@@ -17,10 +17,13 @@ Paths: repo `/Volumes/LaCie/Projects/Workspace Folder` (`$R` below), Python
 `~/.venvs/stock-model/bin/python` (`$PY`), logs `~/Library/Logs/StockModel/`.
 
 ## Schedule
-Desktop-app task `the-daily-triage`, `30 6 * * 2-6` (Tue–Sat 06:30 New York):
-the morning after each weekday run, before `daily-bond-analysis` (07:00). The
-app task is a thin pointer to this file (`../the-daily-triage/SKILL.md`),
-copied, never symlinked, into `~/.claude/scheduled-tasks/the-daily-triage/`.
+launchd job `com.stockmodel.triage` (since 2026-12-26; before that the
+desktop-app task `the-daily-triage`, now disabled), Tue–Sat 06:30 New York:
+the morning after each weekday run, before `daily-bond-analysis` (07:00). It
+starts `launchd_run.py` next to this file, which runs you headless
+(`claude -p`, auto permission mode) on this runbook. If you cannot run or
+write no report, the launcher emails its own `TRIAGE DID NOT RUN` report, so
+a morning is never silent. Its log: `~/Library/Logs/StockModel/triage_launchd.log`.
 
 ## Allowed actions
 - Read anything in the repo and the logs; `git fetch`, `git log`, `gh`,

@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  LIVE on the Mac mini since 2026-12-26: the morning triage runs from launchd,
+  not the Claude app (the app task the-daily-triage is disabled; never have
+  both on, or two triages would each email and could each launch a retry).
+  Tue-Sat 06:30 New York. launchd_run.py runs `claude -p` (auto permission
+  mode) on SKILL.md, and emails a fallback report itself if Claude cannot run.
+  AbandonProcessGroup: the one retry the runbook allows is a detached
+  run_daily.sh, which must outlive this job.
+  Started through the repo's Python: launchd-started /bin/bash cannot read the
+  external LaCie drive. Install:
+    cp scheduled-tasks/daily-triage/com.stockmodel.triage.plist ~/Library/LaunchAgents/
+    launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.stockmodel.triage.plist
+-->
+<plist version="1.0">
+<dict>
+	<key>AbandonProcessGroup</key>
+	<true/>
+	<key>EnvironmentVariables</key>
+	<dict>
+		<key>PATH</key>
+		<string>/Users/dmcooper/.local/bin:/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin</string>
+	</dict>
+	<key>Label</key>
+	<string>com.stockmodel.triage</string>
+	<key>ProcessType</key>
+	<string>Background</string>
+	<key>ProgramArguments</key>
+	<array>
+		<string>/Volumes/LaCie/Projects/Workspace Folder/.venv/bin/python</string>
+		<string>/Volumes/LaCie/Projects/Workspace Folder/scheduled-tasks/daily-triage/launchd_run.py</string>
+	</array>
+	<key>StandardErrorPath</key>
+	<string>/Users/dmcooper/Library/Logs/StockModel/triage_launchd.log</string>
+	<key>StandardOutPath</key>
+	<string>/Users/dmcooper/Library/Logs/StockModel/triage_launchd.log</string>
+	<key>StartCalendarInterval</key>
+	<array>
+		<dict>
+			<key>Hour</key>
+			<integer>6</integer>
+			<key>Minute</key>
+			<integer>30</integer>
+			<key>Weekday</key>
+			<integer>2</integer>
+		</dict>
+		<dict>
+			<key>Hour</key>
+			<integer>6</integer>
+			<key>Minute</key>
+			<integer>30</integer>
+			<key>Weekday</key>
+			<integer>3</integer>
+		</dict>
+		<dict>
+			<key>Hour</key>
+			<integer>6</integer>
+			<key>Minute</key>
+			<integer>30</integer>
+			<key>Weekday</key>
+			<integer>4</integer>
+		</dict>
+		<dict>
+			<key>Hour</key>
+			<integer>6</integer>
+			<key>Minute</key>
+			<integer>30</integer>
+			<key>Weekday</key>
+			<integer>5</integer>
+		</dict>
+		<dict>
+			<key>Hour</key>
+			<integer>6</integer>
+			<key>Minute</key>
+			<integer>30</integer>
+			<key>Weekday</key>
+			<integer>6</integer>
+		</dict>
+	</array>
+	<key>WorkingDirectory</key>
+	<string>/Volumes/LaCie/Projects/Workspace Folder</string>
+</dict>
+</plist>
