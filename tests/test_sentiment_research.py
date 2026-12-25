@@ -183,6 +183,14 @@ class TestFilings:
         got = c._load('0000000012', {'form': '8-K', 'date': DAY, 'acc': '9', 'doc': 'd8k.htm'})
         assert got['url'].endswith('/12/9/dex991.htm') and got['text'] == got['url']
 
+    def test_one_bad_filing_keeps_the_other(self, monkeypatch):
+        c = fl.FilingsClient()
+        monkeypatch.setattr(c._legal, 'get_cik', lambda t: '1')
+        monkeypatch.setattr(c, '_get', lambda url: b'{}')
+        monkeypatch.setattr(c, 'pick', lambda *a: [{'date': 'bad'}, {'date': DAY}])
+        monkeypatch.setattr(c, '_load', lambda cik, f: f if f['date'] == DAY else 1 / 0)
+        assert c.recent('T', DAY) == [{'date': DAY}]
+
     def test_failure_is_an_empty_list(self, monkeypatch):
         c = fl.FilingsClient()
         monkeypatch.setattr(c._legal, 'get_cik', lambda t: 1 / 0)
@@ -260,6 +268,37 @@ class TestResearch:
         c = AgentClient(1, sdk_client=sdk)
         assert asyncio.run(c.with_pages(model='reader', system='s', user='u', schema={}, max_tokens=9)) is None
         assert len(sdk.calls) == MAX_RESUMES + 1
+
+
+    def test_one_stock_failing_costs_only_that_stock(self, store, monkeypatch):
+        real = orch.research_stock
+
+        async def flaky(client, row, *a, **kw):
+            if row['ticker'] == 'T0':
+                raise RuntimeError('odd reply')
+            return await real(client, row, *a, **kw)
+        monkeypatch.setattr(orch, 'research_stock', flaky)
+        got, c = self._go(SDK(), store, picks=[(f'T{i}', 'swing') for i in range(3)])
+        assert set(got) == {'T1', 'T2'} and c.stop_reason is None
+
+    def test_a_stuck_call_ends_at_the_time_limit(self, store):
+        class Stuck(SDK):
+            async def _create(self, **kw):
+                await asyncio.sleep(60)
+        got, c = self._go(Stuck(), store, picks=[('A', 'x'), ('B', 'x')], time_limit_s=0.2)
+        assert got == {} and c.stop_reason == 'time limit reached'
+
+
+class TestEnrichSurvivesResearch:
+    @pytest.mark.parametrize('where', ['pick_stocks', 'research'])
+    def test_headline_scores_are_kept(self, store, monkeypatch, where):
+        from scripts import enrich_sentiment as es
+        store.add_labels('T', es.PROMPT_VERSION, DAY, [{**_label(), 'key': 'k', 'title': 't'}])
+        rows = [{'ticker': 'T'}]
+        monkeypatch.setattr(es, where, lambda *a, **kw: 1 / 0)
+        stats, _ = asyncio.run(es.enrich(rows, store, AgentClient(1, sdk_client=SDK()), DAY, deep=5,
+                                         filings_client=NS(recent=lambda *a: [])))
+        assert rows[0]['sent_score'] > 0 and stats['stopped'] == 'web research failed'
 
 
 def test_prompts_ask_for_no_advice():

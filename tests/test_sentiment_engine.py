@@ -318,3 +318,30 @@ def test_scoring_reads_no_sentiment_field():
     root = os.path.join(os.path.dirname(__file__), '..', 'scripts', 'scoring.py')
     with open(root, encoding='utf-8') as fh:
         assert 'sent_' not in re.sub(r'\w+sent_', '', fh.read())
+
+
+@pytest.mark.parametrize('bad', ['2026-12-2', '2026-13-01', 'Dec 24, 2026', None])
+def test_headline_with_a_bad_date_is_never_read(bad):
+    row = {'ticker': 'T', 'news_headlines': [{'title': 'x', 'link': 'l', 'date': bad}]}
+    assert hr.pending_headlines(row, set()) == []
+
+
+def test_a_broken_store_stops_the_paid_calls(store, monkeypatch):
+    rows = [{'ticker': f'T{i}', 'news_headlines': [{'title': 'x', 'link': 'l', 'date': DAY}]}
+            for i in range(5)]
+    calls = []
+
+    class Client:
+        stop_reason = None
+
+        async def structured(self, **kw):
+            if self.stop_reason:
+                raise hr.RunStopped(self.stop_reason)
+            calls.append(1)
+            return {'labels': []}
+
+        def stop(self, reason):
+            self.stop_reason = reason
+    monkeypatch.setattr(store, 'add_labels', lambda *a: 1 / 0)
+    stats = _read(rows, store, Client(), concurrency=1)
+    assert len(calls) == 1 and stats['stocks_not_read'] == 5

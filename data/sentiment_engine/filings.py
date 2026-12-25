@@ -52,10 +52,17 @@ class FilingsClient:
             if not cik:
                 return []
             subs = json.loads(self._get(f'https://data.sec.gov/submissions/CIK{cik}.json'))
-            return [f for f in (self._load(cik, x) for x in self.pick(subs, run_date)) if f]
+            picked = self.pick(subs, run_date)
         except Exception as e:
             logger.warning('sentiment: SEC filings failed for %s: %s', ticker, e)
             return []
+        out = []
+        for f in picked:
+            try:
+                out.append(self._load(cik, f))
+            except Exception as e:
+                logger.warning('sentiment: %s filing of %s failed: %s', ticker, f['date'], e)
+        return [f for f in out if f]
 
     @staticmethod
     def pick(subs, run_date):

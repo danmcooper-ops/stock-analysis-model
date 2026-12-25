@@ -183,8 +183,8 @@ class AgentClient:
             else:
                 self._fail(f'{label}: API error {getattr(e, "status_code", "?")} ({e})')
             return None
-        except anthropic.APIConnectionError as e:
-            self._fail(f'{label}: connection error ({e})')
+        except anthropic.APIError as e:      # connection, timeout, unreadable reply
+            self._fail(f'{label}: {type(e).__name__} ({e})')
             return None
 
         # Billed whatever the stop reason, so count the cost first.

@@ -137,6 +137,23 @@ def _portfolios():
         return []
 
 
+async def _research(rows, scores, store, client, run_date, deep, deep_tickers, portfolio,
+                    filings_client, time_limit_s):
+    """``(picks, {ticker: result})``, with each result put on its row."""
+    by_tk = {r['ticker']: r for r in rows}
+    labels = {t: store.labels_as_of(t, PROMPT_VERSION, run_date, WINDOW_DAYS) for t in scores}
+    picks = ([(t, 'asked for') for t in deep_tickers if t in by_tk] if deep_tickers else
+             pick_stocks(rows, labels, run_date, deep, portfolio=portfolio,
+                         last_researched=store.last_researched(run_date)))
+    found = await research(
+        client, picks, by_tk, labels, store, run_date, filings_client or FilingsClient(),
+        reader_model=SENTIMENT_READER_MODEL, judge_model=SENTIMENT_JUDGE_MODEL,
+        concurrency=SENTIMENT_DEEP_CONCURRENCY, time_limit_s=time_limit_s)
+    for t, result in found.items():
+        by_tk[t]['sent_deep'] = result
+    return picks, found
+
+
 async def enrich(rows, store, client, run_date, *, targets=None, deep=0, deep_tickers=None,
                  portfolio=(), filings_client=None):
     """Label new headlines for *targets* (default: all), score all rows, then
@@ -154,20 +171,16 @@ async def enrich(rows, store, client, run_date, *, targets=None, deep=0, deep_ti
         # never cost them.
         scores, leads = score_rows(rows, store, run_date)
         store.save_scores(run_date, PROMPT_VERSION, scores)
-        by_tk = {r['ticker']: r for r in rows}
         picks, found = [], {}
         if deep or deep_tickers:
-            labels = {t: store.labels_as_of(t, PROMPT_VERSION, run_date, WINDOW_DAYS) for t in scores}
-            picks = ([(t, 'asked for') for t in deep_tickers if t in by_tk] if deep_tickers else
-                     pick_stocks(rows, labels, run_date, deep, portfolio=portfolio,
-                                 last_researched=store.last_researched(run_date)))
-            found = await research(
-                client, picks, by_tk, labels, store, run_date, filings_client or FilingsClient(),
-                reader_model=SENTIMENT_READER_MODEL, judge_model=SENTIMENT_JUDGE_MODEL,
-                concurrency=SENTIMENT_DEEP_CONCURRENCY,
-                time_limit_s=max(0.0, SENTIMENT_TIME_LIMIT_SEC - (time.monotonic() - started)))
-            for t, result in found.items():
-                by_tk[t]['sent_deep'] = result
+            try:
+                picks, found = await _research(
+                    rows, scores, store, client, run_date, deep, deep_tickers, portfolio, filings_client,
+                    max(0.0, SENTIMENT_TIME_LIMIT_SEC - (time.monotonic() - started)))
+            except Exception:
+                # The headline readings must reach the snapshot regardless.
+                logger.exception('sentiment: web research failed')
+                client.stop('web research failed')
     finally:
         await client.aclose()
     # spent_usd and headlines_night cover the run date, reruns included.
@@ -236,10 +249,10 @@ def main(argv=None):
     with open(report_path, 'w', encoding='utf-8') as fh:
         json.dump(report, fh, ensure_ascii=False, indent=1)
     events = []
-    if stats['stopped'] or stats['stocks_not_read']:
+    if stats['stopped'] or stats['stocks_not_read'] or stats['deep_missed']:
         events.append(make_event('enrichment_skipped', None, NAME, {
             'reason': stats['stopped'] or 'calls_failed',
-            'stocks_not_read': stats['stocks_not_read']}))
+            'stocks_not_read': stats['stocks_not_read'], 'deep_missed': stats['deep_missed']}))
     append_events(os.path.dirname(out_path) or '.', run_date, 'enrich_sentiment', events)
     # Nothing read although there was something to read: let the run log say so.
     return 1 if stats['stocks_with_new'] and not stats['stocks_read'] else 0
