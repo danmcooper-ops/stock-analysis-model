@@ -299,7 +299,7 @@ class TestEnrich:
             monkeypatch.delenv(k, raising=False)
         monkeypatch.setattr(es, 'AgentClient', lambda cap, **kw: AgentClient(cap, sdk_client=FakeSDK(), **kw))
         monkeypatch.setattr(es, '_portfolios', lambda: [])
-        assert es.main([str(snap), '--force', '--store', str(tmp_path / 's' / 'x.sqlite')]) == 0
+        assert es.main([str(snap), '--force', '--deep', '0', '--store', str(tmp_path / 's' / 'x.sqlite')]) == 0
         data = json.loads(snap.read_text(encoding='utf-8'))
         assert [r['ticker'] for r in data['results']] == ['A', 'B']
         assert data['results'][0]['sent_score'] == 0.5

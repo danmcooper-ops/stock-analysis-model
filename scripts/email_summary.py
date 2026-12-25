@@ -276,12 +276,32 @@ def _sent_groups(sent):
 def _sent_status(sent):
     """What was read and what it cost; a run cut short says so."""
     st = sent.get('stats') or {}
+    deep = f" and {st['deep_done']} stocks researched on the web" if st.get('deep_done') else ''
     out = (f"{st.get('stocks_scored', 0):,} of {sent.get('stocks', 0):,} stocks have a reading; "
-           f"{st.get('headlines_night', 0):,} new headlines read for ${st.get('spent_usd') or 0:.2f}.")
+           f"{st.get('headlines_night', 0):,} new headlines read{deep} for ${st.get('spent_usd') or 0:.2f}.")
     if st.get('stocks_not_read'):
         why = f" ({st['stopped']})" if st.get('stopped') else ''
         out += f" {st['stocks_not_read']:,} stocks with new headlines were not read{why}."
+    if st.get('deep_missed'):
+        why = f" ({st['stopped']})" if st.get('stopped') else ''
+        out += f" {st['deep_missed']} chosen for web research were not finished{why}."
     return out
+
+
+DEEP_SHOWN = 8
+
+
+def _deep(sent):
+    """(heading, stocks) for the web-researched stocks shown."""
+    deep = sent.get('deep') or []
+    shown = deep[:DEEP_SHOWN]
+    of = f' (strongest {len(shown)} of {len(deep)})' if len(deep) > len(shown) else ''
+    return f'Read in depth{of}', shown
+
+
+def _site(url):
+    m = re.match(r'https?://(?:www\.)?([^/:]+)', str(url))
+    return m.group(1) if m else ''
 
 
 SENT_NOTE = ('Reading from -1 (bad news for the business) to +1 (good news). '
@@ -326,6 +346,12 @@ def build(summary, log_text, sent=None):
                 b.append(f"    {r['ticker']:<7} {_num(r.get('score'), '{:+.2f}')}  "
                          f"7d {_num(r.get('change_7d'), '{:+.2f}'):>5}  "
                          f"{(r.get('story') or {}).get('title') or ''}"[:160].rstrip())
+        title, deep = _deep(sent)
+        if deep:
+            b.append(f'  {title}')
+        for r in deep:
+            b.append(f"    {r['ticker']:<7} {_num(r.get('deep_score'), '{:+.2f}')}  {r.get('overview') or ''}".rstrip())
+            b += [f'            Sources disagree: {c}' for c in r.get('conflicts') or []]
         b.append('')
 
     b.append('CHECKS')
@@ -538,7 +564,7 @@ def _sentiment_html(sent):
     small = f'margin:0 0 6px;color:{_MUTED};font-size:12px'
     out = [f'<p style="{small}">{_e(_sent_status(sent))}</p><p style="{small}">{_e(SENT_NOTE)}</p>']
     groups = _sent_groups(sent)
-    if not groups:
+    if not groups and not sent.get('deep'):
         out.append('<p style="margin:0;font-size:13px">No stock had enough news to list.</p>')
     for title, rows in groups:
         cells = []
@@ -556,7 +582,30 @@ def _sentiment_html(sent):
                           _num(r.get('composite'), '{:.0f}'), text + when])
         out.append(f'<div style="margin:14px 0 4px;font-size:13px;font-weight:600">{_e(title)}</div>'
                    + _table(['Stock', 'News', '7d', 'Score', 'Main story'], cells, ['l', 'r', 'r', 'r', 'l']))
+    title, deep = _deep(sent)
+    if deep:
+        cells = []
+        for r in deep:
+            facts = ''.join(f'<li>{_e(ev.get("summary") or "")} {_sources(ev.get("sources") or [])}</li>'
+                            for ev in (r.get('events') or [])[:4])
+            split = ''.join(f'<div style="margin-top:4px;color:{_AMBER}">Sources disagree: {_e(c)}</div>'
+                            for c in r.get('conflicts') or [])
+            cells.append([f'<b>{_e(r["ticker"])}</b><div style="color:{_MUTED};font-size:11px">'
+                          f'{_e((r.get("company") or "")[:28])}</div>',
+                          _signed(_num(r.get('deep_score'), '{:+.2f}')),
+                          f'{_e(r.get("overview") or "")}<ul style="margin:4px 0 0;padding-left:18px;'
+                          f'color:{_MUTED}">{facts}</ul>{split}'])
+        out.append(f'<div style="margin:14px 0 4px;font-size:13px;font-weight:600">{_e(title)}</div>'
+                   f'<p style="{small}">Articles, SEC filings and web pages checked by Claude. '
+                   'This reading is separate from the News figure above.</p>'
+                   + _table(['Stock', 'Depth', 'What happened'], cells, ['l', 'r', 'l']))
     return ''.join(out)
+
+
+def _sources(urls):
+    links = [f'<a href="{html.escape(u)}" style="color:#0969da">{_e(_site(u))}</a>'
+             for u in urls if str(u).startswith(('https://', 'http://'))]
+    return f'({", ".join(links)})' if links else ''
 
 
 def _rc_cell(rc):

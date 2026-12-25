@@ -23,6 +23,21 @@ WEB_SEARCH_USD = 0.01
 
 # Failed calls in a row before the run stops trying (after the SDK's retries).
 MAX_CONSECUTIVE_FAILURES = 8
+# A long server-tool turn can pause; resume it at most this often.
+MAX_RESUMES = 2
+
+
+def fetched_pages(content):
+    """``{url: text}`` for each text page web fetch returned in *content*."""
+    pages = {}
+    for block in content:
+        if getattr(block, 'type', None) != 'web_fetch_tool_result':
+            continue
+        res = block.content
+        source = getattr(getattr(res, 'content', None), 'source', None)
+        if getattr(res, 'type', None) == 'web_fetch_result' and getattr(source, 'type', None) == 'text':
+            pages[res.url] = source.data or ''
+    return pages
 
 
 class RunStopped(Exception):
@@ -106,6 +121,45 @@ class AgentClient:
 
         Raises :class:`RunStopped` once the run may make no more calls.
         """
+        reply = await self.with_pages(model=model, system=system, user=user, schema=schema,
+                                      max_tokens=max_tokens, effort=effort, label=label)
+        return reply and reply[0]
+
+    async def with_pages(self, *, model, system, user, schema, max_tokens,
+                         effort='low', label='', tools=()):
+        """``(parsed JSON, {url: page text})`` for a request that may use web
+        tools, or None when it failed. Stops as :meth:`structured` does."""
+        messages, content = [{'role': 'user', 'content': user}], []
+        for _ in range(MAX_RESUMES + 1):
+            response = await self._create(
+                label, model=model, max_tokens=max_tokens,
+                system=[{'type': 'text', 'text': system,
+                         'cache_control': {'type': 'ephemeral'}}],
+                output_config={'effort': effort,
+                               'format': {'type': 'json_schema', 'schema': schema}},
+                messages=messages, **({'tools': list(tools)} if tools else {}))
+            if response is None:
+                return None
+            content += response.content
+            if response.stop_reason != 'pause_turn':
+                break
+            messages = [messages[0], {'role': 'assistant', 'content': list(content)}]
+
+        if response.stop_reason != 'end_turn':
+            self._fail(f'{label}: no usable output ({response.stop_reason})')
+            return None
+        text = next((b.text for b in reversed(response.content)
+                     if getattr(b, 'type', None) == 'text'), None)
+        try:
+            parsed = json.loads(text)
+        except (TypeError, ValueError) as e:
+            self._fail(f'{label}: unparseable output ({e})')
+            return None
+        self._streak = 0
+        return parsed, fetched_pages(content)
+
+    async def _create(self, label, **request):
+        """One API call with the cap, cost and give-up rules. None on failure."""
         if self.stop_reason is None and self.spent >= self.cap_usd:
             self.stop(f'spend cap of ${self.cap_usd:.2f} reached')
         if self.stop_reason is not None:
@@ -113,14 +167,7 @@ class AgentClient:
 
         import anthropic
         try:
-            response = await self._client().messages.create(
-                model=model, max_tokens=max_tokens,
-                system=[{'type': 'text', 'text': system,
-                         'cache_control': {'type': 'ephemeral'}}],
-                output_config={'effort': effort,
-                               'format': {'type': 'json_schema', 'schema': schema}},
-                messages=[{'role': 'user', 'content': user}],
-            )
+            response = await self._client().messages.create(**request)
         except (anthropic.AuthenticationError, anthropic.PermissionDeniedError) as e:
             self.failures += 1
             self.stop(f'API key refused ({type(e).__name__})')
@@ -141,21 +188,9 @@ class AgentClient:
             return None
 
         # Billed whatever the stop reason, so count the cost first.
-        cost = usage_cost(model, response.usage)
+        cost = usage_cost(request['model'], response.usage)
         self.calls += 1
         self.spent += cost
         if self._on_cost:
             self._on_cost(cost)
-
-        if response.stop_reason != 'end_turn':
-            self._fail(f'{label}: no usable output ({response.stop_reason})')
-            return None
-        text = next((b.text for b in reversed(response.content)
-                     if getattr(b, 'type', None) == 'text'), None)
-        try:
-            parsed = json.loads(text)
-        except (TypeError, ValueError) as e:
-            self._fail(f'{label}: unparseable output ({e})')
-            return None
-        self._streak = 0
-        return parsed
+        return response

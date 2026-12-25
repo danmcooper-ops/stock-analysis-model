@@ -202,6 +202,12 @@ SENTIMENT_HEADLINE_MODEL = 'claude-haiku-5-5'
 SENTIMENT_NIGHTLY_CAP_USD = float(os.environ.get('SENTIMENT_NIGHTLY_CAP_USD', 3.0))
 SENTIMENT_CONCURRENCY = int(os.environ.get('SENTIMENT_CONCURRENCY', 12))
 SENTIMENT_TIME_LIMIT_SEC = 1500
+# Web research (articles, SEC filings, at most one search a stock): how many
+# stocks a night, 0 for none. Haiku reads, Sonnet judges the evidence once.
+SENTIMENT_DEEP_STOCKS = int(os.environ.get('SENTIMENT_DEEP_STOCKS', 25))
+SENTIMENT_READER_MODEL = 'claude-haiku-5-5'
+SENTIMENT_JUDGE_MODEL = 'claude-sonnet-5-6'
+SENTIMENT_DEEP_CONCURRENCY = 6
 
 # Post-processing
 BLEND_TRIGGER = 1.5            # DCF > 1.5× multiples-FV triggers blending

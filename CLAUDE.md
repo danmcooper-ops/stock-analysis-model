@@ -2380,6 +2380,19 @@ ruff check .
   `output/sentiment_<date>.json`, the News sentiment section of the nightly
   email. VADER's `news_sentiment` is unchanged. Tests:
   `tests/test_sentiment_engine.py`, `tests/test_email_summary.py`.
+- **Sentiment web research (same package, `sent_deep`):** after the headline
+  scores are saved, a code Scout picks up to `SENTIMENT_DEEP_STOCKS` (25; 0
+  turns it off) stocks with new scoreable news: portfolio holdings, mixed good
+  and bad news, large swings. Haiku reads up to 4 linked articles (web fetch)
+  and recent 8-K/6-K text that our own code fetches from EDGAR; one paid
+  search runs only when those give fewer than 2 sites. `evidence.py` drops any
+  event whose quote is not word for word on a page that request returned.
+  Sonnet judges once per stock and code scores its events. **Never blend
+  `sent_deep` into `sent_score`:** its stocks are picked for unusual news.
+  Pages are untrusted, so readers get no tools but Anthropic's fetch and
+  search. No Reddit/Stocktwits, by decision. Three stocks cost about $0.05 and
+  40 s. Shares the $3 cap and time limit; results are kept per run date, so a
+  resumed night does not pay twice. Tests: `tests/test_sentiment_research.py`.
 
 ## Conventions
 

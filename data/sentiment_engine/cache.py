@@ -6,6 +6,7 @@ only what was known then. ``version`` is the prompt version: bumping it makes
 every old label a miss without deleting it.
 """
 import hashlib
+import json
 import os
 import sqlite3
 from datetime import date, timedelta
@@ -25,6 +26,9 @@ CREATE TABLE IF NOT EXISTS scores (
     score REAL NOT NULL, PRIMARY KEY (run_date, ticker, version));
 CREATE TABLE IF NOT EXISTS spend (
     run_date TEXT PRIMARY KEY, usd REAL NOT NULL, calls INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS research (
+    run_date TEXT NOT NULL, ticker TEXT NOT NULL, result TEXT NOT NULL,
+    PRIMARY KEY (run_date, ticker));
 """
 
 
@@ -99,6 +103,22 @@ class SentimentStore:
         return night, {r['ticker']: r['score'] for r in self._db.execute(
             'SELECT ticker, score FROM scores WHERE run_date = ? AND version = ?',
             (night, version))}
+
+    def save_research(self, run_date, ticker, result):
+        with self._db:
+            self._db.execute('INSERT OR REPLACE INTO research VALUES (?,?,?)',
+                             (run_date, ticker, json.dumps(result)))
+
+    def research_on(self, run_date):
+        """``{ticker: result}`` already bought for this run date."""
+        return {r['ticker']: json.loads(r['result']) for r in self._db.execute(
+            'SELECT ticker, result FROM research WHERE run_date = ?', (run_date,))}
+
+    def last_researched(self, run_date):
+        """``{ticker: latest earlier run date it was researched}``."""
+        return {r['ticker']: r['d'] for r in self._db.execute(
+            'SELECT ticker, MAX(run_date) AS d FROM research WHERE run_date < ? GROUP BY ticker',
+            (run_date,))}
 
     def spent(self, run_date):
         r = self._db.execute('SELECT usd FROM spend WHERE run_date = ?', (run_date,)).fetchone()

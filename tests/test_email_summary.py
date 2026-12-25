@@ -381,3 +381,17 @@ def test_main_picks_up_the_sentiment_file(run_files, tmp_path, monkeypatch):
     monkeypatch.setattr(es, 'send', lambda msg, *a, **k: sent.append(msg))
     assert es.main(run_files) == 0
     assert 'News sentiment' in sent[0].get_content()
+
+
+def test_researched_stocks_show_facts_sources_and_conflicts():
+    deep = {'ticker': 'DEEPY', 'company': 'Deep', 'deep_score': -0.4, 'overview': 'Plant <shut>.',
+            'conflicts': ['One says March, one says April.'],
+            'events': [{'summary': 'Plant closed.', 'sources': ['https://www.a.test/x', 'javascript:1']}]}
+    sent = {**SENT, 'deep': [deep] * 9, 'stats': {**SENT['stats'], 'deep_done': 9, 'deep_missed': 3}}
+    page = es.build_html(SUMMARY, LOG, sent)
+    _, body = es.build(SUMMARY, LOG, sent)
+    assert 'Read in depth (strongest 8 of 9)' in page and 'Plant &lt;shut&gt;.' in page
+    assert '<a href="https://www.a.test/x"' in page and '>a.test</a>' in page and 'javascript:' not in page
+    assert 'Sources disagree: One says March' in page and 'Sources disagree: One says March' in body
+    assert '3 chosen for web research were not finished' in body
+    assert 'read and 9 stocks researched on the web for $' in body
