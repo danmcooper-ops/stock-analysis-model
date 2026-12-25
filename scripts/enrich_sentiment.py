@@ -4,6 +4,11 @@ Adds, per stock:
   sent_score      float  -1..1, recency- and materiality-weighted news events
   sent_change_7d  float  sent_score less the score of about a week earlier
   sent_events     int    distinct events behind the score
+  sent_deep       dict   web research on ~25 stocks a night: score, events with
+                         sources, overview, conflicts (score None: nothing held up)
+
+sent_deep is never blended into sent_score. Its stocks are chosen because their
+news is unusual, so mixing the two would bias any test of the signal.
 
 A stock with no scoreable event keeps sent_score empty (never 0) and
 sent_events 0; one whose headlines were never read has none of the fields.
@@ -18,7 +23,7 @@ A failure here never damages the snapshot: it is rewritten only at the end.
 
 Usage:
     python scripts/enrich_sentiment.py output/results_YYYY-MM-DD.json [out]
-        [--limit N] [--tickers AAPL,MSFT] [--force]
+        [--limit N] [--tickers AAPL,MSFT] [--force] [--deep N | --deep-tickers A,B]
 """
 import argparse
 import asyncio
@@ -26,6 +31,7 @@ import json
 import logging
 import os
 import sys
+import time
 
 _REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if _REPO not in sys.path:
@@ -35,18 +41,23 @@ from data.provenance import (append_events, attach_enrichment, enrichment_block,
                              make_event, strip_enrichment)
 from data.sentiment_engine.cache import DEFAULT_PATH, SentimentStore
 from data.sentiment_engine.client import AgentClient
+from data.sentiment_engine.filings import FilingsClient
 from data.sentiment_engine.headline_reader import PROMPT_VERSION, read_headlines
+from data.sentiment_engine.orchestrator import research
+from data.sentiment_engine.scout import pick_stocks
 from data.snapshot_store import (read_snapshot, snapshot_date_from_path,
                                  split_snapshot, sync_snapshot_file, write_snapshot_file)
 from models.portfolio_groups import load_portfolios, membership_index
 from models.sentiment_score import WINDOW_DAYS, score_labels
-from scripts.config import (SENTIMENT_CONCURRENCY, SENTIMENT_ENABLED,
-                            SENTIMENT_HEADLINE_MODEL, SENTIMENT_NIGHTLY_CAP_USD,
+from scripts.config import (SENTIMENT_CONCURRENCY, SENTIMENT_DEEP_CONCURRENCY,
+                            SENTIMENT_DEEP_STOCKS, SENTIMENT_ENABLED,
+                            SENTIMENT_HEADLINE_MODEL, SENTIMENT_JUDGE_MODEL,
+                            SENTIMENT_NIGHTLY_CAP_USD, SENTIMENT_READER_MODEL,
                             SENTIMENT_TIME_LIMIT_SEC)
 
 logger = logging.getLogger(__name__)
 
-NEW_FIELDS = ('sent_score', 'sent_change_7d', 'sent_events')
+NEW_FIELDS = ('sent_score', 'sent_change_7d', 'sent_events', 'sent_deep')
 NAME = 'sentiment'
 
 REPORT_TOP = 10
@@ -110,6 +121,11 @@ def build_report(rows, leads, portfolios=()):
         'changes': top(changed, lambda r: -abs(r['sent_change_7d'])),
         'portfolio': top(held.values(), lambda r: -abs(r['sent_score'])),
         'portfolio_read': len(held),
+        'deep': [{**_entry(r, None), **{k: r['sent_deep'].get(k) for k in (
+                      'why', 'overview', 'conflicts', 'sources', 'events')},
+                  'deep_score': r['sent_deep']['score']}
+                 for r in sorted((r for r in rows if (r.get('sent_deep') or {}).get('events')),
+                                 key=lambda r: (-abs(r['sent_deep']['score'] or 0), r['ticker']))],
     }
 
 
@@ -121,23 +137,43 @@ def _portfolios():
         return []
 
 
-async def enrich(rows, store, client, run_date, *, targets=None):
-    """Label new headlines for *targets* (default: all), then score all rows.
+async def enrich(rows, store, client, run_date, *, targets=None, deep=0, deep_tickers=None,
+                 portfolio=(), filings_client=None):
+    """Label new headlines for *targets* (default: all), score all rows, then
+    research *deep* stocks on the web (or exactly *deep_tickers*).
 
     Returns ``(stats, lead event by ticker)``.
     """
+    started = time.monotonic()
     try:
         stats = await read_headlines(
             rows if targets is None else targets, store, client, run_date,
             model=SENTIMENT_HEADLINE_MODEL, concurrency=SENTIMENT_CONCURRENCY,
             time_limit_s=SENTIMENT_TIME_LIMIT_SEC)
+        # Scores are saved before the slower research, so its trouble can
+        # never cost them.
+        scores, leads = score_rows(rows, store, run_date)
+        store.save_scores(run_date, PROMPT_VERSION, scores)
+        by_tk = {r['ticker']: r for r in rows}
+        picks, found = [], {}
+        if deep or deep_tickers:
+            labels = {t: store.labels_as_of(t, PROMPT_VERSION, run_date, WINDOW_DAYS) for t in scores}
+            picks = ([(t, 'asked for') for t in deep_tickers if t in by_tk] if deep_tickers else
+                     pick_stocks(rows, labels, run_date, deep, portfolio=portfolio,
+                                 last_researched=store.last_researched(run_date)))
+            found = await research(
+                client, picks, by_tk, labels, store, run_date, filings_client or FilingsClient(),
+                reader_model=SENTIMENT_READER_MODEL, judge_model=SENTIMENT_JUDGE_MODEL,
+                concurrency=SENTIMENT_DEEP_CONCURRENCY,
+                time_limit_s=max(0.0, SENTIMENT_TIME_LIMIT_SEC - (time.monotonic() - started)))
+            for t, result in found.items():
+                by_tk[t]['sent_deep'] = result
     finally:
         await client.aclose()
-    scores, leads = score_rows(rows, store, run_date)
-    store.save_scores(run_date, PROMPT_VERSION, scores)
     # spent_usd and headlines_night cover the run date, reruns included.
-    stats.update(stocks_scored=len(scores),
-                 headlines_night=store.read_on(run_date, PROMPT_VERSION), calls=client.calls, failures=client.failures,
+    stats.update(stocks_scored=len(scores), headlines_night=store.read_on(run_date, PROMPT_VERSION),
+                 deep_done=len(found), deep_missed=sum(t not in found for t, _ in picks),
+                 calls=client.calls, failures=client.failures,
                  spent_usd=round(client.spent, 4), stopped=client.stop_reason)
     return stats, leads
 
@@ -149,6 +185,8 @@ def main(argv=None):
     ap.add_argument('--limit', type=int, help='read only the first N stocks')
     ap.add_argument('--tickers', help='read only these, comma separated')
     ap.add_argument('--force', action='store_true', help='run even when switched off')
+    ap.add_argument('--deep', type=int, default=SENTIMENT_DEEP_STOCKS, help='stocks to research on the web')
+    ap.add_argument('--deep-tickers', help='research exactly these, comma separated')
     ap.add_argument('--store', default=DEFAULT_PATH, help='label store (SQLite)')
     ap.add_argument('--cap', type=float, default=SENTIMENT_NIGHTLY_CAP_USD,
                     help='dollar cap for this run date')
@@ -173,6 +211,7 @@ def main(argv=None):
     elif args.limit:
         targets = rows[:args.limit]
 
+    portfolios = _portfolios()
     store = SentimentStore(args.store)
     try:
         client = AgentClient(args.cap, spent_before=store.spent(run_date),
@@ -180,7 +219,10 @@ def main(argv=None):
         if not client.available:
             print('[enrich_sentiment] no MACRO_ANTHROPIC_API_KEY (or ANTHROPIC_API_KEY); skipping')
             return 1
-        stats, leads = asyncio.run(enrich(rows, store, client, run_date, targets=targets))
+        stats, leads = asyncio.run(enrich(rows, store, client, run_date, targets=targets, deep=args.deep,
+            deep_tickers=[t.strip().upper() for t in (args.deep_tickers or '').split(',') if t.strip()],
+            portfolio=membership_index(portfolios, rows),
+            filings_client=FilingsClient(os.environ.get('SEC_EMAIL'))))
     finally:
         store.close()
 
@@ -189,7 +231,7 @@ def main(argv=None):
     write_snapshot_file(out_path, data)
     sync_snapshot_file(out_path, data=data)
     report = {'run_date': run_date, 'prompt_version': PROMPT_VERSION, 'stocks': len(rows),
-              'stats': stats, **build_report(rows, leads, _portfolios())}
+              'stats': stats, **build_report(rows, leads, portfolios)}
     report_path = os.path.join(os.path.dirname(out_path) or '.', f'sentiment_{run_date}.json')
     with open(report_path, 'w', encoding='utf-8') as fh:
         json.dump(report, fh, ensure_ascii=False, indent=1)

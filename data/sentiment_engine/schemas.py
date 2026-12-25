@@ -56,3 +56,29 @@ def valid_label(label):
             and label.get('kind') in KINDS
             and is_int(label.get('direction')) and label['direction'] in DIRECTIONS
             and is_int(label.get('materiality')) and label['materiality'] in MATERIALITIES)
+
+
+def _object(**props):
+    return {'type': 'object', 'properties': props, 'required': list(props),
+            'additionalProperties': False}
+
+
+_EVENT = {
+    'kind': {'type': 'string', 'enum': list(KINDS)},
+    'direction': {'type': 'integer', 'enum': list(DIRECTIONS)},
+    'materiality': {'type': 'integer', 'enum': list(MATERIALITIES)},
+}
+# What a reader returns: events, each resting on words copied from the page.
+READER_SCHEMA = _object(events={'type': 'array', 'items': _object(
+    **_EVENT, date={'type': 'string'}, summary={'type': 'string'}, quote={'type': 'string'})})
+JUDGE_SCHEMA = _object(
+    events={'type': 'array', 'items': _object(
+        from_ids={'type': 'array', 'items': {'type': 'integer'}}, **_EVENT,
+        summary={'type': 'string'})},
+    overview={'type': 'string'},
+    conflicts={'type': 'array', 'items': {'type': 'string'}})
+
+
+def valid_event(event):
+    """True when the fields shared with a headline label are in vocabulary."""
+    return isinstance(event, dict) and valid_label({**event, 'id': 0, 'about': 'company'})

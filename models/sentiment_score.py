@@ -51,17 +51,19 @@ def distinct_events(labels):
     return [{**g['best'], 'stories': g['stories']} for g in groups]
 
 
-def score_labels(labels, as_of):
+def score_labels(labels, as_of, merge=True):
     """``{'score', 'events', 'lead'}`` as of an ISO date.
 
     ``lead`` is the event that moves the score most in the direction it ends
     up (None when every event is neutral): the story to show beside it.
+    ``merge=False`` takes the labels as already distinct events.
 
     ``score`` is None when nothing scoreable happened: no news is an absent
     reading, not a neutral one.
     """
     end = date.fromisoformat(as_of)
-    events = [e for e in distinct_events(labels)
+    distinct = distinct_events(labels) if merge else [x for x in labels if is_scored(x)]
+    events = [e for e in distinct
               if 0 <= (end - date.fromisoformat(e['date'])).days < WINDOW_DAYS]
     if not events:
         return {'score': None, 'events': 0, 'lead': None}
