@@ -80,9 +80,9 @@ On the **mini**:
       `brew install python@3.13`), and log git in to GitHub
       (`brew install gh && gh auth login`).
 - [ ] Get `bootstrap_mini.sh` onto the mini. It's in the pack's repo, or
-      clone first: `git clone https://github.com/danmcooper-ops/stock-analysis-model.git "$HOME/Projects/Workspace Folder"`.
+      clone first: `git clone https://github.com/danmcooper-ops/stock-analysis-model.git "/Volumes/LaCie/Projects/Workspace Folder"`.
       Then run
-      `bash "$HOME/Projects/Workspace Folder/scheduled-tasks/mac-mini/bootstrap_mini.sh" --transfer ~/StockModelTransfer`.
+      `bash "/Volumes/LaCie/Projects/Workspace Folder/scheduled-tasks/mac-mini/bootstrap_mini.sh" --transfer ~/StockModelTransfer`.
       It works through sections 2 and 3. Fix what it reports and re-run until
       the summary reads `0 to fix`.
 - [ ] Import the portfolio export:
@@ -127,7 +127,7 @@ On the **mini**:
 
 Follow `RECOVERY.md` → **Rebuild**, steps 1–5, as written:
 
-- [ ] Clone to `~/Projects/Workspace Folder`. The scripts find the repo from
+- [ ] Clone to `/Volumes/LaCie/Projects/Workspace Folder`. The scripts find the repo from
       their own path. The runbooks (`daily-stock-analysis/SKILL.md`,
       `weekly-backtest/SKILL.md`) and the weekly plist use that path, so a
       different one means editing them.

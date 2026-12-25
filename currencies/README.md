@@ -242,11 +242,11 @@ loses nothing. The commit is built with git plumbing on a private index, so
 the checkout is never touched, and an unchanged history makes no commit. It
 pushes with the Mac's existing GitHub credentials (`gh auth login`).
 
-Mac setup: clone to `~/Projects/Currency-Screener-` (off iCloud) with a
+Mac setup: clone to `/Volumes/LaCie/Projects/Currency-Screener-` (off iCloud) with a
 Python ≥ 3.11 installed; there are no dependencies to install. Dry run with
 `scheduled-tasks/daily-check/mac_run.sh --wait-min 0`, then create the app
 task with the prompt "Follow scheduled-tasks/daily-check/SKILL.md in
-~/Projects/Currency-Screener-". Only after its first clean run, disable the
+/Volumes/LaCie/Projects/Currency-Screener-". Only after its first clean run, disable the
 cloud routine "Daily Currency Screener" (disable, not delete, so it can be
 turned back on); never run both.
 

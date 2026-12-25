@@ -1,6 +1,6 @@
 # Recovering the local working copy
 
-What to do when `~/Projects/Workspace Folder` has been deleted, moved, renamed
+What to do when `/Volumes/LaCie/Projects/Workspace Folder` has been deleted, moved, renamed
 or restored from a backup — the routines stop working because every path in
 `daily-stock-analysis`, `publish-stock-report` and `weekly-backtest` is
 absolute, and the desktop app's task points at that directory by absolute
@@ -57,8 +57,8 @@ different path means editing all three `SKILL.md` files.
 ```bash
 mkdir -p "$HOME/Projects"
 git clone https://github.com/danmcooper-ops/stock-analysis-model.git \
-  "$HOME/Projects/Workspace Folder"
-cd "$HOME/Projects/Workspace Folder"
+  "/Volumes/LaCie/Projects/Workspace Folder"
+cd "/Volumes/LaCie/Projects/Workspace Folder"
 ```
 
 ### 2. Recreate the two worktrees
@@ -83,7 +83,7 @@ checkout):
 ```bash
 VENV="$HOME/.venvs/stock-model"
 /Library/Frameworks/Python.framework/Versions/3.14/bin/python3.14 -m venv "$VENV"
-cd "$HOME/Projects/Workspace Folder"
+cd "/Volumes/LaCie/Projects/Workspace Folder"
 "$VENV/bin/pip" install -r requirements.txt 'pytest~=9.1' 'pytest-cov~=7.0' 'hypothesis~=6.165' 'ruff~=0.16'
 ```
 
@@ -100,7 +100,7 @@ file ("symlink detected before open; refusing to open").
 
 ```bash
 mkdir -p ~/.claude/scheduled-tasks/the-stock-analysis-model
-cp "$HOME/Projects/Workspace Folder/scheduled-tasks/the-stock-analysis-model/SKILL.md" \
+cp "/Volumes/LaCie/Projects/Workspace Folder/scheduled-tasks/the-stock-analysis-model/SKILL.md" \
    ~/.claude/scheduled-tasks/the-stock-analysis-model/SKILL.md
 ```
 
@@ -113,14 +113,14 @@ Not recoverable — write it from your password manager, or re-issue each key.
 contact); the rest degrade gracefully.
 
 ```bash
-cat > "$HOME/Projects/Workspace Folder/.env" <<'ENV'
+cat > "/Volumes/LaCie/Projects/Workspace Folder/.env" <<'ENV'
 SEC_EMAIL=
 FMP_API_KEY=
 TIINGO_API_KEY=
 FINNHUB_API_KEY=
 MACRO_ANTHROPIC_API_KEY=
 ENV
-chmod 600 "$HOME/Projects/Workspace Folder/.env"
+chmod 600 "/Volumes/LaCie/Projects/Workspace Folder/.env"
 ```
 
 Without `MACRO_ANTHROPIC_API_KEY` (or the older `ANTHROPIC_API_KEY`, still
@@ -136,7 +136,7 @@ empty directory it fetches the four benchmarks and nothing else — and the
 report silently loses its price charts and Yesterday's Rating.
 
 ```bash
-PYTHON="$HOME/.venvs/stock-model/bin/python"; SSL_CERT_FILE=$("$PYTHON" -m certifi); export SSL_CERT_FILE; cd "$HOME/Projects/Workspace Folder"; "$PYTHON" scripts/download_prices.py --output-dir output/prices --universe us
+PYTHON="$HOME/.venvs/stock-model/bin/python"; SSL_CERT_FILE=$("$PYTHON" -m certifi); export SSL_CERT_FILE; cd "/Volumes/LaCie/Projects/Workspace Folder"; "$PYTHON" scripts/download_prices.py --output-dir output/prices --universe us
 ```
 
 Several hours for ~7–10k tickers at the 0.35 s inter-request delay. Without
@@ -146,7 +146,7 @@ so it is safe to interrupt and re-run until it completes.
 ### 7. Rebuild the DuckDB index from the archive
 
 ```bash
-PYTHON="$HOME/.venvs/stock-model/bin/python"; cd "$HOME/Projects/Workspace Folder"; "$PYTHON" scripts/ingest_snapshots.py --results-dir .claude/worktrees/snapshots-data --db output/snapshots.duckdb
+PYTHON="$HOME/.venvs/stock-model/bin/python"; cd "/Volumes/LaCie/Projects/Workspace Folder"; "$PYTHON" scripts/ingest_snapshots.py --results-dir .claude/worktrees/snapshots-data --db output/snapshots.duckdb
 ```
 
 `--db` matters: without it the store is written beside the snapshots, inside
@@ -160,7 +160,7 @@ just slower.
 ## Check it worked
 
 ```bash
-cd "$HOME/Projects/Workspace Folder"
+cd "/Volumes/LaCie/Projects/Workspace Folder"
 diff -q ~/.claude/scheduled-tasks/the-stock-analysis-model/SKILL.md \
   scheduled-tasks/the-stock-analysis-model/SKILL.md          # task copy current
 git worktree list                                          # three worktrees
@@ -176,7 +176,7 @@ S&P 500 + Dow universe instead of `us`, a few hundred tickers rather than
 full nightly run; don't rely on a second copy of that figure here):
 
 ```bash
-PYTHON="$HOME/.venvs/stock-model/bin/python"; SSL_CERT_FILE=$("$PYTHON" -m certifi); export SSL_CERT_FILE; cd "$HOME/Projects/Workspace Folder"; "$PYTHON" scripts/analyze_stock.py --prices-dir output/prices
+PYTHON="$HOME/.venvs/stock-model/bin/python"; SSL_CERT_FILE=$("$PYTHON" -m certifi); export SSL_CERT_FILE; cd "/Volumes/LaCie/Projects/Workspace Folder"; "$PYTHON" scripts/analyze_stock.py --prices-dir output/prices
 ```
 
 If that produces `output/results_<today>.json` and the matching HTML, the

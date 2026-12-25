@@ -21,11 +21,16 @@
     <string>com.stockmodel.livemarkets</string>
     <key>ProgramArguments</key>
     <array>
-        <string>/bin/bash</string>
-        <string>/Users/dmcooper/Projects/Workspace Folder/scheduled-tasks/live-markets/mac_run.sh</string>
+        <!-- Started through the repo's Python, not /bin/bash: on the external
+             LaCie drive macOS grants removable-volume access per program, and
+             Python has it while /bin/bash does not (bash got "Operation not
+             permitted", exit 126). -->
+        <string>/Volumes/LaCie/Projects/Workspace Folder/.venv/bin/python</string>
+        <string>-c</string>
+        <string>import subprocess,sys; sys.exit(subprocess.call(['/bin/bash','scheduled-tasks/live-markets/mac_run.sh']))</string>
     </array>
     <key>WorkingDirectory</key>
-    <string>/Users/dmcooper/Projects/Workspace Folder</string>
+    <string>/Volumes/LaCie/Projects/Workspace Folder</string>
     <key>StartCalendarInterval</key>
     <array>
         <dict><key>Weekday</key><integer>1</integer><key>Hour</key><integer>9</integer><key>Minute</key><integer>25</integer></dict>

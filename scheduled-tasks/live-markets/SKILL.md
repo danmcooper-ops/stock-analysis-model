@@ -10,7 +10,7 @@ description: Start the day's 15-minute live Markets board loop for the iOS app.
 Unattended weekday run (09:25 New York). Work autonomously; never pause.
 
 1. Run `scheduled-tasks/live-markets/mac_run.sh` from the repo root
-   (`/Users/dmcooper/Projects/Workspace Folder`) in the foreground. It returns
+   (`/Volumes/LaCie/Projects/Workspace Folder`) in the foreground. It returns
    within seconds: it starts `scripts/live_markets.py --loop` detached, which
    rebuilds the Macro Markets board from Yahoo every 15 minutes from 09:30 to
    16:15 ET, with every company's latest price, uploads both to the

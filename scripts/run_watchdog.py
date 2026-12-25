@@ -164,7 +164,7 @@ def verdict(day, summary_exists, starts, holder):
 
 
 def build_email(day, kind, headline, log_tail, app_lines):
-    rerun = f'cd "$HOME/Projects/Workspace Folder"; scripts/run_daily.sh --date {day}'
+    rerun = f'cd "/Volumes/LaCie/Projects/Workspace Folder"; scripts/run_daily.sh --date {day}'
     subject = {
         'not_started': f'Stock model: {day} run DID NOT START',
         'died': f'Stock model: {day} run DID NOT FINISH',

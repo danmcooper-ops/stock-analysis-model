@@ -1428,7 +1428,7 @@ ruff check .
   came with the Bonds vs Stocks view this replaced. Tests:
   `tests/test_report_bond_tab.py`.
 - **Bond price history for the iOS app (`scripts/publish_bond_history.py`,
-  2026-11-23):** the bond repo (`~/Projects/bond-analysis-model`, its PR #4;
+  2026-11-23):** the bond repo (`/Volumes/LaCie/Projects/bond-analysis-model`, its PR #4;
   `BOND_HISTORY_DIR` overrides `output/history/`) keeps three history tables:
   observed N-PORT fund marks (monthly, ~60 days behind), observed FedInvest
   Treasury prices (daily) and the bond model's own modelled

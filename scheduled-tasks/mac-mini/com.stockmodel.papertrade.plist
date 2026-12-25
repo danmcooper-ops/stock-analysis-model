@@ -20,12 +20,12 @@
     <string>com.stockmodel.papertrade</string>
     <key>ProgramArguments</key>
     <array>
-        <string>/Users/dmcooper/Projects/Workspace Folder/.venv/bin/python</string>
-        <string>/Users/dmcooper/Projects/Workspace Folder/scripts/paper_trade.py</string>
+        <string>/Volumes/LaCie/Projects/Workspace Folder/.venv/bin/python</string>
+        <string>/Volumes/LaCie/Projects/Workspace Folder/scripts/paper_trade.py</string>
         <string>tick</string>
     </array>
     <key>WorkingDirectory</key>
-    <string>/Users/dmcooper/Projects/Workspace Folder</string>
+    <string>/Volumes/LaCie/Projects/Workspace Folder</string>
     <key>StartCalendarInterval</key>
     <array>
         <dict><key>Weekday</key><integer>1</integer><key>Hour</key><integer>9</integer><key>Minute</key><integer>45</integer></dict>

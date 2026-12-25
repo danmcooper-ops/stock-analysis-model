@@ -10,7 +10,7 @@ confirmation.
 The runbook lives in the repo, version-controlled, so that it changes with the
 code it drives. Read it now and follow it exactly, from Step 1 to the end:
 
-    /Users/dmcooper/Projects/Workspace Folder/scheduled-tasks/daily-stock-analysis/SKILL.md
+    /Volumes/LaCie/Projects/Workspace Folder/scheduled-tasks/daily-stock-analysis/SKILL.md
 
 In short, it has you:
 1. Launch `scripts/run_daily.sh` **detached** (its own session via `setsid`,

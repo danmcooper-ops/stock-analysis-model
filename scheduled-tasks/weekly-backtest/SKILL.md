@@ -58,7 +58,7 @@ never overlap.
 
 **1a. Should this firing run?** Run this as one foreground Bash call:
 ```
-cd "$HOME/Projects/Workspace Folder"; echo "now: $(TZ=America/New_York date '+%F %A %H:%M')"; pgrep -fl 'run_daily\.sh|analyze_stock\.py' || echo "nightly: not running"; .venv/bin/python scripts/check_eod_delivery.py --repo danmcooper-ops/stock-analysis-model --kind weekly --max-age-days 5; echo "weekly-check rc=$?"
+cd "/Volumes/LaCie/Projects/Workspace Folder"; echo "now: $(TZ=America/New_York date '+%F %A %H:%M')"; pgrep -fl 'run_daily\.sh|analyze_stock\.py' || echo "nightly: not running"; .venv/bin/python scripts/check_eod_delivery.py --repo danmcooper-ops/stock-analysis-model --kind weekly --max-age-days 5; echo "weekly-check rc=$?"
 ```
 - **Sunday** (New York): always run. Go to 1b.
 - **Any other day** (a catch-up), run only when all three hold:
@@ -83,7 +83,7 @@ disposable loop — the same pattern as the daily runbook.
 
 **1b. Launch:** run this as one ordinary **foreground** Bash call. It returns at once:
 ```
-cd "$HOME/Projects/Workspace Folder"; W="$HOME/Library/Application Support/StockModel/backtest"; L="$W/.weekly.lock"; P="$(cat "$L" 2>/dev/null)"; if [ -n "$P" ] && ps -p "$P" -o command= 2>/dev/null | grep -q 'mac_run\.sh'; then echo "ALREADY RUNNING pid $P"; else R="$(TZ=America/New_York date +%F)"; mkdir -p "$HOME/Library/Logs/StockModel"; RUNDATE="$R" perl -MPOSIX=setsid -e 'setsid() or die "setsid: $!"; exec @ARGV or die "exec: $!"' nohup scheduled-tasks/weekly-backtest/mac_run.sh </dev/null >>"$HOME/Library/Logs/StockModel/weekly_launch.out" 2>&1 & echo "LAUNCHED pid $! RUNDATE $R at $(date '+%F %T')"; fi
+cd "/Volumes/LaCie/Projects/Workspace Folder"; W="$HOME/Library/Application Support/StockModel/backtest"; L="$W/.weekly.lock"; P="$(cat "$L" 2>/dev/null)"; if [ -n "$P" ] && ps -p "$P" -o command= 2>/dev/null | grep -q 'mac_run\.sh'; then echo "ALREADY RUNNING pid $P"; else R="$(TZ=America/New_York date +%F)"; mkdir -p "$HOME/Library/Logs/StockModel"; RUNDATE="$R" perl -MPOSIX=setsid -e 'setsid() or die "setsid: $!"; exec @ARGV or die "exec: $!"' nohup scheduled-tasks/weekly-backtest/mac_run.sh </dev/null >>"$HOME/Library/Logs/StockModel/weekly_launch.out" 2>&1 & echo "LAUNCHED pid $! RUNDATE $R at $(date '+%F %T')"; fi
 ```
 - There is no `git pull` here: the daily run fast-forwards `main` every
   weeknight, and the job reads its scripts from this checkout.
