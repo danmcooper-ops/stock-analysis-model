@@ -1,16 +1,18 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <!--
-  NOT LOADED. Since 2026-10-11 the weekly backtest runs from the Claude
-  desktop app's task the-weekly-backtest (weekly-backtest/SKILL.md), which
-  also writes the summary. This plist is the app-free alternative (no
-  summary); never load it while that task is enabled.
-  Weekly backtest on a Mac (../MAC-MINI-SETUP.md section 6). Install:
+  LIVE on the Mac mini since 2026-12-27: the weekly backtest runs from launchd,
+  not the Claude app (the app task the-weekly-backtest is disabled; never have
+  both on, or two runs would both commit to data/snapshots).
+  Sundays 09:45 New York; a missed Sunday fires once when the Mac wakes, and
+  launchd_run.py decides whether that catch-up runs, runs mac_run.sh, and
+  retries once on Yahoo throttling. mac_run.sh emails the outcome.
+  Started through the repo's Python, not /bin/bash: on the external LaCie drive
+  macOS grants removable-volume access per program, and bash lacks it.
+  Install:
     cp scheduled-tasks/weekly-backtest/com.stockmodel.weekly.plist ~/Library/LaunchAgents/
     launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.stockmodel.weekly.plist
-  Runs the repo's mac_run.sh in place (no copy to edit separately). The path
-  assumes the checkout at /Volumes/LaCie/Projects/Workspace Folder; edit both strings if
-  it lives elsewhere. Only load it after pausing the cloud weekly Routine.
+  The paths assume the checkout at /Volumes/LaCie/Projects/Workspace Folder.
 -->
 <plist version="1.0">
 <dict>
@@ -18,19 +20,21 @@
     <string>com.stockmodel.weekly</string>
     <key>ProgramArguments</key>
     <array>
-        <string>/bin/bash</string>
-        <string>/Volumes/LaCie/Projects/Workspace Folder/scheduled-tasks/weekly-backtest/mac_run.sh</string>
+        <string>/Volumes/LaCie/Projects/Workspace Folder/.venv/bin/python</string>
+        <string>/Volumes/LaCie/Projects/Workspace Folder/scheduled-tasks/weekly-backtest/launchd_run.py</string>
     </array>
+    <key>WorkingDirectory</key>
+    <string>/Volumes/LaCie/Projects/Workspace Folder</string>
     <key>StartCalendarInterval</key>
     <dict>
         <key>Weekday</key><integer>0</integer>
-        <key>Hour</key><integer>20</integer>
-        <key>Minute</key><integer>0</integer>
+        <key>Hour</key><integer>9</integer>
+        <key>Minute</key><integer>45</integer>
     </dict>
     <key>StandardOutPath</key>
-    <string>/Users/dmcooper/Library/Logs/StockModel/launchd_weekly.out</string>
+    <string>/Users/dmcooper/Library/Logs/StockModel/weekly_launchd.log</string>
     <key>StandardErrorPath</key>
-    <string>/Users/dmcooper/Library/Logs/StockModel/launchd_weekly.err</string>
+    <string>/Users/dmcooper/Library/Logs/StockModel/weekly_launchd.log</string>
     <key>ProcessType</key>
     <string>Background</string>
 </dict>
