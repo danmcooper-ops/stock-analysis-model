@@ -991,8 +991,43 @@ class SECXBRLClient:
                 facts_json, tags, units_key=ccy, taxonomy_key=taxonomy_key,
                 tie_break=tie_break, fallback_min_year=fallback_min_year)
             if vals:
+                if concept == 'capex' and taxonomy_key == 'ifrs-full':
+                    vals = self._add_ifrs_intangibles(facts_json, vals, tags, ccy,
+                                                      fallback_min_year)
                 return vals, taxonomy_key, ccy
         return {}, None, ccy
+
+    # IFRS files spectrum, software, concession assets, broadcast and player
+    # rights as intangible assets, bought on their own investing line beside
+    # PP&E. Yahoo's capital expenditure is the two together.
+    _IFRS_INTANGIBLES_BOUGHT = ('PurchaseOfIntangibleAssetsClassifiedAsInvestingActivities',
+                                'PurchaseOfIntangibleAssets')
+    # Already PP&E plus intangibles (SAP): nothing to add to it.
+    _IFRS_CAPEX_WITH_INTANGIBLES = (
+        'PurchaseOfPropertyPlantAndEquipmentIntangibleAssetsOtherThanGoodwill'
+        'InvestmentPropertyAndOtherNoncurrentAssets')
+
+    def _add_ifrs_intangibles(self, facts_json, vals, tags, ccy, fallback_min_year):
+        """IFRS capex per year plus intangible assets bought that year.
+
+        Only the years whose capex is a PP&E tag get the addition: a year read
+        from the combined PP&E-and-intangibles tag has it already. Vodafone's
+        FY2025 was EUR 4.3B of PP&E without EUR 2.4B of spectrum and software,
+        so its free cash flow came out about a third too high.
+        """
+        ppe_tags = [t for t in tags if t != self._IFRS_CAPEX_WITH_INTANGIBLES]
+        ppe = self._extract_annual_values(
+            facts_json, ppe_tags, units_key=ccy, taxonomy_key='ifrs-full',
+            fallback_min_year=fallback_min_year)
+        bought = self._extract_annual_values(
+            facts_json, list(self._IFRS_INTANGIBLES_BOUGHT), units_key=ccy,
+            taxonomy_key='ifrs-full')
+        out = dict(vals)
+        for y, v in vals.items():
+            extra = bought.get(y)
+            if extra and extra > 0 and y in ppe and ppe[y] == v:
+                out[y] = v + extra
+        return out
 
     # Capital spending filed on its own cash-flow line, beside or instead of
     # PP&E. Tags within an entry are alternatives, first wins: for oil and gas
@@ -1975,6 +2010,16 @@ class SECXBRLClient:
         dividends     = _ann('dividends_paid')
         buybacks      = _ann('buybacks')
         issuance      = _ann('share_issuance')
+        # Where an IFRS filer puts the interest it paid: operating or
+        # financing activities are both allowed. Under financing, operating
+        # cash flow is already before interest, and the DCF must not add
+        # interest back to it a second time (_after_tax_interest).
+        int_paid_fin  = self._extract_annual_values(
+            facts, ['InterestPaidClassifiedAsFinancingActivities'],
+            units_key=reporting_ccy, taxonomy_key='ifrs-full')
+        int_paid_op   = self._extract_annual_values(
+            facts, ['InterestPaidClassifiedAsOperatingActivities'],
+            units_key=reporting_ccy, taxonomy_key='ifrs-full')
 
         # Balance sheet (point-in-time concepts). Their entries in XBRL only
         # carry end dates, no durations — _extract_annual_values' duration
@@ -2056,7 +2101,8 @@ class SECXBRLClient:
         if reporting_ccy != 'USD':
             _flows = [revenue, net_income, op_income, gross_profit,
                       interest_exp, tax_provision, pretax_income, op_cf, capex,
-                      d_and_a, sbc, dividends, buybacks, issuance]
+                      d_and_a, sbc, dividends, buybacks, issuance,
+                      int_paid_fin, int_paid_op]
             _stocks = [equity, cash, cash_incl, st_inv, cash_sti, minority,
                        preferred, assets, curr_assets, curr_liabs, liabilities,
                        ret_earnings, goodwill, intangibles, debt]
@@ -2208,6 +2254,8 @@ class SECXBRLClient:
                 'Common Stock Dividend Paid':    _neg(dividends.get(y)),
                 'Repurchase Of Capital Stock':   _neg(buybacks.get(y)),
                 'Issuance Of Capital Stock':     issuance.get(y),
+                'Interest Paid Cff':             _neg(int_paid_fin.get(y)),
+                'Interest Paid Cfo':             _neg(int_paid_op.get(y)),
             } for y, col in zip(years, cols, strict=False)
         })
 

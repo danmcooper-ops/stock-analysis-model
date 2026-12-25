@@ -227,6 +227,23 @@ class TestInterestAddBack:
         assert _after_tax_interest(yf) == pytest.approx(100.0 * 0.65)
         assert _after_tax_interest(_yf_data([1000.0] * 3)) == 0.0
 
+    def test_interest_paid_in_financing_is_not_added_back_again(self):
+        # IFRS lets a filer put interest paid under financing (Vodafone):
+        # operating cash flow is then before interest already.
+        yf = _yf_data([1000.0] * 3, interest=100.0, tax=20.0, pretax=100.0)
+        yf['cash_flow'].loc['Interest Paid Cff'] = -90.0
+        assert _after_tax_interest(yf) == 0.0
+        diag = run_forward_dcf(yf, wacc=0.10)[3]
+        assert diag['interest_addback'] == 0.0
+        assert diag['base_fcf'] == pytest.approx(1000.0)
+
+    def test_interest_paid_in_operating_is_still_added_back(self):
+        yf = _yf_data([1000.0] * 3, interest=100.0, tax=20.0, pretax=100.0)
+        yf['cash_flow'].loc['Interest Paid Cfo'] = -90.0
+        assert _after_tax_interest(yf) == pytest.approx(80.0)
+        yf['cash_flow'].loc['Interest Paid Cff'] = -10.0   # split: operating wins
+        assert _after_tax_interest(yf) == pytest.approx(80.0)
+
 
 class TestGapAwareEdgarMetrics:
     def test_fcf_cagr_keyed_by_year_across_a_hole(self):
