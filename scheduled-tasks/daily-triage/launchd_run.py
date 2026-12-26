@@ -5,8 +5,9 @@ York, through the repo's Python: on the external LaCie drive macOS grants
 removable-volume access per program, and Python has it where /bin/bash does
 not. The triage needs judgment, so this runs Claude Code headless
 (``claude -p``) on the runbook next to this file (SKILL.md), in auto
-permission mode as the app task did. Claude writes output/triage_<RUNDATE>.md
-and emails it with scripts/email_triage.py.
+permission mode as the app task did. Claude writes output/triage_<RUNDATE>.md;
+this launcher then emails it with scripts/email_triage.py (rich HTML), so the
+email does not depend on Claude's last step.
 
 If Claude cannot run (not signed in, the CLI missing, a crash or the 60-minute
 cap) or finishes without writing a report today, this script writes
@@ -45,16 +46,19 @@ exactly, from Step 1 to the end:
     {RUNBOOK}
 
 If the runbook carries a DORMANT banner, obey it: run nothing and report it as
-skipped. The only outward actions allowed are the triage email and the one
-detached `scripts/run_daily.sh --from ...` retry the runbook permits. Do not
-push to `main`, open PRs, or edit code or config."""
+skipped. The only outward action allowed is the one detached
+`scripts/run_daily.sh --from ...` retry the runbook permits. Do not push to
+`main`, open PRs, or edit code or config.
+
+Step 7 is different here: write the report, but do NOT run
+`scripts/email_triage.py` to send it. The launcher that started you sends the
+report as soon as you finish. You may run it with `--print` to check the
+report reads well."""
 
 DRY_NOTE = """
 
-THIS IS A TEST RUN (TRIAGE_DRY=1). Do every step, but in Step 7 run
-`scripts/email_triage.py <report> --print` instead of sending, and do NOT
-launch any retry in Step 4: write what you would have launched into the
-report instead."""
+THIS IS A TEST RUN (TRIAGE_DRY=1). Do every step, but do NOT launch any retry
+in Step 4: write what you would have launched into the report instead."""
 
 
 def log(msg):
@@ -85,6 +89,21 @@ def fallback_report(today, problem, tail):
 
 
 def main():
+    try:
+        return _main()
+    except Exception:  # noqa: BLE001 - a crash must still end in an email
+        import traceback
+        tb = traceback.format_exc()
+        print(tb, flush=True)
+        today = f"{datetime.now(NY):%Y-%m-%d}"
+        path = os.path.join(REPO, "output", f"triage_launchd_{today}.md")
+        with open(path, "w", encoding="utf-8") as f:
+            f.write(fallback_report(today, "the triage launcher crashed", tb))
+        subprocess.call([PY, "scripts/email_triage.py", path], cwd=REPO)
+        return 1
+
+
+def _main():
     dry = os.environ.get("TRIAGE_DRY") == "1"
     today = f"{datetime.now(NY):%Y-%m-%d}"
     t0 = time.time()
@@ -109,8 +128,10 @@ def main():
     if problem is None and not reports_since(t0):
         problem = "claude finished but wrote no output/triage_<RUNDATE>.md"
     if problem is None:
-        log("triage report written; Claude sent the email" + (" (printed, DRY)" if dry else ""))
-        return 0
+        report = max(reports_since(t0), key=os.path.getmtime)
+        rc = subprocess.call([PY, "scripts/email_triage.py", report] + (["--print"] if dry else []), cwd=REPO)
+        log(f"triage report {os.path.basename(report)} {'printed' if dry else 'emailed'} (rc={rc})")
+        return 0 if rc == 0 else 1
     log(f"fallback: {problem}")
     path = os.path.join(REPO, "output", f"triage_launchd_{today}.md")
     with open(path, "w", encoding="utf-8") as f:
