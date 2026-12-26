@@ -23,7 +23,8 @@ the morning after each weekday run, before `daily-bond-analysis` (07:00). It
 starts `launchd_run.py` next to this file, which runs you headless
 (`claude -p`, auto permission mode) on this runbook. If you cannot run or
 write no report, the launcher emails its own `TRIAGE DID NOT RUN` report, so
-a morning is never silent. Its log: `~/Library/Logs/StockModel/triage_launchd.log`.
+a morning is never silent. Under launchd **the launcher sends the Step 7
+email**, not you: write the report and stop (it tells you so in its prompt). Its log: `~/Library/Logs/StockModel/triage_launchd.log`.
 
 ## Allowed actions
 - Read anything in the repo and the logs; `git fetch`, `git log`, `gh`,
