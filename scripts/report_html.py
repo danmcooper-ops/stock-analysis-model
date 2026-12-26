@@ -1142,6 +1142,7 @@ def _row_context(r, gate_meta_obj, _r2000, _prev_ratings, _rating_hist,
         'sector_tailwinds': r.get('sector_tailwinds', []),
         'news_headlines': r.get('news_headlines', []),
         'news_sentiment': r.get('news_sentiment'),
+        'sent': _sent_reading(r),
         'legal_filings': r.get('legal_filings', []),
         'legal_count': r.get('legal_count', 0),
         'legal_latest': r.get('legal_latest'),
@@ -1386,6 +1387,53 @@ def _round_list(values, ndigits):
     return out
 
 
+def _web_url(url):
+    """*url* when it is a plain web address, else None. Research links come
+    from pages we do not control, and the page puts them in an href."""
+    url = str(url or '')
+    return url if re.fullmatch(r'https?://[^\s"\'<>`]+', url) else None
+
+
+def _sent_reading(row):
+    """Claude's reading of a stock's news for its News tab, or None when its
+    headlines were not read. Headlines on the row are given by position."""
+    from data.sentiment_engine.cache import headline_key
+    deep = row.get('sent_deep') or row.get('sent_deep_prior')
+    deep = deep if isinstance(deep, dict) and deep.get('events') else None
+    if row.get('sent_events') is None and not deep:
+        return None
+    at = {}
+    for i, h in enumerate(row.get('news_headlines') or []):
+        at.setdefault(headline_key(h), (i, h))
+    heads = []
+    for x in row.get('sent_labels') or []:
+        head = {'kind': x['kind'], 'dir': x['direction'], 'n': 1 if x['counted'] else 0}
+        if x['key'] in at:
+            head['i'] = at.pop(x['key'])[0]
+        elif x.get('title'):
+            head.update(date=x.get('date'), title=x['title'], link=_web_url(x.get('link')))
+        else:
+            continue
+        heads.append(head)
+    # Company headlines with no label yet: the run hit its limit, or a call failed.
+    heads += [{'kind': 'unread', 'dir': 0, 'n': 0, 'i': i} for i, h in at.values()
+              if h.get('title') and h.get('scope', h.get('origin')) not in ('sector', 'google_news')]
+    out = {'score': row.get('sent_score'), 'change': row.get('sent_change_7d'),
+           'n': row.get('sent_events'), 'heads': heads}
+    if deep:
+        events = sorted(deep['events'], key=lambda e: e.get('date') or '', reverse=True)
+        out['deep'] = {
+            'score': deep.get('score'), 'as_of': deep.get('as_of'),
+            'conflicts': deep.get('conflicts') or [],
+            'events': [{'date': e.get('date'), 'dir': e.get('direction'), 'mat': e.get('materiality'),
+                        'title': e.get('title') or '', 'summary': e.get('summary') or '',
+                        'sources': [u for u in map(_web_url, e.get('sources') or []) if u]}
+                       for e in events]}
+    elif isinstance(row.get('sent_deep'), dict):
+        out['checked'] = row['sent_deep'].get('as_of')      # read, nothing recent held up
+    return out
+
+
 def _round_map(values, ndigits):
     """A {name: number} map rounded for the page; non-numbers dropped."""
     if not isinstance(values, dict):
@@ -1402,7 +1450,7 @@ def _extract_details_payload(chart_records):
     _DETAIL_HEAVY_KEYS = (
         'description_full', 'ceo_bio', 'culture_narrative',
         'financial_summary', 'sector_headwinds', 'sector_tailwinds',
-        'news_headlines', 'news_sentiment',
+        'news_headlines', 'news_sentiment', 'sent',
         'legal_filings', 'insider_transactions',
         '_trap_components',  # per-axis trap sub-scores; popup-only detail
         'data_summaries',    # Data sub-tab narratives (_attach_data_summaries)

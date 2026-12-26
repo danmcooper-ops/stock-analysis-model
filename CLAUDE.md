@@ -2393,6 +2393,17 @@ ruff check .
   search. No Reddit/Stocktwits, by decision. Three stocks cost about $0.05 and
   40 s. Shares the $3 cap and time limit; results are kept per run date, so a
   resumed night does not pay twice. Tests: `tests/test_sentiment_research.py`.
+  Readers keep events up to 100 days old so the Judge can match this week's
+  re-reports to last quarter's announcement; `judge.settle` then drops events
+  first reported outside the 30-day scoring window. An event no page or feed
+  dates is dropped, never assumed to be today's.
+- **News tab (`_sent_reading` in `report_html.py`, `_sntHtml` in the
+  template):** both scores on one scale, the researched events, headlines
+  counted and left out with the reason. `sent_labels` holds each headline's
+  label and `sent_deep_prior` the last 7 days' research; both are for display
+  only, never measured. Snapshots without `sent_*` keep the VADER label and
+  dots. Source links are untrusted: `_web_url` and `_attrUrl` guard the href.
+  Tests: `tests/test_report_news_sentiment.py`.
 
 ## Conventions
 

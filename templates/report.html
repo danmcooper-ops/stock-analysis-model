@@ -1265,6 +1265,43 @@ td.ct{font-weight:700;}
   padding:1px 8px;font-size:0.7em;font-weight:600;cursor:pointer;font-family:inherit;}
 .nws-f:hover{border-color:#b9c0cc;}
 .nws-f-on{background:#2980b9;border-color:#2980b9;color:#fff;}
+/* Claude's reading of the news (sent, from scripts/enrich_sentiment.py). */
+.snt{font-size:0.84em;line-height:1.4;margin-bottom:12px;}
+.snt-top{display:flex;flex-wrap:wrap;align-items:center;gap:6px 22px;margin-bottom:10px;}
+.snt-num{display:flex;align-items:baseline;gap:7px;color:#5b6577;}
+.snt-num b{font-size:1.5em;line-height:1;color:#2b3440;}
+.snt-num b.snt-good{color:#1e7a41;}
+.snt-num b.snt-bad{color:#b83227;}
+.snt-dot.snt-key{position:static;flex:none;align-self:center;margin:0;}
+.snt-scale{flex:1 1 180px;display:flex;align-items:center;gap:8px;color:#5b6577;font-size:0.88em;}
+.snt-bar{flex:1;position:relative;height:16px;}
+.snt-bar::before{content:'';position:absolute;left:0;right:0;top:6px;height:4px;border-radius:2px;background:#dfe3ea;}
+.snt-bar::after{content:'';position:absolute;left:50%;top:0;width:2px;height:16px;margin-left:-1px;background:#8a94a6;}
+.snt-dot{position:absolute;z-index:1;top:2px;width:12px;height:12px;margin-left:-6px;border-radius:50%;background:#5b6577;box-sizing:border-box;}
+.snt-dot-deep{background:#fff;border:3px solid #1a5276;}
+.snt-lbl{font-size:0.84em;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:#5b6577;margin:12px 0 2px;}
+.snt-row{display:flex;gap:4px 10px;align-items:baseline;padding:4px 0;border-bottom:1px solid #e6e9ef;}
+.snt-day{flex:0 0 46px;color:#5b6577;font-size:0.92em;}
+.snt-main{flex:1 1 0;min-width:0;overflow-wrap:anywhere;}
+.snt-src{font-size:0.92em;}
+.snt-tag{flex:none;padding:1px 8px;border-radius:10px;font-size:0.86em;font-weight:600;color:#5b6577;background:#eef1f6;}
+.snt-tag-good{color:#1e7a41;background:#e8f4ec;}
+.snt-tag-bad{color:#b83227;background:#fbecea;}
+.snt summary{cursor:pointer;list-style:none;}
+.snt summary::-webkit-details-marker{display:none;}
+.snt-ev>summary .snt-main{font-weight:600;}
+.snt-more>summary{font-weight:600;padding:6px 0;}
+.snt-ev>summary .snt-main::before,.snt-more>summary::before{content:'\25b8';display:inline-block;width:1em;color:#8a94a6;font-weight:400;}
+.snt-ev[open]>summary .snt-main::before,.snt-more[open]>summary::before{content:'\25be';}
+.snt-ev>p{margin:4px 0 8px 56px;}
+.snt-split{margin-top:6px;color:#8a5a00;}
+.snt-foot{margin-top:8px;color:#5b6577;font-size:0.92em;}
+@media(max-width:600px){
+  .snt-row{flex-wrap:wrap;}
+  .snt-row .snt-main{flex-basis:calc(100% - 56px);}
+  .snt-row .snt-tag{order:1;margin-left:56px;}
+  .snt-row .snt-src{order:2;flex:1 1 0;min-width:0;overflow-wrap:anywhere;}
+}
 .pfn-dot{display:inline-block;width:6px;height:6px;border-radius:50%;margin-right:4px;vertical-align:middle;}
 .pfn-tks{font-weight:700;margin-right:2px;}
 .pfn-tks .tk-link{margin-right:3px;}
@@ -2389,6 +2426,18 @@ button.wind-h{cursor:pointer;}
    block would otherwise flatten the whole list to white, losing the link/date
    /source hierarchy. The inline-style rules above got this for free by also
    being !important; these class rules have to say so. */
+[data-theme="dark"] .snt-num b{color:#e6edf3 !important;}
+[data-theme="dark"] .snt-num b.snt-good{color:#3fb950 !important;}
+[data-theme="dark"] .snt-num b.snt-bad{color:#f85149 !important;}
+[data-theme="dark"] .snt-num,[data-theme="dark"] .snt-scale,[data-theme="dark"] .snt-lbl,[data-theme="dark"] .snt-day,[data-theme="dark"] .snt-foot{color:#9aa4b2 !important;}
+[data-theme="dark"] .snt-bar::before{background:#30363d;}
+[data-theme="dark"] .snt-dot{background:#9aa4b2;}
+[data-theme="dark"] .snt-dot-deep{background:#0d1117;border-color:#58a6ff;}
+[data-theme="dark"] .snt-row{border-color:#30363d;}
+[data-theme="dark"] .snt-tag{background:#262c36;color:#9aa4b2 !important;}
+[data-theme="dark"] .snt-tag-good{background:#12301c;color:#3fb950 !important;}
+[data-theme="dark"] .snt-tag-bad{background:#3a1a1a;color:#ff7b72 !important;}
+[data-theme="dark"] .snt-split{color:#d29922 !important;}
 [data-theme="dark"] .nws-grp{background:#1c2128;}
 [data-theme="dark"] .nws-item{border-color:#30363d;}
 [data-theme="dark"] .nws-item,[data-theme="dark"] .nws-item *{color:#c9d1d9 !important;}
@@ -5790,6 +5839,55 @@ function _pfnMatchers(t,row){
   if(words.length===1&&w0.length>=4&&!_PFN_GENERIC[w0.toLowerCase()])m.push(_pfnRe(w0));
   else if(words.length>=3)m.push(_pfnRe(words.slice(0,2).join(' ')));
   return m;
+}
+/* Claude's reading of a stock's news, -1 (bad for the business) to +1 (good):
+   both scores on one scale, the researched events, then every headline with
+   its label. Measured only, not part of the composite score. */
+var _SNT_KIND={earnings:'Earnings',guidance:'Guidance',m_and_a:'Deal',capital_return:'Buyback or dividend',financing:'Financing',
+  product_or_contract:'Product or contract',regulatory:'Regulation',legal:'Legal',leadership:'Leadership',operations:'Operations',
+  labor:'Labor',macro_or_industry:'Industry',other_event:'Other event'};
+/* Why a headline was left out: [one, several]. */
+var _SNT_OUT={price_move:['price move','price moves'],holdings_change:['insider or fund trade','insider or fund trades'],
+  valuation_opinion:['opinion','opinions'],analyst_action:['analyst note','analyst notes'],law_firm_ad:['law-firm advert','law-firm adverts'],
+  noise:['not news','not news'],industry:['about the industry','about the industry'],unrelated:['not about the company','not about the company'],
+  unread:['not read yet','not read yet'],minor:['too minor','too minor']};
+var _SNT_SHOW=10;
+function _attrUrl(u){return /^https?:\/\//i.test(u||'')?esc(u).replace(/"/g,'&quot;'):'#';}
+function _sntNum(v){var r=Math.round(v*100)/100;return (r>0?'+':r<0?'\u2212':'')+Math.abs(r).toFixed(2);}
+function _sntCls(v){return v>=0.005?'snt-good':(v<=-0.005?'snt-bad':'');}
+function _sntDay(s){var m=/^\d{4}-(\d\d)-(\d\d)/.exec(s||'');return m?(+m[2])+' '+['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][m[1]-1]:'';}
+function _sntTag(text,dir){return'<span class="snt-tag'+(dir>0?' snt-tag-good':dir<0?' snt-tag-bad':'')+'">'+esc(text)+'</span>';}
+function _sntOut(h){return _SNT_OUT[h.kind]?h.kind:'minor';}
+function _sntHtml(s,items){
+  if(!s)return'';
+  var heads=(s.heads||[]).map(function(h){var n=h.i!=null?items[h.i]||{}:h;return{date:n.date||'',title:n.title||'',link:n.link,kind:h.kind,dir:h.dir,n:h.n};})
+    .sort(function(a,b){return a.date<b.date?1:a.date>b.date?-1:0;});
+  var yes=heads.filter(function(h){return h.n;}),no=heads.filter(function(h){return!h.n;});
+  var v=_num(s.score),x=s.deep,dv=x?_num(x.score):null,ev=x?x.events:[];
+  var num=function(t,val,sub,cls){return'<div class="snt-num"><span class="snt-dot snt-key'+cls+'"></span><span>'+t+'</span><b class="'+(val==null?'':_sntCls(val))+'">'+(val==null?'\u2014':_sntNum(val))+'</b><span>'+sub+'</span></div>';};
+  var dot=function(val,cls){return val==null?'':'<span class="snt-dot'+cls+'" style="left:'+((val+1)*50).toFixed(1)+'%"></span>';};
+  var line=function(h,tag){return'<div class="snt-row"><span class="snt-day">'+_sntDay(h.date)+'</span><span class="snt-main"><a class="nws-link" href="'+_attrUrl(h.link)+'" target="_blank" rel="noopener">'+esc(h.title)+'</a></span>'+tag+'</div>';};
+  var h='<div class="snt"><div class="snt-top">'
+    +(s.n!=null?num('Headlines',v,yes.length+' of '+heads.length+' counted',''):'')
+    +(x?num('In depth',dv,ev.length+' event'+(ev.length===1?'':'s'),' snt-dot-deep'):'');
+  if(v!=null||dv!=null)h+='<div class="snt-scale"><span>\u22121 bad</span><div class="snt-bar" role="img" aria-label="Scale from \u22121, bad for the business, to +1, good.'+(v!=null?' Headlines '+_sntNum(v)+'.':'')+(dv!=null?' In depth '+_sntNum(dv)+'.':'')+'">'+dot(v,'')+dot(dv,' snt-dot-deep')+'</div><span>+1 good</span></div>';
+  h+='</div>';
+  if(ev.length){
+    h+='<div class="snt-lbl">What happened</div>'+ev.map(function(e){
+      var src=(e.sources||[]).map(function(u){return'<a class="nws-link" href="'+_attrUrl(u)+'" target="_blank" rel="noopener">'+esc(u.replace(/^https?:\/\/(www\.)?/i,'').split(/[\/?#:]/)[0])+'</a>';}).join(', ');
+      var how=(e.dir>0?'Good':e.dir<0?'Bad':'Mixed')+({1:', minor',2:', meaningful',3:', major'}[e.mat]||'');
+      return'<details class="snt-ev"><summary class="snt-row"><span class="snt-day">'+_sntDay(e.date)+'</span><span class="snt-main">'+esc(e.title||e.summary)+'</span><span class="snt-src">'+src+'</span>'+_sntTag(how,e.dir)+'</summary><p>'+esc(e.summary)+'</p></details>';
+    }).join('')+(x.conflicts||[]).map(function(c){return'<div class="snt-split">Sources disagree: '+esc(c)+'</div>';}).join('');
+  }
+  var counted=function(g){return line(g,_sntTag((_SNT_KIND[g.kind]||'Other event')+', '+(g.dir>0?'good':g.dir<0?'bad':'neutral'),g.dir));};
+  if(yes.length)h+='<div class="snt-lbl">Headlines counted</div>'+yes.slice(0,_SNT_SHOW).map(counted).join('')
+    +(yes.length>_SNT_SHOW?'<details class="snt-more"><summary>'+(yes.length-_SNT_SHOW)+' more counted</summary>'+yes.slice(_SNT_SHOW).map(counted).join('')+'</details>':'');
+  if(no.length){
+    var by={};no.forEach(function(g){var k=_sntOut(g);by[k]=(by[k]||0)+1;});
+    var why=Object.keys(by).sort(function(a,b){return by[b]-by[a];}).map(function(k){return by[k]+' '+_SNT_OUT[k][by[k]===1?0:1];}).join(', ');
+    h+='<details class="snt-more"><summary>'+no.length+' left out: '+why+'</summary>'+no.map(function(g){var t=_SNT_OUT[_sntOut(g)][0];return line(g,_sntTag(t.charAt(0).toUpperCase()+t.slice(1),0));}).join('')+'</details>';
+  }
+  return h+'<div class="snt-foot">Read by Claude'+(x?'; in depth on '+_sntDay(x.as_of):'')+'.'+(s.checked?' An in-depth read on '+_sntDay(s.checked)+' found no company event first reported in the last 30 days.':'')+' Not part of the composite score.</div></div>';
 }
 function _pfNewsItems(id){
   var mem=_pfMembers(id),mt={},seen={},out=[];
@@ -13731,7 +13829,15 @@ function openDet(tk){
      list. `scope`/`tags` come from data/news_relevance.py; the origin test is
      the fallback for sidecars written before that landed. */
   var newsEl=document.getElementById('d-news'),newsItems=d.news_headlines||[];
-  if(newsItems.length){
+  /* Stocks Claude's reader covered show its reading; older snapshots keep the
+     word-list label and dots. */
+  if(d.sent){
+    var _sx={};(d.sent.heads||[]).forEach(function(h){if(h.i!=null)_sx[h.i]=1;});
+    var _sctx=newsItems.filter(function(n,i){return!_sx[i]&&n.title&&(n.scope?n.scope==='sector':n.origin==='google_news');});
+    newsEl.innerHTML='<div class="sig-title" style="font-size:0.78em;margin-bottom:8px">📰 News sentiment</div>'+_sntHtml(d.sent,newsItems)
+      +(_sctx.length?'<details class="snt snt-more"><summary>'+_sctx.length+' sector headline'+(_sctx.length===1?'':'s')+'</summary>'+_sctx.map(function(n){
+        return'<div class="snt-row"><span class="snt-day">'+_sntDay(n.date)+'</span><span class="snt-main"><a class="nws-link" href="'+_attrUrl(n.link)+'" target="_blank" rel="noopener">'+esc(n.title)+'</a></span></div>';}).join('')+'</details>':'');
+  }else if(newsItems.length){
     var _ns=d.news_sentiment;var _sentBadge='';
     if(_ns&&_ns.label){var _sentColor=_ns.label==='Positive'?'#27ae60':(_ns.label==='Negative'?'#e74c3c':'#7f8c8d');var _sentBg=_ns.label==='Positive'?'#eafaf1':(_ns.label==='Negative'?'#fdedec':'#f2f3f4');var _sentArrow=_ns.label==='Positive'?'▲':(_ns.label==='Negative'?'▼':'■');var _bullPct=_ns.bullish_pct!=null?Math.round(_ns.bullish_pct*100)+'% bull':'';var _bearPct=_ns.bearish_pct!=null?Math.round(_ns.bearish_pct*100)+'% bear':'';var _sentTip=_ns.article_count+' articles scored — '+[_bullPct,_bearPct].filter(Boolean).join(', ');_sentBadge='<span title="'+esc(_sentTip)+'" style="background:'+_sentBg+';color:'+_sentColor+';padding:1px 7px;border-radius:10px;font-size:0.68em;font-weight:600;margin-left:8px;border:1px solid '+_sentColor+'22;cursor:default">'+_sentArrow+' '+esc(_ns.label)+'</span>';}
     var _isSector=function(n){return n.scope?n.scope==='sector':n.origin==='google_news';};
@@ -13744,7 +13850,7 @@ function openDet(tk){
       var _chips=_tags.map(function(t){return '<span class="nws-chip">'+esc(NEWS_TAG_LABELS[t]||t)+'</span>';}).join('');
       return '<div class="nws-item" data-tags="'+esc(_tags.join(' '))+'">'
         +'<span class="nws-date">'+esc(n.date||'')+'</span> '+_sdot
-        +'<a href="'+esc(n.link||'#')+'" target="_blank" rel="noopener" class="nws-link">'+esc(n.title||'')+'</a>'
+        +'<a href="'+_attrUrl(n.link)+'" target="_blank" rel="noopener" class="nws-link">'+esc(n.title||'')+'</a>'
         +_chips+(n.source?' <span class="nws-src">— '+esc(n.source)+'</span>':'')+'</div>';
     };
     /* One toggle per tag actually present on this ticker's company items. */
@@ -13771,7 +13877,7 @@ function openDet(tk){
     };}
   }else{newsEl.innerHTML='';}
   var legalEl=document.getElementById('d-legal'),legalItems=d.legal_filings||[];if(legalItems.length){var _formLabel={'10-K':'Annual Report','10-K/A':'Annual Report (Amended)','10-Q':'Quarterly Report','10-Q/A':'Quarterly Report (Amended)','8-K':'Current Report','8-K/A':'Current Report (Amended)','20-F':'Annual Report (Foreign)','6-K':'Foreign Issuer Report'};function _legalSumm(f){if(f.summary)return f.summary;var ft=f.form_type||'',desc=(f.description||'').toUpperCase().trim(),lbl=_formLabel[ft]||ft;if(desc&&desc!==ft.toUpperCase()&&desc!=='FORM '+ft.toUpperCase()&&desc!==''){var nice=f.description.trim().replace(/\b\w/g,function(c){return c.toUpperCase();});if(ft.indexOf('8-K')===0)return lbl+': '+nice;return lbl+' \u2014 '+nice;}if(ft.indexOf('10-K')===0)return lbl+' \u2014 legal proceedings disclosure';if(ft.indexOf('10-Q')===0)return lbl+' \u2014 legal proceedings disclosure';if(ft.indexOf('8-K')===0)return lbl+' \u2014 material event disclosure';return lbl;}var lh='<div class="sig-title" style="font-size:0.78em;margin-bottom:4px">\u2696\uFE0F Legal Proceedings <span style="font-weight:400;color:#888;font-size:0.85em">('+legalItems.length+' filing'+(legalItems.length>1?'s':'')+', past 2 yrs)</span></div><div style="background:#fef9f9;border-radius:5px;padding:4px 8px;border-left:3px solid #e74c3c">';legalItems.forEach(function(f){var fc={'10-K':'background:#2c3e50','10-Q':'background:#2980b9','8-K':'background:#8e44ad','8-K/A':'background:#8e44ad'};var fbg=fc[f.form_type]||'background:#888';var summ=_legalSumm(f);lh+='<div style="padding:4px 0;border-bottom:1px solid #f0e0e0;font-size:0.82em"><div><span style="color:#888;font-size:0.85em;min-width:58px;display:inline-block">'+esc(f.filing_date||'')+'</span> <span style="'+fbg+';color:#fff;padding:0 5px;border-radius:3px;font-size:0.65em;font-weight:600;margin-right:3px">'+esc(f.form_type||'')+'</span>'+(f.url?'<a href="'+esc(f.url)+'" target="_blank" rel="noopener" style="color:#c0392b;text-decoration:none">View Filing \u2197</a>':'')+'</div><div style="color:#666;font-size:0.9em;margin-top:1px;padding-left:62px">'+esc(summ)+'</div></div>';});lh+='</div>';legalEl.innerHTML=lh;}else{legalEl.innerHTML='';}
-  document.getElementById('d-section-news').style.display=(newsItems.length||legalItems.length)?'':'none';
+  document.getElementById('d-section-news').style.display=(newsItems.length||legalItems.length||d.sent)?'':'none';
   /* --- Peers / Suppliers / Customers stacked sections with financial
      snapshots (full-width tables; .ps-grid is a single column) --- */
   var psEl=document.getElementById('d-peers-supply');

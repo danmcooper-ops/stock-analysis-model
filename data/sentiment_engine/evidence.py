@@ -7,8 +7,9 @@ from data.sentiment_engine.schemas import NOISE_KINDS, valid_event
 
 MIN_QUOTE_CHARS = 20
 MAX_SUMMARY_CHARS = 240
-# News older than this is background, not an event behind today's reading.
-MAX_EVENT_AGE_DAYS = 45
+# Wider than the scoring window on purpose: the Judge needs last quarter's
+# results to see that this week's article only repeats them.
+MAX_CANDIDATE_AGE_DAYS = 100
 
 # The model's text goes into the report and email, which carry no
 # recommendation wording and relay no analyst ratings.
@@ -60,7 +61,8 @@ def verified_events(reply, pages, run_date, dates=None):
 
     Kept: in vocabulary, about the business, recent, and quoting a page this
     very request returned. The URL is where the quote was found, never one the
-    model wrote. *dates* gives each URL's known publication date.
+    model wrote. *dates* gives each URL's known publication date, used when
+    the reader gives none; with neither, the event is left out.
     """
     out, rejected = [], 0
     events = reply.get('events') if isinstance(reply, dict) else None
@@ -75,8 +77,11 @@ def verified_events(reply, pages, run_date, dates=None):
         if url is None or not summary:
             rejected += 1
             continue
-        day = event_date(e.get('date'), (dates or {}).get(url, run_date), run_date)
-        if (date.fromisoformat(run_date) - date.fromisoformat(day)).days > MAX_EVENT_AGE_DAYS:
+        day = event_date(e.get('date'), (dates or {}).get(url), run_date)
+        if day is None:            # undated is not the same as today
+            rejected += 1
+            continue
+        if (date.fromisoformat(run_date) - date.fromisoformat(day)).days > MAX_CANDIDATE_AGE_DAYS:
             continue
         out.append({'about': 'company', 'kind': e['kind'], 'direction': e['direction'],
                     'materiality': e['materiality'], 'date': day, 'summary': summary,

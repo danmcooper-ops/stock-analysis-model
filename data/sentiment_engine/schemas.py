@@ -74,7 +74,7 @@ READER_SCHEMA = _object(events={'type': 'array', 'items': _object(
 JUDGE_SCHEMA = _object(
     events={'type': 'array', 'items': _object(
         from_ids={'type': 'array', 'items': {'type': 'integer'}}, **_EVENT,
-        summary={'type': 'string'})},
+        title={'type': 'string'}, summary={'type': 'string'})},
     overview={'type': 'string'},
     conflicts={'type': 'array', 'items': {'type': 'string'}})
 

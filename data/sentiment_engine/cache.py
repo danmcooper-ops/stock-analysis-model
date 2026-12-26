@@ -114,6 +114,13 @@ class SentimentStore:
         return {r['ticker']: json.loads(r['result']) for r in self._db.execute(
             'SELECT ticker, result FROM research WHERE run_date = ?', (run_date,))}
 
+    def recent_research(self, run_date, days):
+        """``{ticker: result}``: each stock's latest research from the *days*
+        before this run date (the run date itself left out)."""
+        return {r['ticker']: json.loads(r['result']) for r in self._db.execute(
+            'SELECT ticker, result FROM research WHERE run_date >= ? AND run_date < ? '
+            'ORDER BY run_date', (_shift(run_date, -days), run_date))}
+
     def last_researched(self, run_date):
         """``{ticker: latest earlier run date it was researched}``."""
         return {r['ticker']: r['d'] for r in self._db.execute(
