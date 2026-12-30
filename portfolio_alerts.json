@@ -1,12 +1,12 @@
 {
  "version": 1,
- "date": "2026-12-28",
- "prev_date": "2026-12-24",
+ "date": "2026-12-29",
+ "prev_date": "2026-12-28",
  "systemic": {
-  "n": 3941,
-  "prev_n": 3938,
-  "changed": 26,
-  "changed_share": 0.0066,
+  "n": 3937,
+  "prev_n": 3935,
+  "changed": 16,
+  "changed_share": 0.0041,
   "missing_data": 0,
   "missing_share": 0.0,
   "shrink_share": 0.0,
@@ -36,9 +36,9 @@
      "HOLD": 0,
      "PASS": 0
     },
-    "median_mos": -0.7034196351611586,
+    "median_mos": -0.6773353609621735,
     "median_score": 52.4,
-    "median_spread": 0.2548633993880438,
+    "median_spread": 0.25468036047997455,
     "sector_weights": {
      "Technology": 1.0
     },
@@ -66,9 +66,9 @@
      "HOLD": 5,
      "PASS": 7
     },
-    "median_mos": -0.39160277993478687,
-    "median_score": 48.8,
-    "median_spread": 0.21509984300056822,
+    "median_mos": -0.39372427449909875,
+    "median_score": 48.6,
+    "median_spread": 0.21491507492580542,
     "sector_weights": {
      "Technology": 0.2641509433962264,
      "Financial Services": 0.11320754716981131,
@@ -95,136 +95,57 @@
    "mode": "buy_line",
    "missing": [],
    "stats": {
-    "n": 147,
+    "n": 144,
     "ratings": {
-     "BUY": 147,
+     "BUY": 144,
      "LEAN BUY": 0,
      "HOLD": 0,
      "PASS": 0
     },
-    "median_mos": 0.2680160739281527,
-    "median_score": 60.0,
-    "median_spread": 0.19421631296746275,
+    "median_mos": 0.2787569940374879,
+    "median_score": 60.2,
+    "median_spread": 0.19358147261687664,
     "sector_weights": {
-     "Consumer Defensive": 0.14285714285714282,
-     "Technology": 0.2585034013605443,
-     "Consumer Cyclical": 0.21088435374149664,
-     "Healthcare": 0.13605442176870744,
-     "Industrials": 0.1496598639455782,
-     "Communication Services": 0.05442176870748299,
-     "Basic Materials": 0.047619047619047616
+     "Consumer Defensive": 0.1388888888888889,
+     "Technology": 0.26388888888888884,
+     "Consumer Cyclical": 0.2013888888888889,
+     "Healthcare": 0.1388888888888889,
+     "Industrials": 0.1527777777777778,
+     "Communication Services": 0.05555555555555555,
+     "Basic Materials": 0.048611111111111105
     },
     "top_sector": "Technology",
-    "top_sector_weight": 0.2585034013605443,
-    "hhi": 0.17784256559766767,
+    "top_sector_weight": 0.26388888888888884,
+    "hhi": 0.17756558641975306,
     "concentrated": false,
     "no_sector": 0,
-    "upgrades": 3,
+    "upgrades": 0,
     "downgrades": 0
    },
    "alerts": [
     {
-     "ticker": "ABEV",
-     "portfolio": "paper",
-     "kind": "joined",
-     "level": "watch",
-     "message": "ABEV joined Paper book (score 56.2 → 57.2 (rule: score ≥ 57))",
-     "display": "ABEV joined Paper book (score 56.2 → 57.2 (rule: score ≥ 57))"
-    },
-    {
-     "ticker": "CSL",
-     "portfolio": "paper",
-     "kind": "left",
-     "level": "watch",
-     "message": "CSL left Paper book (score 57 → 56.7 (rule: score ≥ 57))",
-     "display": "CSL left Paper book (score 57 → 56.7 (rule: score ≥ 57))"
-    },
-    {
-     "ticker": "FAST",
-     "portfolio": "paper",
-     "kind": "left",
-     "level": "watch",
-     "message": "FAST left Paper book (score 57 → 56.9 (rule: score ≥ 57))",
-     "display": "FAST left Paper book (score 57 → 56.9 (rule: score ≥ 57))"
-    },
-    {
      "ticker": "FIVE",
      "portfolio": "paper",
-     "kind": "joined",
+     "kind": "left",
      "level": "watch",
-     "message": "FIVE joined Paper book (score 56.8 → 57 (rule: score ≥ 57))",
-     "display": "FIVE joined Paper book (score 56.8 → 57 (rule: score ≥ 57))"
+     "message": "FIVE left Paper book (score 57 → 56.9 (rule: score ≥ 57))",
+     "display": "FIVE left Paper book (score 57 → 56.9 (rule: score ≥ 57))"
     },
     {
-     "ticker": "RACE",
-     "portfolio": "paper",
-     "kind": "joined",
-     "level": "watch",
-     "message": "RACE joined Paper book (score 55 → 58.2 (rule: score ≥ 57))",
-     "display": "RACE joined Paper book (score 55 → 58.2 (rule: score ≥ 57))"
-    },
-    {
-     "ticker": "WSO",
+     "ticker": "PRDO",
      "portfolio": "paper",
      "kind": "left",
      "level": "watch",
-     "message": "WSO left Paper book (score 57.2 → 56.9 (rule: score ≥ 57))",
-     "display": "WSO left Paper book (score 57.2 → 56.9 (rule: score ≥ 57))"
+     "message": "PRDO left Paper book (score 57 → 56.9 (rule: score ≥ 57))",
+     "display": "PRDO left Paper book (score 57 → 56.9 (rule: score ≥ 57))"
     },
     {
-     "ticker": "ABEV",
-     "from": "LEAN BUY",
-     "to": "BUY",
-     "score_from": 56.2,
-     "score_to": 57.2,
-     "kind": "same_side",
-     "level": "fyi",
-     "message": "ABEV crossed above 57 (56.2 → 57.2)",
-     "display": "ABEV crossed above 57 (56.2 → 57.2)",
-     "why": [
-      "Composite score moved 56 → 57, crossing above the 57 line.",
-      "Biggest category moves: Ownership 14 → 20 (+6).",
-      "Largest metric swings: Shrhldr Yld 5.4% → 8.1% (score 71 → 100)."
-     ]
-    },
-    {
-     "ticker": "FIVE",
-     "from": "LEAN BUY",
-     "to": "BUY",
-     "score_from": 56.8,
-     "score_to": 57.0,
-     "kind": "same_side",
-     "level": "fyi",
-     "message": "FIVE crossed above 57 (56.8 → 57.0)",
-     "display": "FIVE crossed above 57 (56.8 → 57.0)",
-     "why": [
-      "Composite score moved 56.8 → 57.0, crossing above the 57 line."
-     ]
-    },
-    {
-     "ticker": "NVO",
-     "kind": "buy_below",
-     "mos0": 0.2959,
-     "mos1": 0.0772,
-     "level": "fyi",
-     "into": false,
-     "message": "NVO's margin of safety fell back under 15% (MoS 8% at $40.55)"
-    },
-    {
-     "ticker": "RACE",
-     "from": "LEAN BUY",
-     "to": "BUY",
-     "score_from": 55.0,
-     "score_to": 58.2,
-     "kind": "same_side",
-     "level": "fyi",
-     "message": "RACE crossed above 57 (55.0 → 58.2)",
-     "display": "RACE crossed above 57 (55.0 → 58.2)",
-     "why": [
-      "Composite score moved 55 → 58, crossing above the 57 line.",
-      "Biggest category moves: Growth 48 → 63 (+15).",
-      "Largest metric swings: Fund Growth 3.8% → 12.6% (score 38 → 100)."
-     ]
+     "ticker": "TPR",
+     "portfolio": "paper",
+     "kind": "left",
+     "level": "watch",
+     "message": "TPR left Paper book (score 57.2 → 56.8 (rule: score ≥ 57))",
+     "display": "TPR left Paper book (score 57.2 → 56.8 (rule: score ≥ 57))"
     }
    ]
   }
@@ -233,34 +154,16 @@
   "AARTY": [
    {
     "ticker": "AARTY",
-    "from": "HOLD",
-    "to": "PASS",
-    "score_from": 25.1,
-    "score_to": 24.8,
+    "from": "PASS",
+    "to": "HOLD",
+    "score_from": 24.8,
+    "score_to": 25.0,
     "kind": "same_side",
     "level": "fyi",
-    "message": "AARTY fell below 25 (25.1 → 24.8)",
-    "display": "AARTY fell below 25 (25.1 → 24.8)",
+    "message": "AARTY crossed above 25 (24.8 → 25.0)",
+    "display": "AARTY crossed above 25 (24.8 → 25.0)",
     "why": [
-     "Composite score moved 25.1 → 24.8, crossing below the 25 line."
-    ]
-   }
-  ],
-  "ABEV": [
-   {
-    "ticker": "ABEV",
-    "from": "LEAN BUY",
-    "to": "BUY",
-    "score_from": 56.2,
-    "score_to": 57.2,
-    "kind": "same_side",
-    "level": "fyi",
-    "message": "ABEV crossed above 57 (56.2 → 57.2)",
-    "display": "ABEV crossed above 57 (56.2 → 57.2)",
-    "why": [
-     "Composite score moved 56 → 57, crossing above the 57 line.",
-     "Biggest category moves: Ownership 14 → 20 (+6).",
-     "Largest metric swings: Shrhldr Yld 5.4% → 8.1% (score 71 → 100)."
+     "Composite score moved 24.8 → 25.0, crossing above the 25 line."
     ]
    }
   ],
@@ -268,165 +171,66 @@
    {
     "ticker": "ACAD",
     "kind": "buy_below",
-    "mos0": 0.1499,
-    "mos1": 0.1595,
-    "level": "fyi",
+    "mos0": 0.1595,
+    "mos1": 0.1629,
+    "level": "watch",
     "into": true,
-    "message": "ACAD's margin of safety rose to 15% or more (MoS 16% at $18.47 against a $21.97 fair value); it becomes Notable if it holds"
-   }
-  ],
-  "AEBZY": [
-   {
-    "ticker": "AEBZY",
-    "kind": "fv_jump",
-    "level": "watch",
-    "move": -0.955,
-    "message": "AEBZY fair value moved -95% ($0.21 → $0.01)"
-   }
-  ],
-  "AGRO": [
-   {
-    "ticker": "AGRO",
-    "kind": "fv_jump",
-    "level": "watch",
-    "move": -0.5858,
-    "message": "AGRO fair value moved -59% ($26.21 → $10.85)"
-   }
-  ],
-  "AIIR": [
-   {
-    "ticker": "AIIR",
-    "kind": "buy_below",
-    "mos0": 0.2018,
-    "mos1": -0.0022,
-    "level": "fyi",
-    "into": false,
-    "message": "AIIR's margin of safety fell back under 15% (MoS -0% at $7.39)"
+    "confirmed": true,
+    "message": "ACAD has held a margin of safety of 15% or more for two runs (MoS 16% at $18.36 against a $21.93 fair value)"
    }
   ],
   "ALEGF": [
    {
     "ticker": "ALEGF",
-    "from": "PASS",
-    "to": "HOLD",
-    "score_from": 19.2,
-    "score_to": 25.3,
+    "from": "HOLD",
+    "to": "PASS",
+    "score_from": 25.3,
+    "score_to": 19.1,
     "kind": "same_side",
     "level": "fyi",
-    "message": "ALEGF crossed above 25 (19.2 → 25.3)",
-    "display": "ALEGF crossed above 25 (19.2 → 25.3)",
+    "message": "ALEGF fell below 25 (25.3 → 19.1)",
+    "display": "ALEGF fell below 25 (25.3 → 19.1)",
     "why": [
-     "Composite score moved 19 → 25, crossing above the 25 line.",
-     "Biggest category moves: Valuation 13 → 41 (+28), Ownership 7 → 12 (+5).",
-     "Largest metric swings: MoS -28.9% → 27.0% (score 0 → 74); Shrhldr Yld 2.2% → 4.5% (score 36 → 62); FCF Yield 2.6% → 5.4% (score 5 → 31)."
+     "Composite score moved 25 → 19, crossing below the 25 line.",
+     "Biggest category moves: Valuation 41 → 13 (-28), Ownership 12 → 7 (-5).",
+     "Largest metric swings: MoS 27.0% → -54.2% (score 74 → 0); Shrhldr Yld 4.5% → 2.2% (score 62 → 35); FCF Yield 5.4% → 2.6% (score 31 → 5)."
     ]
    },
    {
     "ticker": "ALEGF",
     "kind": "buy_below",
-    "mos0": -0.2893,
-    "mos1": 0.2698,
-    "level": "fyi",
-    "into": true,
-    "message": "ALEGF's margin of safety rose to 15% or more (MoS 27% at $8.23 against a $11.27 fair value); it becomes Notable if it holds"
-   }
-  ],
-  "AMVOY": [
-   {
-    "ticker": "AMVOY",
-    "kind": "buy_below",
-    "mos0": 0.157,
-    "mos1": 0.1432,
+    "mos0": 0.2698,
+    "mos1": -0.5416,
     "level": "fyi",
     "into": false,
-    "message": "AMVOY's margin of safety fell back under 15% (MoS 14% at $6.35)"
-   }
-  ],
-  "ANAB": [
-   {
-    "ticker": "ANAB",
-    "kind": "fv_jump",
-    "level": "watch",
-    "move": 0.6437,
-    "message": "ANAB fair value moved +64% ($63.81 → $104.88)"
-   }
-  ],
-  "ANF": [
-   {
-    "ticker": "ANF",
-    "kind": "buy_below",
-    "mos0": 0.1682,
-    "mos1": 0.1322,
-    "level": "fyi",
-    "into": false,
-    "message": "ANF's margin of safety fell back under 15% (MoS 13% at $193.04)"
-   }
-  ],
-  "API": [
-   {
-    "ticker": "API",
-    "kind": "buy_below",
-    "mos0": 0.153,
-    "mos1": 0.1123,
-    "level": "fyi",
-    "into": false,
-    "message": "API's margin of safety fell back under 15% (MoS 11% at $4.05)"
-   }
-  ],
-  "ARSTY": [
-   {
-    "ticker": "ARSTY",
-    "kind": "buy_below",
-    "mos0": 0.5023,
-    "mos1": 0.4133,
-    "level": "watch",
-    "into": true,
-    "confirmed": true,
-    "message": "ARSTY has held a margin of safety of 15% or more for two runs (MoS 41% at $12.08 against a $20.59 fair value)"
-   }
-  ],
-  "ATDRF": [
-   {
-    "ticker": "ATDRF",
-    "kind": "buy_below",
-    "mos0": 0.1934,
-    "mos1": 0.1366,
-    "level": "fyi",
-    "into": false,
-    "message": "ATDRF's margin of safety fell back under 15% (MoS 14% at $7.50)"
+    "message": "ALEGF's margin of safety fell back under 15% (MoS -54% at $17.08)"
    }
   ],
   "AWATY": [
    {
     "ticker": "AWATY",
     "kind": "buy_below",
-    "mos0": 0.0981,
-    "mos1": 0.264,
-    "level": "fyi",
-    "into": true,
-    "message": "AWATY's margin of safety rose to 15% or more (MoS 26% at $13.74 against a $18.67 fair value); it becomes Notable if it holds"
-   }
-  ],
-  "AZN": [
-   {
-    "ticker": "AZN",
-    "kind": "buy_below",
-    "mos0": 0.3172,
-    "mos1": 0.1172,
+    "mos0": 0.264,
+    "mos1": 0.0876,
     "level": "fyi",
     "into": false,
-    "message": "AZN's margin of safety fell back under 15% (MoS 12% at $178.18)"
+    "message": "AWATY's margin of safety fell back under 15% (MoS 9% at $16.98)"
    }
   ],
-  "BMBOY": [
+  "BFH": [
    {
-    "ticker": "BMBOY",
-    "kind": "buy_below",
-    "mos0": 0.3433,
-    "mos1": 0.0506,
+    "ticker": "BFH",
+    "from": "PASS",
+    "to": "HOLD",
+    "score_from": 24.9,
+    "score_to": 25.1,
+    "kind": "same_side",
     "level": "fyi",
-    "into": false,
-    "message": "BMBOY's margin of safety fell back under 15% (MoS 5% at $16.24)"
+    "message": "BFH crossed above 25 (24.9 → 25.1)",
+    "display": "BFH crossed above 25 (24.9 → 25.1)",
+    "why": [
+     "Composite score moved 24.9 → 25.1, crossing above the 25 line."
+    ]
    }
   ],
   "BORAY": [
@@ -434,569 +238,243 @@
     "ticker": "BORAY",
     "kind": "fv_jump",
     "level": "watch",
-    "move": -0.6354,
-    "message": "BORAY fair value moved -64% ($7.56 → $2.75)"
-   }
-  ],
-  "BTI": [
-   {
-    "ticker": "BTI",
-    "from": "HOLD",
-    "to": "PASS",
-    "score_from": 26.7,
-    "score_to": 21.9,
-    "kind": "same_side",
-    "level": "fyi",
-    "message": "BTI fell below 25 (26.7 → 21.9)",
-    "display": "BTI fell below 25 (26.7 → 21.9)",
-    "why": [
-     "Composite score moved 27 → 22, crossing below the 25 line.",
-     "Biggest category moves: Valuation 46 → 22 (-24).",
-     "Largest metric swings: MoS 28.8% → -12.5% (score 78 → 0)."
-    ]
-   },
-   {
-    "ticker": "BTI",
-    "kind": "buy_below",
-    "mos0": 0.2884,
-    "mos1": -0.1255,
-    "level": "fyi",
-    "into": false,
-    "message": "BTI's margin of safety fell back under 15% (MoS -13% at $59.18)"
+    "move": 1.6157,
+    "message": "BORAY fair value moved +162% ($2.75 → $7.21)"
    }
   ],
   "BUHPY": [
    {
     "ticker": "BUHPY",
-    "from": "LEAN BUY",
-    "to": "HOLD",
-    "score_from": 41.0,
-    "score_to": 38.7,
+    "from": "HOLD",
+    "to": "LEAN BUY",
+    "score_from": 38.7,
+    "score_to": 40.9,
     "kind": "reversal",
     "level": "watch",
-    "reversal_of": "2026-12-21",
-    "message": "BUHPY fell below 39 (41.0 → 38.7) (reverses the 2026-12-21 move)",
-    "display": "BUHPY fell below 39 (41.0 → 38.7) (reverses the 2026-12-21 move)",
+    "reversal_of": "2026-12-28",
+    "message": "BUHPY crossed above 39 (38.7 → 40.9) (reverses the 2026-12-28 move)",
+    "display": "BUHPY crossed above 39 (38.7 → 40.9) (reverses the 2026-12-28 move)",
     "why": [
-     "Composite score moved 41 → 39, crossing below the 39 line.",
-     "Biggest category moves: Valuation 45 → 34 (-11).",
-     "Largest metric swings: MoS 32.3% → 18.6% (score 85 → 57)."
+     "Composite score moved 39 → 41, crossing above the 39 line.",
+     "Biggest category moves: Valuation 34 → 45 (+11).",
+     "Largest metric swings: MoS 18.6% → 32.0% (score 57 → 84)."
     ]
+   }
+  ],
+  "BUR": [
+   {
+    "ticker": "BUR",
+    "kind": "buy_below",
+    "mos0": 0.2005,
+    "mos1": 0.124,
+    "level": "fyi",
+    "into": false,
+    "message": "BUR's margin of safety fell back under 15% (MoS 12% at $3.43)"
    }
   ],
   "BVC": [
    {
     "ticker": "BVC",
-    "from": "HOLD",
-    "to": "PASS",
-    "score_from": 25.2,
-    "score_to": 23.9,
-    "kind": "same_side",
-    "level": "fyi",
-    "message": "BVC fell below 25 (25.2 → 23.9)",
-    "display": "BVC fell below 25 (25.2 → 23.9)",
-    "why": [
-     "Composite score moved 25 → 24, crossing below the 25 line.",
-     "Biggest category moves: Valuation 52 → 45 (-7).",
-     "Largest metric swings: MoS 26.2% → 15.4% (score 72 → 51)."
-    ]
-   }
-  ],
-  "BVSFF": [
-   {
-    "ticker": "BVSFF",
-    "from": "HOLD",
-    "to": "PASS",
-    "score_from": 25.7,
-    "score_to": 24.8,
-    "kind": "same_side",
-    "level": "fyi",
-    "message": "BVSFF fell below 25 (25.7 → 24.8)",
-    "display": "BVSFF fell below 25 (25.7 → 24.8)",
-    "why": [
-     "Composite score moved 26 → 25, crossing below the 25 line.",
-     "Biggest category moves: Valuation 42 → 37 (-4).",
-     "Largest metric swings: MoS 32.6% → 24.9% (score 85 → 70)."
-    ]
-   }
-  ],
-  "BWLP": [
-   {
-    "ticker": "BWLP",
     "kind": "buy_below",
-    "mos0": 0.2642,
-    "mos1": 0.139,
+    "mos0": 0.1544,
+    "mos1": 0.0595,
     "level": "fyi",
     "into": false,
-    "message": "BWLP's margin of safety fell back under 15% (MoS 14% at $23.40)"
+    "message": "BVC's margin of safety fell back under 15% (MoS 6% at $3.49)"
    }
   ],
-  "CDGLF": [
+  "CINF": [
    {
-    "ticker": "CDGLF",
+    "ticker": "CINF",
     "kind": "buy_below",
-    "mos0": 0.3271,
-    "mos1": 0.1467,
+    "mos0": 0.1516,
+    "mos1": 0.1491,
     "level": "fyi",
     "into": false,
-    "message": "CDGLF's margin of safety fell back under 15% (MoS 15% at $1.14)"
-   }
-  ],
-  "CEPU": [
-   {
-    "ticker": "CEPU",
-    "kind": "buy_below",
-    "mos0": 0.5583,
-    "mos1": 0.1462,
-    "level": "fyi",
-    "into": false,
-    "message": "CEPU's margin of safety fell back under 15% (MoS 15% at $12.37)"
-   }
-  ],
-  "CFFN": [
-   {
-    "ticker": "CFFN",
-    "kind": "fv_jump",
-    "level": "watch",
-    "move": 169.011,
-    "message": "CFFN fair value moved +16901% ($0.05 → $8.08)"
+    "message": "CINF's margin of safety fell back under 15% (MoS 15% at $181.17)"
    }
   ],
   "CLNE": [
    {
     "ticker": "CLNE",
-    "kind": "fv_jump",
-    "level": "watch",
-    "move": 0.6631,
-    "message": "CLNE fair value moved +66% ($1.08 → $1.80)"
-   },
-   {
-    "ticker": "CLNE",
     "kind": "buy_below",
-    "mos0": -0.2035,
-    "mos1": 0.293,
+    "mos0": 0.293,
+    "mos1": -0.2161,
     "level": "fyi",
-    "into": true,
-    "message": "CLNE's margin of safety rose to 15% or more (MoS 29% at $1.27 against a $1.80 fair value); it becomes Notable if it holds"
-   }
-  ],
-  "CPAC": [
-   {
-    "ticker": "CPAC",
-    "from": "LEAN BUY",
-    "to": "HOLD",
-    "score_from": 39.5,
-    "score_to": 38.7,
-    "kind": "reversal",
-    "level": "watch",
-    "reversal_of": "2026-12-21",
-    "message": "CPAC fell below 39 (39.5 → 38.7) (reverses the 2026-12-21 move)",
-    "display": "CPAC fell below 39 (39.5 → 38.7) (reverses the 2026-12-21 move)",
-    "why": [
-     "Composite score moved 40 → 39, crossing below the 39 line.",
-     "Biggest category moves: Valuation 73 → 70 (-3).",
-     "Largest metric swings: FV Dispersion 40.4% → 16.6% (score 42 → 76)."
-    ]
+    "into": false,
+    "message": "CLNE's margin of safety fell back under 15% (MoS -22% at $1.35)"
    }
   ],
   "CRESY": [
    {
     "ticker": "CRESY",
-    "kind": "fv_jump",
+    "kind": "buy_below",
+    "mos0": 0.5816,
+    "mos1": 0.5798,
     "level": "watch",
-    "move": 30.8283,
-    "message": "CRESY fair value moved +3083% ($0.63 → $19.98)"
-   },
-   {
-    "ticker": "CRESY",
-    "kind": "buy_below",
-    "mos0": -12.7468,
-    "mos1": 0.5816,
-    "level": "fyi",
     "into": true,
-    "message": "CRESY's margin of safety rose to 15% or more (MoS 58% at $8.36 against a $19.98 fair value); it becomes Notable if it holds"
-   }
-  ],
-  "CRM": [
-   {
-    "ticker": "CRM",
-    "kind": "buy_below",
-    "mos0": 0.1507,
-    "mos1": 0.1466,
-    "level": "fyi",
-    "into": false,
-    "message": "CRM's margin of safety fell back under 15% (MoS 15% at $156.03)"
-   }
-  ],
-  "CSL": [
-   {
-    "ticker": "CSL",
-    "from": "BUY",
-    "to": "LEAN BUY",
-    "score_from": 57.0,
-    "score_to": 56.7,
-    "kind": "same_side",
-    "level": "fyi",
-    "message": "CSL fell below 57 (57.0 → 56.7)",
-    "display": "CSL fell below 57 (57.0 → 56.7)",
-    "why": [
-     "Composite score moved 57.0 → 56.7, crossing below the 57 line."
-    ]
-   },
-   {
-    "ticker": "CSL",
-    "kind": "buy_below",
-    "mos0": 0.1618,
-    "mos1": 0.146,
-    "level": "fyi",
-    "into": false,
-    "message": "CSL's margin of safety fell back under 15% (MoS 15% at $405.32)"
+    "confirmed": true,
+    "message": "CRESY has held a margin of safety of 15% or more for two runs (MoS 58% at $8.38 against a $19.94 fair value)"
    }
   ],
   "CYJBF": [
    {
     "ticker": "CYJBF",
     "kind": "buy_below",
-    "mos0": 0.3924,
-    "mos1": -0.0284,
+    "mos0": -0.0284,
+    "mos1": 0.3852,
     "level": "fyi",
-    "into": false,
-    "message": "CYJBF's margin of safety fell back under 15% (MoS -3% at $83.59)"
-   }
-  ],
-  "DISPF": [
-   {
-    "ticker": "DISPF",
-    "kind": "buy_below",
-    "mos0": 0.1534,
-    "mos1": 0.0808,
-    "level": "fyi",
-    "into": false,
-    "message": "DISPF's margin of safety fell back under 15% (MoS 8% at $292.67)"
+    "into": true,
+    "message": "CYJBF's margin of safety rose to 15% or more (MoS 39% at $51.45 against a $83.69 fair value); it becomes Notable if it holds"
    }
   ],
   "DQJCF": [
    {
     "ticker": "DQJCF",
-    "from": "HOLD",
-    "to": "PASS",
-    "score_from": 27.1,
-    "score_to": 23.2,
+    "from": "PASS",
+    "to": "HOLD",
+    "score_from": 23.2,
+    "score_to": 25.9,
     "kind": "same_side",
     "level": "fyi",
-    "message": "DQJCF fell below 25 (27.1 → 23.2)",
-    "display": "DQJCF fell below 25 (27.1 → 23.2)",
+    "message": "DQJCF crossed above 25 (23.2 → 25.9)",
+    "display": "DQJCF crossed above 25 (23.2 → 25.9)",
     "why": [
-     "Composite score moved 27 → 23, crossing below the 25 line.",
-     "Biggest category moves: Valuation 40 → 20 (-19).",
-     "Largest metric swings: MoS 11.0% → -15.5% (score 42 → 0); P/TBV 3.65× → 4.72× (score 34 → 7)."
+     "Composite score moved 23 → 26, crossing above the 25 line.",
+     "Biggest category moves: Valuation 20 → 34 (+13).",
+     "Largest metric swings: MoS -15.5% → 4.0% (score 0 → 28); P/TBV 4.72× → 3.93× (score 7 → 27)."
     ]
-   }
-  ],
-  "DRH": [
-   {
-    "ticker": "DRH",
-    "kind": "buy_below",
-    "mos0": 0.1597,
-    "mos1": 0.1438,
-    "level": "fyi",
-    "into": false,
-    "message": "DRH's margin of safety fell back under 15% (MoS 14% at $14.13)"
    }
   ],
   "DRVN": [
    {
     "ticker": "DRVN",
     "kind": "buy_below",
-    "mos0": 0.1406,
-    "mos1": 0.1517,
-    "level": "fyi",
-    "into": true,
-    "message": "DRVN's margin of safety rose to 15% or more (MoS 15% at $11.93 against a $14.06 fair value); it becomes Notable if it holds"
-   }
-  ],
-  "ENIC": [
-   {
-    "ticker": "ENIC",
-    "kind": "buy_below",
-    "mos0": 0.3049,
-    "mos1": -0.1355,
+    "mos0": 0.1517,
+    "mos1": 0.1452,
     "level": "fyi",
     "into": false,
-    "message": "ENIC's margin of safety fell back under 15% (MoS -14% at $4.17)"
-   }
-  ],
-  "ERO": [
-   {
-    "ticker": "ERO",
-    "kind": "buy_below",
-    "mos0": 0.1665,
-    "mos1": 0.0159,
-    "level": "fyi",
-    "into": false,
-    "message": "ERO's margin of safety fell back under 15% (MoS 2% at $19.95)"
+    "message": "DRVN's margin of safety fell back under 15% (MoS 15% at $11.96)"
    }
   ],
   "EVI": [
    {
     "ticker": "EVI",
     "kind": "buy_below",
-    "mos0": 0.1435,
-    "mos1": 0.1552,
+    "mos0": 0.1552,
+    "mos1": 0.1193,
     "level": "fyi",
-    "into": true,
-    "message": "EVI's margin of safety rose to 15% or more (MoS 16% at $16.75 against a $19.83 fair value); it becomes Notable if it holds"
+    "into": false,
+    "message": "EVI's margin of safety fell back under 15% (MoS 12% at $17.34)"
    }
   ],
-  "EYGPF": [
+  "FIVE": [
    {
-    "ticker": "EYGPF",
-    "kind": "fv_jump",
-    "level": "watch",
-    "move": -0.8564,
-    "message": "EYGPF fair value moved -86% ($4.10 → $0.59)"
-   }
-  ],
-  "FAST": [
-   {
-    "ticker": "FAST",
+    "ticker": "FIVE",
     "from": "BUY",
     "to": "LEAN BUY",
     "score_from": 57.0,
     "score_to": 56.9,
     "kind": "same_side",
     "level": "fyi",
-    "message": "FAST fell below 57 (57.0 → 56.9)",
-    "display": "FAST fell below 57 (57.0 → 56.9)",
+    "message": "FIVE fell below 57 (57.0 → 56.9)",
+    "display": "FIVE fell below 57 (57.0 → 56.9)",
     "why": [
      "Composite score moved 57.0 → 56.9, crossing below the 57 line."
     ]
-   }
-  ],
-  "FIVE": [
-   {
-    "ticker": "FIVE",
-    "from": "LEAN BUY",
-    "to": "BUY",
-    "score_from": 56.8,
-    "score_to": 57.0,
-    "kind": "same_side",
-    "level": "fyi",
-    "message": "FIVE crossed above 57 (56.8 → 57.0)",
-    "display": "FIVE crossed above 57 (56.8 → 57.0)",
-    "why": [
-     "Composite score moved 56.8 → 57.0, crossing above the 57 line."
-    ]
-   }
-  ],
-  "FNLPF": [
-   {
-    "ticker": "FNLPF",
-    "kind": "buy_below",
-    "mos0": 0.1805,
-    "mos1": 0.1429,
-    "level": "fyi",
-    "into": false,
-    "message": "FNLPF's margin of safety fell back under 15% (MoS 14% at $29.93)"
    }
   ],
   "GFS": [
    {
     "ticker": "GFS",
     "kind": "buy_below",
-    "mos0": 0.1675,
-    "mos1": 0.1286,
+    "mos0": 0.1286,
+    "mos1": 0.1517,
     "level": "fyi",
-    "into": false,
-    "message": "GFS's margin of safety fell back under 15% (MoS 13% at $39.03)"
-   }
-  ],
-  "GILT": [
-   {
-    "ticker": "GILT",
-    "kind": "buy_below",
-    "mos0": 0.1541,
-    "mos1": 0.1752,
-    "level": "watch",
     "into": true,
-    "confirmed": true,
-    "message": "GILT has held a margin of safety of 15% or more for two runs (MoS 18% at $4.96 against a $6.01 fair value)"
+    "message": "GFS's margin of safety rose to 15% or more (MoS 15% at $37.99 against a $44.79 fair value); it becomes Notable if it holds"
    }
   ],
   "GLVHF": [
    {
     "ticker": "GLVHF",
-    "from": "HOLD",
-    "to": "LEAN BUY",
-    "score_from": 30.3,
-    "score_to": 39.5,
-    "kind": "entered_buy",
-    "level": "action",
-    "message": "GLVHF crossed above 39 (30.3 → 39.5)",
-    "display": "GLVHF crossed above 39 (30.3 → 39.5)",
+    "from": "LEAN BUY",
+    "to": "HOLD",
+    "score_from": 39.5,
+    "score_to": 30.2,
+    "kind": "reversal",
+    "level": "watch",
+    "reversal_of": "2026-12-28",
+    "message": "GLVHF fell below 39 (39.5 → 30.2) (reverses the 2026-12-28 move)",
+    "display": "GLVHF fell below 39 (39.5 → 30.2) (reverses the 2026-12-28 move)",
     "why": [
-     "Composite score moved 30 → 40, crossing above the 39 line.",
-     "Biggest category moves: Valuation 38 → 81 (+43), Ownership 23 → 29 (+6).",
-     "Largest metric swings: MoS -10.0% → 66.4% (score 0 → 100); FCF Yield 6.4% → 21.0% (score 40 → 100); Shrhldr Yld 5.4% → 17.9% (score 72 → 100)."
+     "Composite score moved 40 → 30, crossing below the 39 line.",
+     "Biggest category moves: Valuation 81 → 38 (-44), Ownership 29 → 23 (-6).",
+     "Largest metric swings: MoS 66.4% → -11.0% (score 100 → 0); FCF Yield 21.0% → 6.3% (score 100 → 39); Shrhldr Yld 17.9% → 5.4% (score 100 → 71)."
     ]
    },
    {
     "ticker": "GLVHF",
     "kind": "buy_below",
-    "mos0": -0.0998,
-    "mos1": 0.6645,
-    "level": "fyi",
-    "into": true,
-    "message": "GLVHF's margin of safety rose to 15% or more (MoS 66% at $0.88 against a $2.63 fair value); it becomes Notable if it holds"
-   }
-  ],
-  "GONYF": [
-   {
-    "ticker": "GONYF",
-    "kind": "fv_jump",
-    "level": "watch",
-    "move": -0.5943,
-    "message": "GONYF fair value moved -59% ($31.12 → $12.63)"
-   }
-  ],
-  "GRKZF": [
-   {
-    "ticker": "GRKZF",
-    "from": "HOLD",
-    "to": "PASS",
-    "score_from": 26.3,
-    "score_to": 24.7,
-    "kind": "same_side",
-    "level": "fyi",
-    "message": "GRKZF fell below 25 (26.3 → 24.7)",
-    "display": "GRKZF fell below 25 (26.3 → 24.7)",
-    "why": [
-     "Composite score moved 26 → 25, crossing below the 25 line.",
-     "Biggest category moves: Valuation 20 → 12 (-8).",
-     "Largest metric swings: FV Dispersion 9.5% → 47.5% (score 86 → 32)."
-    ]
-   }
-  ],
-  "GSK": [
-   {
-    "ticker": "GSK",
-    "kind": "buy_below",
-    "mos0": 0.3731,
-    "mos1": 0.1151,
+    "mos0": 0.6645,
+    "mos1": -0.11,
     "level": "fyi",
     "into": false,
-    "message": "GSK's margin of safety fell back under 15% (MoS 12% at $49.47)"
+    "message": "GLVHF's margin of safety fell back under 15% (MoS -11% at $2.91)"
    }
   ],
   "HRIBF": [
    {
     "ticker": "HRIBF",
-    "kind": "buy_below",
-    "mos0": 0.2743,
-    "mos1": 0.1177,
-    "level": "fyi",
-    "into": false,
-    "message": "HRIBF's margin of safety fell back under 15% (MoS 12% at $131.57)"
-   }
-  ],
-  "HUM": [
-   {
-    "ticker": "HUM",
-    "kind": "buy_below",
-    "mos0": 0.1541,
-    "mos1": 0.1425,
-    "level": "fyi",
-    "into": false,
-    "message": "HUM's margin of safety fell back under 15% (MoS 14% at $439.91)"
-   }
-  ],
-  "IRDM": [
-   {
-    "ticker": "IRDM",
-    "from": "LEAN BUY",
+    "from": "HOLD",
     "to": "PASS",
-    "score_from": 41.0,
-    "score_to": 11.5,
-    "kind": "exited_buy",
-    "level": "action",
-    "message": "IRDM fell below 39 (41.0 → 11.5)",
-    "display": "IRDM fell below 39 (41.0 → 11.5)",
+    "score_from": 28.9,
+    "score_to": 22.9,
+    "kind": "same_side",
+    "level": "fyi",
+    "message": "HRIBF fell below 25 (28.9 → 22.9)",
+    "display": "HRIBF fell below 25 (28.9 → 22.9)",
     "why": [
-     "Composite score moved 41 → 12, crossing below the 39 and 25 lines.",
-     "Biggest category moves: Moat 50 → 0 (-50), Growth 42 → 0 (-42), Quality 54 → 26 (-28).",
-     "Largest metric swings: Margin Adv 21.4% → N/A (score 100 → 0); Rev Vol 5.2% → N/A (score 99 → 0); Share Shrink -3.5% → N/A (score 93 → 0)."
+     "Composite score moved 29 → 23, crossing below the 25 line.",
+     "Biggest category moves: Valuation 35 → 6 (-28).",
+     "Largest metric swings: MoS 11.8% → -356.9% (score 44 → 0); P/TBV 2.63× → 13.14× (score 59 → 0); EBIT/EV 6.6% → 1.2% (score 55 → 10)."
     ]
    },
    {
-    "ticker": "IRDM",
-    "kind": "score_drop",
+    "ticker": "HRIBF",
+    "kind": "fv_jump",
     "level": "watch",
-    "drop": 29.5,
-    "message": "IRDM composite score dropped 29.5 pts (41.0 → 11.5)"
+    "move": -0.8069,
+    "message": "HRIBF fair value moved -81% ($149.12 → $28.80)"
    }
   ],
   "ITUB": [
    {
     "ticker": "ITUB",
-    "kind": "fv_jump",
-    "level": "watch",
-    "move": 40.2081,
-    "message": "ITUB fair value moved +4021% ($0.31 → $12.96)"
-   },
-   {
-    "ticker": "ITUB",
     "kind": "buy_below",
-    "mos0": -21.1585,
-    "mos1": 0.4669,
-    "level": "fyi",
+    "mos0": 0.4669,
+    "mos1": 0.4641,
+    "level": "watch",
     "into": true,
-    "message": "ITUB's margin of safety rose to 15% or more (MoS 47% at $6.91 against a $12.96 fair value); it becomes Notable if it holds"
+    "confirmed": true,
+    "message": "ITUB has held a margin of safety of 15% or more for two runs (MoS 46% at $6.93 against a $12.93 fair value)"
    }
   ],
   "JBHIF": [
    {
     "ticker": "JBHIF",
-    "from": "PASS",
-    "to": "HOLD",
-    "score_from": 23.7,
-    "score_to": 26.2,
+    "from": "HOLD",
+    "to": "PASS",
+    "score_from": 26.2,
+    "score_to": 23.6,
     "kind": "same_side",
     "level": "fyi",
-    "message": "JBHIF crossed above 25 (23.7 → 26.2)",
-    "display": "JBHIF crossed above 25 (23.7 → 26.2)",
+    "message": "JBHIF fell below 25 (26.2 → 23.6)",
+    "display": "JBHIF fell below 25 (26.2 → 23.6)",
     "why": [
-     "Composite score moved 24 → 26, crossing above the 25 line.",
-     "Biggest category moves: Valuation 41 → 52 (+11), Ownership 15 → 18 (+3).",
-     "Largest metric swings: MoS 27.9% → 44.5% (score 76 → 100); FCF Yield 6.3% → 8.2% (score 39 → 56); Shrhldr Yld 4.9% → 6.4% (score 66 → 83)."
-    ]
-   }
-  ],
-  "KNSL": [
-   {
-    "ticker": "KNSL",
-    "kind": "buy_below",
-    "mos0": 0.1574,
-    "mos1": 0.143,
-    "level": "fyi",
-    "into": false,
-    "message": "KNSL's margin of safety fell back under 15% (MoS 14% at $410.87)"
-   }
-  ],
-  "KT": [
-   {
-    "ticker": "KT",
-    "from": "LEAN BUY",
-    "to": "HOLD",
-    "score_from": 40.7,
-    "score_to": 35.8,
-    "kind": "exited_buy",
-    "level": "action",
-    "message": "KT fell below 39 (40.7 → 35.8)",
-    "display": "KT fell below 39 (40.7 → 35.8)",
-    "why": [
-     "Composite score moved 41 → 36, crossing below the 39 line.",
-     "Biggest category moves: Growth 25 → 0 (-25).",
-     "Largest metric swings: 5Y FCF CAGR 104.3% → N/A (score 100 → 0)."
+     "Composite score moved 26 → 24, crossing below the 25 line.",
+     "Biggest category moves: Valuation 52 → 41 (-11), Ownership 18 → 15 (-3).",
+     "Largest metric swings: MoS 44.5% → 27.7% (score 100 → 75); FCF Yield 8.2% → 6.3% (score 56 → 39); Shrhldr Yld 6.4% → 4.9% (score 83 → 66)."
     ]
    }
   ],
@@ -1004,421 +482,300 @@
    {
     "ticker": "KXIAY",
     "kind": "buy_below",
-    "mos0": 0.1286,
-    "mos1": 0.2005,
-    "level": "fyi",
+    "mos0": 0.2005,
+    "mos1": 0.2262,
+    "level": "watch",
     "into": true,
-    "message": "KXIAY's margin of safety rose to 15% or more (MoS 20% at $5.33 against a $6.67 fair value); it becomes Notable if it holds"
+    "confirmed": true,
+    "message": "KXIAY has held a margin of safety of 15% or more for two runs (MoS 23% at $5.16 against a $6.67 fair value)"
    }
   ],
   "LIME": [
    {
     "ticker": "LIME",
-    "from": "PASS",
-    "to": "HOLD",
-    "score_from": 24.9,
-    "score_to": 25.0,
-    "kind": "same_side",
-    "level": "fyi",
-    "message": "LIME crossed above 25 (24.9 → 25.0)",
-    "display": "LIME crossed above 25 (24.9 → 25.0)",
-    "why": [
-     "Composite score moved 24.9 → 25.0, crossing above the 25 line."
-    ]
-   }
-  ],
-  "LOGI": [
-   {
-    "ticker": "LOGI",
-    "kind": "buy_below",
-    "mos0": 0.1586,
-    "mos1": 0.1462,
-    "level": "fyi",
-    "into": false,
-    "message": "LOGI's margin of safety fell back under 15% (MoS 15% at $99.85)"
-   }
-  ],
-  "LOTMY": [
-   {
-    "ticker": "LOTMY",
-    "kind": "buy_below",
-    "mos0": 0.1763,
-    "mos1": 0.1229,
-    "level": "fyi",
-    "into": false,
-    "message": "LOTMY's margin of safety fell back under 15% (MoS 12% at $31.48)"
-   }
-  ],
-  "MBUMF": [
-   {
-    "ticker": "MBUMF",
     "from": "HOLD",
     "to": "PASS",
-    "score_from": 26.5,
-    "score_to": 18.1,
+    "score_from": 25.0,
+    "score_to": 24.9,
     "kind": "same_side",
     "level": "fyi",
-    "message": "MBUMF fell below 25 (26.5 → 18.1)",
-    "display": "MBUMF fell below 25 (26.5 → 18.1)",
+    "message": "LIME fell below 25 (25.0 → 24.9)",
+    "display": "LIME fell below 25 (25.0 → 24.9)",
     "why": [
-     "Composite score moved 26 → 18, crossing below the 25 line.",
-     "Biggest category moves: Valuation 75 → 35 (-40), Ownership 32 → 28 (-4).",
-     "Largest metric swings: MoS 31.1% → -21.4% (score 82 → 0); EBIT/EV 11.8% → 5.2% (score 98 → 44); FCF Yield 9.9% → 5.6% (score 71 → 33)."
+     "Composite score moved 25.0 → 24.9, crossing below the 25 line."
     ]
-   },
-   {
-    "ticker": "MBUMF",
-    "kind": "buy_below",
-    "mos0": 0.3111,
-    "mos1": -0.2141,
-    "level": "fyi",
-    "into": false,
-    "message": "MBUMF's margin of safety fell back under 15% (MoS -21% at $16.50)"
    }
   ],
-  "MVBF": [
+  "LNTCY": [
    {
-    "ticker": "MVBF",
-    "kind": "buy_below",
-    "mos0": 0.1505,
-    "mos1": 0.1485,
-    "level": "fyi",
-    "into": false,
-    "message": "MVBF's margin of safety fell back under 15% (MoS 15% at $19.78)"
-   }
-  ],
-  "NVO": [
-   {
-    "ticker": "NVO",
-    "kind": "buy_below",
-    "mos0": 0.2959,
-    "mos1": 0.0772,
-    "level": "fyi",
-    "into": false,
-    "message": "NVO's margin of safety fell back under 15% (MoS 8% at $40.55)"
-   }
-  ],
-  "OPY": [
-   {
-    "ticker": "OPY",
-    "kind": "buy_below",
-    "mos0": 0.1507,
-    "mos1": 0.1566,
+    "ticker": "LNTCY",
+    "kind": "fv_jump",
     "level": "watch",
-    "into": true,
-    "confirmed": true,
-    "message": "OPY has held a margin of safety of 15% or more for two runs (MoS 16% at $80.52 against a $95.47 fair value)"
+    "move": -0.5506,
+    "message": "LNTCY fair value moved -55% ($5.10 → $2.29)"
+   }
+  ],
+  "MTCH": [
+   {
+    "ticker": "MTCH",
+    "kind": "buy_below",
+    "mos0": 0.2323,
+    "mos1": 0.1164,
+    "level": "fyi",
+    "into": false,
+    "message": "MTCH's margin of safety fell back under 15% (MoS 12% at $42.38)"
+   }
+  ],
+  "NACB": [
+   {
+    "ticker": "NACB",
+    "kind": "fv_jump",
+    "level": "watch",
+    "move": 2.1292,
+    "message": "NACB fair value moved +213% ($1.71 → $5.35)"
+   }
+  ],
+  "NMRK": [
+   {
+    "ticker": "NMRK",
+    "from": "HOLD",
+    "to": "PASS",
+    "score_from": 25.0,
+    "score_to": 24.9,
+    "kind": "same_side",
+    "level": "fyi",
+    "message": "NMRK fell below 25 (25.0 → 24.9)",
+    "display": "NMRK fell below 25 (25.0 → 24.9)",
+    "why": [
+     "Composite score moved 25.0 → 24.9, crossing below the 25 line."
+    ]
+   }
+  ],
+  "PATK": [
+   {
+    "ticker": "PATK",
+    "kind": "buy_below",
+    "mos0": 0.1536,
+    "mos1": 0.1416,
+    "level": "fyi",
+    "into": false,
+    "message": "PATK's margin of safety fell back under 15% (MoS 14% at $80.77)"
+   }
+  ],
+  "PBF": [
+   {
+    "ticker": "PBF",
+    "kind": "buy_below",
+    "mos0": 0.1913,
+    "mos1": 0.1418,
+    "level": "fyi",
+    "into": false,
+    "message": "PBF's margin of safety fell back under 15% (MoS 14% at $64.79)"
+   }
+  ],
+  "PRDO": [
+   {
+    "ticker": "PRDO",
+    "from": "BUY",
+    "to": "LEAN BUY",
+    "score_from": 57.0,
+    "score_to": 56.9,
+    "kind": "same_side",
+    "level": "fyi",
+    "message": "PRDO fell below 57 (57.0 → 56.9)",
+    "display": "PRDO fell below 57 (57.0 → 56.9)",
+    "why": [
+     "Composite score moved 57.0 → 56.9, crossing below the 57 line."
+    ]
    }
   ],
   "PRMB": [
    {
     "ticker": "PRMB",
     "kind": "buy_below",
-    "mos0": 0.1464,
-    "mos1": 0.1615,
-    "level": "fyi",
-    "into": true,
-    "message": "PRMB's margin of safety rose to 15% or more (MoS 16% at $21.22 against a $25.31 fair value); it becomes Notable if it holds"
-   }
-  ],
-  "RACE": [
-   {
-    "ticker": "RACE",
-    "from": "LEAN BUY",
-    "to": "BUY",
-    "score_from": 55.0,
-    "score_to": 58.2,
-    "kind": "same_side",
-    "level": "fyi",
-    "message": "RACE crossed above 57 (55.0 → 58.2)",
-    "display": "RACE crossed above 57 (55.0 → 58.2)",
-    "why": [
-     "Composite score moved 55 → 58, crossing above the 57 line.",
-     "Biggest category moves: Growth 48 → 63 (+15).",
-     "Largest metric swings: Fund Growth 3.8% → 12.6% (score 38 → 100)."
-    ]
-   }
-  ],
-  "SGBAF": [
-   {
-    "ticker": "SGBAF",
-    "kind": "fv_jump",
+    "mos0": 0.1615,
+    "mos1": 0.16,
     "level": "watch",
-    "move": -0.5053,
-    "message": "SGBAF fair value moved -51% ($26.57 → $13.15)"
+    "into": true,
+    "confirmed": true,
+    "message": "PRMB has held a margin of safety of 15% or more for two runs (MoS 16% at $21.23 against a $25.27 fair value)"
    }
   ],
   "SHIP": [
    {
     "ticker": "SHIP",
     "kind": "buy_below",
-    "mos0": 0.1519,
-    "mos1": 0.1735,
-    "level": "watch",
-    "into": true,
-    "confirmed": true,
-    "message": "SHIP has held a margin of safety of 15% or more for two runs (MoS 17% at $16.57 against a $20.05 fair value)"
+    "mos0": 0.1735,
+    "mos1": 0.1261,
+    "level": "fyi",
+    "into": false,
+    "message": "SHIP's margin of safety fell back under 15% (MoS 13% at $17.43)"
    }
   ],
   "SNHIY": [
    {
     "ticker": "SNHIY",
-    "from": "PASS",
-    "to": "HOLD",
-    "score_from": 21.2,
-    "score_to": 32.8,
+    "from": "HOLD",
+    "to": "PASS",
+    "score_from": 32.8,
+    "score_to": 21.2,
     "kind": "same_side",
     "level": "fyi",
-    "message": "SNHIY crossed above 25 (21.2 → 32.8)",
-    "display": "SNHIY crossed above 25 (21.2 → 32.8)",
+    "message": "SNHIY fell below 25 (32.8 → 21.2)",
+    "display": "SNHIY fell below 25 (32.8 → 21.2)",
     "why": [
-     "Composite score moved 21 → 33, crossing above the 25 line.",
-     "Biggest category moves: Valuation 10 → 64 (+55), Ownership 5 → 10 (+6).",
-     "Largest metric swings: MoS -66.6% → 44.7% (score 0 → 100); P/TBV 6.91× → 2.02× (score 0 → 74); FCF Yield 3.0% → 10.1% (score 9 → 74)."
+     "Composite score moved 33 → 21, crossing below the 25 line.",
+     "Biggest category moves: Valuation 64 → 10 (-55), Ownership 10 → 5 (-6).",
+     "Largest metric swings: MoS 44.7% → -68.3% (score 100 → 0); P/TBV 2.02× → 6.92× (score 74 → 0); FCF Yield 10.1% → 3.0% (score 74 → 8)."
     ]
    },
    {
     "ticker": "SNHIY",
+    "kind": "score_drop",
+    "level": "watch",
+    "drop": 11.6,
+    "message": "SNHIY composite score dropped 11.6 pts (32.8 → 21.2)"
+   },
+   {
+    "ticker": "SNHIY",
     "kind": "fv_jump",
     "level": "watch",
-    "move": 1.5451,
-    "message": "SNHIY fair value moved +155% ($5.67 → $14.42)"
+    "move": -0.611,
+    "message": "SNHIY fair value moved -61% ($14.42 → $5.61)"
    },
    {
     "ticker": "SNHIY",
     "kind": "buy_below",
-    "mos0": -0.6665,
-    "mos1": 0.4473,
-    "level": "fyi",
-    "into": true,
-    "message": "SNHIY's margin of safety rose to 15% or more (MoS 45% at $7.97 against a $14.42 fair value); it becomes Notable if it holds"
-   }
-  ],
-  "SVAUF": [
-   {
-    "ticker": "SVAUF",
-    "kind": "fv_jump",
-    "level": "watch",
-    "move": -0.5075,
-    "message": "SVAUF fair value moved -51% ($3.75 → $1.85)"
-   },
-   {
-    "ticker": "SVAUF",
-    "kind": "buy_below",
-    "mos0": 0.2242,
-    "mos1": -0.5859,
+    "mos0": 0.4473,
+    "mos1": -0.683,
     "level": "fyi",
     "into": false,
-    "message": "SVAUF's margin of safety fell back under 15% (MoS -59% at $2.93)"
+    "message": "SNHIY's margin of safety fell back under 15% (MoS -68% at $9.44)"
    }
   ],
-  "TECK": [
+  "SSP": [
    {
-    "ticker": "TECK",
+    "ticker": "SSP",
+    "kind": "fv_jump",
+    "level": "watch",
+    "move": 0.6247,
+    "message": "SSP fair value moved +62% ($21.85 → $35.50)"
+   }
+  ],
+  "STUB": [
+   {
+    "ticker": "STUB",
+    "kind": "buy_below",
+    "mos0": 0.1456,
+    "mos1": 0.1843,
+    "level": "fyi",
+    "into": true,
+    "message": "STUB's margin of safety rose to 15% or more (MoS 18% at $4.22 against a $5.17 fair value); it becomes Notable if it holds"
+   }
+  ],
+  "SWIM": [
+   {
+    "ticker": "SWIM",
     "from": "PASS",
     "to": "HOLD",
-    "score_from": 24.6,
+    "score_from": 24.9,
     "score_to": 25.0,
     "kind": "same_side",
     "level": "fyi",
-    "message": "TECK crossed above 25 (24.6 → 25.0)",
-    "display": "TECK crossed above 25 (24.6 → 25.0)",
+    "message": "SWIM crossed above 25 (24.9 → 25.0)",
+    "display": "SWIM crossed above 25 (24.9 → 25.0)",
     "why": [
-     "Composite score moved 24.6 → 25.0, crossing above the 25 line.",
-     "Largest metric swings: FV Dispersion 18.4% → 7.3% (score 74 → 90)."
+     "Composite score moved 24.9 → 25.0, crossing above the 25 line."
     ]
-   }
-  ],
-  "TEO": [
-   {
-    "ticker": "TEO",
-    "kind": "fv_jump",
-    "level": "watch",
-    "move": -0.6596,
-    "message": "TEO fair value moved -66% ($16.08 → $5.47)"
-   },
-   {
-    "ticker": "TEO",
-    "kind": "buy_below",
-    "mos0": 0.2371,
-    "mos1": -1.0403,
-    "level": "fyi",
-    "into": false,
-    "message": "TEO's margin of safety fell back under 15% (MoS -104% at $11.17)"
-   }
-  ],
-  "THFRF": [
-   {
-    "ticker": "THFRF",
-    "kind": "fv_jump",
-    "level": "watch",
-    "move": -0.5915,
-    "message": "THFRF fair value moved -59% ($0.10 → $0.04)"
    }
   ],
   "TKR": [
    {
     "ticker": "TKR",
     "kind": "buy_below",
-    "mos0": 0.1528,
-    "mos1": 0.1412,
+    "mos0": 0.1412,
+    "mos1": 0.1549,
     "level": "fyi",
-    "into": false,
-    "message": "TKR's margin of safety fell back under 15% (MoS 14% at $110.73)"
+    "into": true,
+    "message": "TKR's margin of safety rose to 15% or more (MoS 15% at $108.79 against a $128.72 fair value); it becomes Notable if it holds"
    }
   ],
   "TME": [
    {
     "ticker": "TME",
     "kind": "buy_below",
-    "mos0": 0.1923,
-    "mos1": 0.1413,
+    "mos0": 0.1413,
+    "mos1": 0.1501,
     "level": "fyi",
-    "into": false,
-    "message": "TME's margin of safety fell back under 15% (MoS 14% at $10.33)"
+    "into": true,
+    "message": "TME's margin of safety rose to 15% or more (MoS 15% at $10.19 against a $11.99 fair value); it becomes Notable if it holds"
    }
   ],
-  "TTAM": [
+  "TPR": [
    {
-    "ticker": "TTAM",
-    "kind": "buy_below",
-    "mos0": 0.1875,
-    "mos1": 0.1025,
+    "ticker": "TPR",
+    "from": "BUY",
+    "to": "LEAN BUY",
+    "score_from": 57.2,
+    "score_to": 56.8,
+    "kind": "same_side",
     "level": "fyi",
-    "into": false,
-    "message": "TTAM's margin of safety fell back under 15% (MoS 10% at $9.80)"
-   }
-  ],
-  "TTC": [
-   {
-    "ticker": "TTC",
-    "kind": "buy_below",
-    "mos0": 0.1501,
-    "mos1": 0.1481,
-    "level": "fyi",
-    "into": false,
-    "message": "TTC's margin of safety fell back under 15% (MoS 15% at $91.56)"
+    "message": "TPR fell below 57 (57.2 → 56.8)",
+    "display": "TPR fell below 57 (57.2 → 56.8)",
+    "why": [
+     "Composite score moved 57.2 → 56.8, crossing below the 57 line."
+    ]
    }
   ],
   "TYOYY": [
    {
     "ticker": "TYOYY",
     "kind": "buy_below",
-    "mos0": 0.1532,
-    "mos1": 0.156,
-    "level": "watch",
-    "into": true,
-    "confirmed": true,
-    "message": "TYOYY has held a margin of safety of 15% or more for two runs (MoS 16% at $11.58 against a $13.72 fair value)"
-   }
-  ],
-  "UNBLF": [
-   {
-    "ticker": "UNBLF",
-    "kind": "buy_below",
-    "mos0": 0.178,
-    "mos1": -0.7222,
+    "mos0": 0.156,
+    "mos1": 0.1496,
     "level": "fyi",
     "into": false,
-    "message": "UNBLF's margin of safety fell back under 15% (MoS -72% at $118.00)"
+    "message": "TYOYY's margin of safety fell back under 15% (MoS 15% at $11.64)"
    }
   ],
-  "VNTEF": [
+  "UGP": [
    {
-    "ticker": "VNTEF",
-    "from": "HOLD",
-    "to": "PASS",
-    "score_from": 27.2,
-    "score_to": 24.1,
-    "kind": "same_side",
+    "ticker": "UGP",
+    "kind": "buy_below",
+    "mos0": 0.1692,
+    "mos1": 0.1456,
     "level": "fyi",
-    "message": "VNTEF fell below 25 (27.2 → 24.1)",
-    "display": "VNTEF fell below 25 (27.2 → 24.1)",
-    "why": [
-     "Composite score moved 27 → 24, crossing below the 25 line.",
-     "Biggest category moves: Valuation 65 → 50 (-15).",
-     "Largest metric swings: MoS 41.3% → 15.9% (score 100 → 52)."
-    ]
-   }
-  ],
-  "WSO": [
-   {
-    "ticker": "WSO",
-    "from": "BUY",
-    "to": "LEAN BUY",
-    "score_from": 57.2,
-    "score_to": 56.9,
-    "kind": "same_side",
-    "level": "fyi",
-    "message": "WSO fell below 57 (57.2 → 56.9)",
-    "display": "WSO fell below 57 (57.2 → 56.9)",
-    "why": [
-     "Composite score moved 57.2 → 56.9, crossing below the 57 line."
-    ]
-   }
-  ],
-  "WTM": [
-   {
-    "ticker": "WTM",
-    "from": "PASS",
-    "to": "HOLD",
-    "score_from": 11.8,
-    "score_to": 25.3,
-    "kind": "same_side",
-    "level": "fyi",
-    "message": "WTM crossed above 25 (11.8 → 25.3)",
-    "display": "WTM crossed above 25 (11.8 → 25.3)",
-    "why": [
-     "Composite score moved 12 → 25, crossing above the 25 line.",
-     "Biggest category moves: Ownership 16 → 54 (+38), Moat 0 → 12 (+12), Growth 0 → 16 (+16).",
-     "Largest metric swings: Share Shrink N/A → -4.6% (score 0 → 100); SBC/Rev N/A → 0.5% (score 0 → 92); 10Y Rev CAGR N/A → 7.5% (score 0 → 63)."
-    ]
+    "into": false,
+    "message": "UGP's margin of safety fell back under 15% (MoS 15% at $5.79)"
    }
   ],
   "XZJCF": [
    {
     "ticker": "XZJCF",
-    "from": "PASS",
-    "to": "HOLD",
-    "score_from": 24.9,
-    "score_to": 25.8,
+    "from": "HOLD",
+    "to": "PASS",
+    "score_from": 25.8,
+    "score_to": 24.5,
     "kind": "same_side",
     "level": "fyi",
-    "message": "XZJCF crossed above 25 (24.9 → 25.8)",
-    "display": "XZJCF crossed above 25 (24.9 → 25.8)",
+    "message": "XZJCF fell below 25 (25.8 → 24.5)",
+    "display": "XZJCF fell below 25 (25.8 → 24.5)",
     "why": [
-     "Composite score moved 25 → 26, crossing above the 25 line.",
-     "Biggest category moves: Valuation 65 → 71 (+6)."
+     "Composite score moved 26 → 24, crossing below the 25 line.",
+     "Biggest category moves: Valuation 71 → 65 (-6).",
+     "Largest metric swings: MoS 35.8% → 27.9% (score 92 → 76)."
     ]
    }
   ],
-  "YOU": [
+  "YEXT": [
    {
-    "ticker": "YOU",
+    "ticker": "YEXT",
     "kind": "buy_below",
-    "mos0": 0.1744,
-    "mos1": 0.1125,
+    "mos0": 0.1593,
+    "mos1": 0.142,
     "level": "fyi",
     "into": false,
-    "message": "YOU's margin of safety fell back under 15% (MoS 11% at $58.12)"
-   }
-  ],
-  "YPF": [
-   {
-    "ticker": "YPF",
-    "kind": "fv_jump",
-    "level": "watch",
-    "move": -0.5137,
-    "message": "YPF fair value moved -51% ($55.72 → $27.10)"
-   },
-   {
-    "ticker": "YPF",
-    "kind": "buy_below",
-    "mos0": 0.3222,
-    "mos1": -0.3926,
-    "level": "fyi",
-    "into": false,
-    "message": "YPF's margin of safety fell back under 15% (MoS -39% at $37.74)"
+    "message": "YEXT's margin of safety fell back under 15% (MoS 14% at $7.23)"
    }
   ]
  }
