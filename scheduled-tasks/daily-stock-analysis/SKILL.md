@@ -7,11 +7,18 @@ You are running the end-of-day stock analysis routine. The whole pipeline is
 one script, `scripts/run_daily.sh`; your job is to launch it, wait for it, and
 write the run summary from what it produced.
 
-> **LIVE since 2026-10-05** on the Mac mini. The cloud Routine
+> **DORMANT as a Claude app task since 2026-12-30.** launchd starts the run
+> (`com.stockmodel.nightly`, weekdays 17:05 New York → `launchd_run.py` next
+> to this file, which also makes the push and publish retries of Step 4). If
+> the app task `the-stock-analysis-model` sent you here, run nothing and
+> report it as skipped. The commands below stay valid for a run by hand and
+> for the retry the daily triage may launch.
+>
+> **The pipeline is live since 2026-10-05** on the Mac mini. The cloud Routine
 > ("Daily Stock Analysis", `../cloud-daily-stock-analysis/`) was paused on
 > 2026-10-03 and is now dormant. Both pipelines archive to `data/snapshots`
 > and force-push `pages-live`, so they must never both run: to go back to the
-> cloud, pause this task first (`../MAC-MINI-SETUP.md`, "Going back to the
+> cloud, unload the launchd job first (`../MAC-MINI-SETUP.md`, "Going back to the
 > cloud"). `scripts/run_daily.sh` is also the manual backfill tool
 > (`--from enrich --date YYYY-MM-DD`).
 

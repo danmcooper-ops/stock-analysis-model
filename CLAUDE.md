@@ -61,8 +61,8 @@ scheduled-tasks/ - Operational runbooks for the nightly analysis + publish;
                    both jobs run on the Mac mini: scripts/run_daily.sh is
                    the live nightly pipeline (daily-stock-analysis/), and
                    cloud-weekly-backtest/run.sh, run through
-                   weekly-backtest/mac_run.sh, the Sunday backtest; the
-                   Claude desktop app's scheduled tasks launch both
+                   weekly-backtest/mac_run.sh, the Sunday backtest; launchd
+                   starts both (launchd_run.py in each folder)
                    (helpers in scripts/backtest_cloud.py); the cloud-*
                    Routines are dormant; mac-mini/ also holds the
                    live-quotes launchd agent

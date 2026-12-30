@@ -239,7 +239,10 @@ pauses the Mac task.
 
 ## 5. Schedule it
 
-- [ ] **Daily:** a Claude desktop app scheduled task,
+- [ ] **Daily:** since 2026-12-30 the launchd job `com.stockmodel.nightly`
+      (weekdays 17:05 New York); its plist, in `daily-stock-analysis/`,
+      holds the install commands. Never have the app task on as well. Until
+      then it was a Claude desktop app scheduled task,
       `the-stock-analysis-model`, so Claude writes the run summary. Its
       `~/.claude/scheduled-tasks/the-stock-analysis-model/` folder must be a
       real folder holding a **copy** of the tracked
@@ -249,9 +252,6 @@ pauses the Mac task.
       the logged-in user. Schedule it for **weekdays 17:00 New York**, the same
       slot as the cloud Routine (21:00 UTC in summer). A run that goes past
       midnight keeps its start date.
-      Alternative: a launchd agent that runs `scripts/run_daily.sh` directly.
-      It's more robust, but produces no written summary. The summary is still
-      in `output/run_summary_<date>.json`.
 - [ ] **Weekly:** see section 6.
 - [ ] Remove the secrets from the cloud environment only **after** both
       Routines are paused (section 7). The weekly Routine still needs
