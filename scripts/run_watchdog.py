@@ -4,13 +4,13 @@
 ``run_daily.sh`` emails its own digest from ``finish()``, so every run that
 reaches the end reports itself. A night it never reaches the end is silent:
 
-- the Claude desktop app could not start the scheduled task (on 2026-11-30
-  its sign-in had expired: ``OAuthError session_stale_relogin``, and the stock,
-  bond and currency tasks all failed at 17:05 with nothing sent);
+- launchd did not start it (``com.stockmodel.nightly`` unloaded, the Mac off,
+  the LaCie not mounted), or its launcher skipped (until 2026-12-30 the Claude
+  app started the run, and on 2026-11-30 its expired sign-in stopped it);
 - the run started but was killed, crashed or hibernated before ``finish()``;
 - an earlier run still held the lock, so tonight's exited at once.
 
-This script is the check that does not depend on the Claude app. launchd
+This script is the check that does not depend on that job. launchd
 (``scheduled-tasks/mac-mini/com.stockmodel.runwatchdog.plist``) runs it at
 18:00 on weekdays (has tonight's run started?) and 06:15 Tuesday to Saturday
 (did last night's run finish?). Each run judges the latest trading session
@@ -22,7 +22,7 @@ whose run should have started by then (``EVENING_CHECK``), and is quiet when:
 
 Otherwise it emails once per date and kind (marker under
 ``output/.watchdog/``), naming what it found and, for a run that never
-started, the Claude app's own log lines from that evening.
+started, the launcher's own log lines from that day.
 
 Mail uses ``email_summary``'s SMTP settings (``SMTP_USER``,
 ``SMTP_APP_PASSWORD``, ``SMTP_HOST``, ``SMTP_PORT``, ``EMAIL_TO``), read from
@@ -31,7 +31,6 @@ it; ``--date`` judges a given session.
 """
 
 import argparse
-import glob
 import os
 import re
 import smtplib
@@ -50,15 +49,14 @@ LOGDIR = es.LOGDIR
 ET = ZoneInfo('America/New_York')
 LOCK = os.path.join(REPO, 'output', '.run_daily.lock')
 MARKER_DIR = os.path.join(REPO, 'output', '.watchdog')
-CLAUDE_LOGDIR = os.path.expanduser('~/Library/Logs/Claude')
-TASK_ID = 'the-stock-analysis-model'
-# The task fires at 17:00 plus up to 320 s of jitter; by 17:45 a run that is
+JOB = 'com.stockmodel.nightly'
+LAUNCHER_LOG = 'nightly_launchd.log'
+# The job fires at 17:05; by 17:45 a run that is
 # going to start has started. A run_daily start before SCHEDULED_AFTER on the
 # run date is a manual morning run, not that evening's.
 EVENING_CHECK = time(17, 45)
 SCHEDULED_AFTER = time(16, 0)
 START_RE = re.compile(r'^=== run_daily start (.+?) RUNDATE=(\d{4}-\d{2}-\d{2}) from=(\S+) dry_run=(\d)')
-APP_LOG_RE = re.compile(r'OAuthError|session_stale_relogin|Failed to start|' + re.escape(TASK_ID))
 
 
 def load_env(path=None):
@@ -131,20 +129,13 @@ def holder_date(cmd):
     return m.group(1) if m else None
 
 
-def app_log_lines(day, logdir=CLAUDE_LOGDIR, limit=12):
-    """The Claude app's lines from ``day``'s evening about starting the task."""
-    prefix = day.isoformat()
-    hits = []
-    for path in sorted(glob.glob(os.path.join(logdir, 'main*.log'))):
-        try:
-            with open(path, encoding='utf-8', errors='replace') as f:
-                for line in f:
-                    if line.startswith(prefix) and line[11:13] >= '16' and APP_LOG_RE.search(line):
-                        hits.append(line.rstrip()[:300])
-        except OSError:
-            continue
-    hits = sorted(set(hits))
-    return hits[-limit:]
+def launcher_lines(day, logdir=None, limit=12):
+    """The launchd launcher's log lines dated ``day``."""
+    try:
+        with open(os.path.join(logdir or LOGDIR, LAUNCHER_LOG), encoding='utf-8', errors='replace') as f:
+            return [ln.rstrip()[:300] for ln in f if ln.startswith(day.isoformat())][-limit:]
+    except OSError:
+        return []
 
 
 def verdict(day, summary_exists, starts, holder):
@@ -163,7 +154,7 @@ def verdict(day, summary_exists, starts, holder):
     return ('not_started', f'the {day} run never started')
 
 
-def build_email(day, kind, headline, log_tail, app_lines):
+def build_email(day, kind, headline, log_tail, launcher):
     rerun = f'cd "/Volumes/LaCie/Projects/Workspace Folder"; scripts/run_daily.sh --date {day}'
     subject = {
         'not_started': f'Stock model: {day} run DID NOT START',
@@ -172,17 +163,14 @@ def build_email(day, kind, headline, log_tail, app_lines):
     }[kind]
     b = [subject, '', f'Watchdog: {headline}.', '']
     if kind == 'not_started':
-        b += ['The Claude desktop app starts this run as a scheduled task. If it cannot',
-              '(an expired sign-in, the app not running, a failed session start), nothing',
+        b += [f'launchd starts this run ({JOB}, weekdays 17:05). When it cannot, nothing',
               'runs and the nightly digest is never sent.', '']
-        if app_lines:
-            b += ['Claude app log that evening:'] + [f'  {ln}' for ln in app_lines] + ['']
-            if any('session_stale_relogin' in ln or 'OAuthError' in ln for ln in app_lines):
-                b += ['Cause: the app\'s sign-in had expired. Open the Claude app on the Mac mini',
-                      'and sign in again, or tonight\'s tasks will fail the same way.', '']
+        if launcher:
+            b += ['The launcher\'s log that day:'] + [f'  {ln}' for ln in launcher] + ['']
         else:
-            b += ['No Claude app log lines for the task that evening: the app may not have',
-                  'been running, or the Mac was asleep or off.', '']
+            b += ['The launcher logged nothing that day: the job may not be loaded, the LaCie',
+                  'drive may not have been mounted, or the Mac was asleep or off. Check with:',
+                  f'  launchctl print gui/$(id -u)/{JOB}', '']
     if log_tail:
         b += ['Tail of the daily log:'] + [f'  {ln}' for ln in log_tail] + ['']
     if kind == 'blocked':
@@ -235,8 +223,8 @@ def main(argv=None, now=None):
     print(f'watchdog: {headline}')
 
     tail = [ln[:200] for ln in log_text.splitlines()[-15:]] if starts else []
-    app_lines = app_log_lines(day) if kind == 'not_started' else []
-    subject, body = build_email(day, kind, headline, tail, app_lines)
+    launcher = launcher_lines(day) if kind == 'not_started' else []
+    subject, body = build_email(day, kind, headline, tail, launcher)
     if a.test:
         subject, body = f'[TEST] {subject}', 'This is a test of the run watchdog; nothing failed.\n\n' + body
 

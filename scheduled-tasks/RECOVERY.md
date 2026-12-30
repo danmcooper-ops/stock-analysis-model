@@ -92,6 +92,11 @@ cd "/Volumes/LaCie/Projects/Workspace Folder"
 
 ### 4. Restore the scheduled task
 
+Since 2026-12-30 launchd starts the nightly: install
+`scheduled-tasks/daily-stock-analysis/com.stockmodel.nightly.plist` with the
+two commands in its header. The rest of this step is only for going back to
+the Claude app task (unload the launchd job first).
+
 The desktop app's task, `~/.claude/scheduled-tasks/the-stock-analysis-model/`,
 is a thin entry point that reads `daily-stock-analysis/SKILL.md` by absolute
 path, so after a delete it finds no runbook and reports the run as skipped.
@@ -163,6 +168,7 @@ just slower.
 cd "/Volumes/LaCie/Projects/Workspace Folder"
 diff -q ~/.claude/scheduled-tasks/the-stock-analysis-model/SKILL.md \
   scheduled-tasks/the-stock-analysis-model/SKILL.md          # task copy current
+launchctl print gui/$(id -u)/com.stockmodel.nightly | head -5   # nightly job loaded
 git worktree list                                          # three worktrees
 "$HOME/.venvs/stock-model/bin/python" -c "import yfinance, pandas, duckdb, certifi; print('deps ok')"
 test -s .env && echo ".env present"

@@ -3,6 +3,9 @@ name: the-stock-analysis-model
 description: Run the daily stock analysis model.
 ---
 
+> **DORMANT since 2026-12-30.** launchd runs the nightly
+> (`com.stockmodel.nightly`). Run nothing and report it as skipped.
+
 You are running the end-of-day stock analysis on the Mac mini. This is an
 unattended scheduled run: work fully autonomously and never pause for
 confirmation.

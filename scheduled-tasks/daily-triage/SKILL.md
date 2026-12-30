@@ -48,8 +48,8 @@ Check in this order; the first match is the verdict.
 | # | Check | Verdict |
 |---|---|---|
 | 1 | `output/.run_daily.lock` holds a PID that `kill -0` finds alive | **STILL RUNNING**: report the current step (last `--- [step]` line in the daily log) and elapsed time since the `=== run_daily start` line. Touch nothing. |
-| 2 | No `daily_<RUNDATE>.log` | **NEVER STARTED**: the app task did not fire. Report `uptime`, the sleep/wake lines around 17:00 (`pmset -g log \| grep -E " (Sleep\|Wake) " \| tail -20`), and whether `the-stock-analysis-model` is `enabled` in the app's `scheduled-tasks.json` (`~/Library/Application Support/Claude/claude-code-sessions/*/*/scheduled-tasks.json`). |
-| 3 | Log exists but no `output/run_summary_<RUNDATE>.json`, or its `finished_at` is older than the last `=== run_daily start` line | **DIED**: quote the last 40 log lines and the tail of `run_daily_launch.out`; match signatures (Step 3). |
+| 2 | No `daily_<RUNDATE>.log` | **NEVER STARTED**: the launchd job did not launch the run. Report the tail of `~/Library/Logs/StockModel/nightly_launchd.log`, `launchctl print gui/$(id -u)/com.stockmodel.nightly` (state, runs, last exit code), `uptime`, the sleep/wake lines around 17:00 (`pmset -g log \| grep -E " (Sleep\|Wake) " \| tail -20`). |
+| 3 | Log exists but no `output/run_summary_<RUNDATE>.json`, or its `finished_at` is older than the last `=== run_daily start` line | **DIED**: quote the last 40 log lines and the tail of `run_daily_launchd.out`; match signatures (Step 3). |
 | 4 | summary `status` is `failed` | **FAILED**: name the blocking step; match signatures. |
 | 5 | `status` is `degraded`, or `notes` has a `COVERAGE` line | **DEGRADED**: list each step with a non-zero rc, and every note; match signatures. |
 | 6 | `status` is `ok` (or `skipped` with a market-closed note) | **OK** / **SKIPPED**. |
@@ -82,7 +82,7 @@ signature** line (text, cause, fix) so the table can be extended in a PR.
 
 ## Step 4 — The one retry you may launch
 Only when ALL hold: the verdict is FAILED, DEGRADED or DIED; the daily log
-holds exactly one `=== run_daily start` line for RUNDATE (the nightly agent
+holds exactly one `=== run_daily start` line for RUNDATE (the nightly launcher
 has not already retried); no run holds the lock; and it is before 12:00 New
 York (so a retry cannot run into tonight's 17:00 run).
 

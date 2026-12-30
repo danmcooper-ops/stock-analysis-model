@@ -1,7 +1,6 @@
 # tests/test_run_watchdog.py
 """scripts/run_watchdog.py: the alert for a nightly run that never started or
-never finished (2026-11-30: the Claude app's expired sign-in stopped the
-scheduled task and nothing was emailed). Nothing here opens a socket."""
+never finished (2026-11-30: the run never started and nothing was emailed). Nothing here opens a socket."""
 
 from datetime import date, datetime
 
@@ -43,30 +42,29 @@ def test_verdicts():
     assert w.verdict(D, False, [], other)[0] == 'blocked'
 
 
-def test_app_log_lines_pick_that_evenings_failures(tmp_path):
-    (tmp_path / 'main.log').write_text('\n'.join([
-        '2026-11-30 09:00:00 [error] OAuthError (morning, not the run)',
-        '2026-11-30 17:05:22 [error] Cannot start session x: OAuthError (session_stale_relogin detail=too old)',
-        '2026-11-30 17:05:22 [info] unrelated line',
-        '2026-12-01 17:05:22 [error] OAuthError (next day)',
+def test_launcher_lines_pick_that_day(tmp_path):
+    (tmp_path / w.LAUNCHER_LOG).write_text('\n'.join([
+        '2026-11-27 17:05:01 decision: run (weekday evening)',
+        '2026-11-30 17:05:01 a run already holds the lock (pid 9); not launching',
     ]), encoding='utf-8')
-    lines = w.app_log_lines(D, logdir=str(tmp_path))
-    assert len(lines) == 1 and 'session_stale_relogin' in lines[0]
+    assert w.launcher_lines(D, logdir=str(tmp_path)) == [
+        '2026-11-30 17:05:01 a run already holds the lock (pid 9); not launching']
+    assert w.launcher_lines(D, logdir=str(tmp_path / 'none')) == []
 
 
-def test_email_names_the_expired_sign_in_and_the_rerun():
-    app = ['2026-11-30 17:05:22 [error] Cannot start session x: OAuthError (session_stale_relogin)']
-    subject, body = w.build_email(D, 'not_started', 'the 2026-11-30 run never started', [], app)
+def test_email_names_the_job_and_the_rerun():
+    subject, body = w.build_email(D, 'not_started', 'the 2026-11-30 run never started', [], [])
     assert subject == 'Stock model: 2026-11-30 run DID NOT START'
-    assert 'sign in again' in body
+    assert 'launchctl print gui/$(id -u)/com.stockmodel.nightly' in body
     assert 'scripts/run_daily.sh --date 2026-11-30' in body
+    body = w.build_email(D, 'not_started', 'x', [], ['2026-11-30 17:05:01 boom'])[1]
+    assert '  2026-11-30 17:05:01 boom' in body and 'logged nothing' not in body
 
 
 def _patch(monkeypatch, tmp_path, holder=None):
     monkeypatch.setattr(w, 'REPO', str(tmp_path))
     monkeypatch.setattr(w, 'LOGDIR', str(tmp_path))
     monkeypatch.setattr(w, 'MARKER_DIR', str(tmp_path / '.watchdog'))
-    monkeypatch.setattr(w, 'CLAUDE_LOGDIR', str(tmp_path))
     monkeypatch.setattr(w, 'load_env', lambda: None)
     monkeypatch.setattr(w, 'lock_holder', lambda: holder)
     (tmp_path / 'output').mkdir()
