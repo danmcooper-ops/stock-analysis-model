@@ -1066,6 +1066,67 @@ class TestPoolShareTrajectory:
         prepare_scoring_fields(rows)
         assert rows[0]['pool_share_cagr'] == 1.0
 
+    def test_share_is_of_the_industry_not_the_sector(self):
+        """A company holding a steady slice of its industry gains no share
+        because its industry outgrew the rest of the sector."""
+        def row(t, ind, a, b):
+            r = _pp_row(t, {2019: a, 2024: b})
+            r['industry'] = ind
+            return r
+        rows = [row('S1', 'Software', 10.0, 20.0), row('S2', 'Software', 20.0, 40.0),
+                row('S3', 'Software', 30.0, 60.0),
+                row('H1', 'Hardware', 100.0, 100.0), row('H2', 'Hardware', 100.0, 100.0),
+                row('H3', 'Hardware', 100.0, 100.0)]
+        prepare_scoring_fields(rows)
+        s1 = rows[0]
+        assert s1['pool_share_basis'] == 'industry'
+        assert s1['pool_share_cagr'] == pytest.approx(0.0)
+        assert s1['pool_share_window'] == [2019, 2024, 1]
+
+    def test_small_industry_falls_back_to_sector(self):
+        rows = self._base_universe()
+        rows[0]['industry'] = 'Lonely'
+        prepare_scoring_fields(rows)
+        assert rows[0]['pool_share_basis'] == 'sector'
+        assert rows[0]['pool_share_cagr'] == pytest.approx((0.30 / 0.20) ** (1 / 5) - 1)
+
+    def test_three_year_blocks_damp_a_trough_year(self):
+        """With 2017-24 on file the ends are 2017-19 and 2022-24 sums: a
+        2019 trough in A's peers no longer reads as a share collapse."""
+        years = range(2017, 2025)
+        a = {y: 30.0 for y in years}
+        b = {y: (5.0 if y == 2019 else 50.0) for y in years}
+        c = {y: (5.0 if y == 2019 else 50.0) for y in years}
+        rows = [_pp_row('A', a), _pp_row('B', b), _pp_row('C', c)]
+        prepare_scoring_fields(rows)
+        assert rows[0]['pool_share_window'] == [2019, 2024, 3]
+        s0 = 90 / (90 + 105 + 105)
+        s1 = 90 / (90 + 150 + 150)
+        assert rows[0]['pool_share_cagr'] == pytest.approx((s1 / s0) ** (1 / 5) - 1)
+
+    def test_incomplete_latest_year_is_not_an_endpoint(self):
+        """Only A has filed 2025 (an early filer): the window still ends
+        at 2024 for everyone, A included."""
+        rows = self._base_universe()
+        rows[0]['edgar_history']['operating_income_history'][2025] = 500.0
+        prepare_scoring_fields(rows)
+        assert rows[0]['pool_share_window'] == [2019, 2024, 1]
+        assert rows[0]['pool_share_cagr'] == pytest.approx((0.30 / 0.20) ** (1 / 5) - 1)
+
+    def test_stale_peer_leaves_the_panel_and_is_flagged(self):
+        """A history that stopped years before its peers' (no other line
+        going on, so latest_reported_year alone cannot see it) is stale and
+        not a peer."""
+        years = range(2017, 2025)
+        rows = [_pp_row(t, {y: 10.0 * (i + 1) for y in years})
+                for i, t in enumerate('ABC')]
+        gone = _pp_row('OLD', {y: 1000.0 for y in range(2012, 2021)})
+        prepare_scoring_fields(rows + [gone])
+        assert gone['_pool_share_stale'] is True
+        assert gone['_pool_share_undefined'] is False
+        assert gone['pool_share_cagr'] is None
+        assert rows[0]['pool_share_cagr'] == pytest.approx(0.0)
+
     def test_stale_snapshot_values_are_overwritten(self):
         """Rescoring a row whose prior run computed a value must recompute
         from scratch — a row that can no longer compute goes back to N/A."""

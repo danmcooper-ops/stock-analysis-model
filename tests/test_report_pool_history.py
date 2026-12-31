@@ -10,8 +10,9 @@ from pathlib import Path
 
 import pytest
 
-from models.sector_pool import (economic_pool, industry_pools, pool_structure,
-                                 sector_pool_history, universe_totals)
+from models.sector_pool import (economic_history, economic_pool, industry_pools,
+                                 pool_structure, sector_pool_history, universe_totals)
+from models.value_chain import value_chain_pools
 
 from score_band_js import band_js  # noqa: E402
 
@@ -37,16 +38,19 @@ def _row(t, rev, margin, growth, rating='BUY'):
                               'operating_income_history': oi_by}}
 
 
-def _render(history, call, tmp_path, entry=None):
+def _render(history, call, tmp_path, entry=None, chains=None):
     src = TEMPLATE.read_text(encoding='utf-8')
     names = ['_ppFy', '_ppFy1', '_ppPct', '_ppSgnPct', '_ppBn', '_ord',
              '_pphNice', '_pphSvgs', 'renderPoolHistory', '_ppShiftRows', 'renderPoolShifts',
              '_ppIndCls', '_ppiV', '_ppiTh', 'renderPoolIndustries', '_ppEpRows', 'renderPoolEcon',
-             '_ppStructureStats', '_qHelp', '_noteQ']
+             '_ppStructureStats', '_qHelp', '_noteQ', '_ppChurnTd', '_ppMaubChart',
+             '_ppEconHistHtml', '_ppSkewTd', 'renderValueChains']
     sp = dict(entry or {}, history=history)
     js = '\n'.join(
         [band_js(src), "var RC={'BUY':'#1a9850','PASS':'#de2d26'};",
-         'function _esc(s){return String(s);}function _attr(s){return String(s);}']
+         'function _esc(s){return String(s);}function _attr(s){return String(s);}',
+         'var _ppEconYr={},_ppEconSrc={},_vcSel=null,_vcView="rev";',
+         'var VALUE_CHAINS=' + json.dumps(chains or {}) + ';']
         + [_fn(src, n) for n in names]
         + ['var SECTOR_POOL=' + json.dumps({'Tech': sp}) + ';',
            'process.stdout.write(' + call + ');'])
@@ -107,7 +111,7 @@ def test_no_history_renders_nothing(tmp_path):
 
 def _step2_rows():
     ic = {'2025': 400.0}
-    return [dict(_row('AAA', 100, 0.30, 0.12), industry='Semis', spread=0.25,
+    rows = [dict(_row('AAA', 100, 0.30, 0.12), industry='Semis', spread=0.25,
                  _ic_by_year=ic, mcap=5000),
             dict(_row('AAB', 90, 0.25, 0.10), industry='Semis', spread=0.15,
                  _ic_by_year=ic, mcap=3000),
@@ -119,6 +123,9 @@ def _step2_rows():
                  _ic_by_year=ic, mcap=350),
             dict(_row('BBC', 60, 0.04, 0.02), industry='Services', spread=0.01,
                  _ic_by_year=ic, mcap=250)]
+    for r in rows:
+        r['enterprise_value'] = r['mcap'] * 1.1
+    return rows
 
 
 def test_industries_view_draws_and_tabulates_each_industry(tmp_path):
@@ -658,3 +665,66 @@ def test_row_heading_arrow_wraps_with_the_last_word(tmp_path):
     assert b == 'Plain'
     assert c.startswith('Ends in <span class="tk">IP</span>⁠<i class="ppf-fchev"')
     assert '.ppf-nw{white-space:nowrap;}' in src
+
+
+def _chain_rows():
+    ys = list(range(2013, 2026))
+    out = []
+    for t, ind, rev, m in ([
+            ('MK1', 'Makers', 300, 0.04), ('MK2', 'Makers', 250, 0.03),
+            ('MK3', 'Makers', 200, 0.02), ('CH1', 'Chips', 60, 0.40),
+            ('CH2', 'Chips', 50, 0.35), ('CH3', 'Chips', 40, 0.30)]):
+        r = _row(t, rev, m, 0.03)
+        r['industry'] = ind
+        r['wacc'] = 0.09
+        r['spread'] = m - 0.09
+        r['_ic_by_year'] = {y: rev * 0.8 for y in ys}
+        r['_nopat_by_year'] = {y: rev * m * 0.79 for y in ys}
+        out.append(r)
+    return out
+
+
+CHAINS = {'toy': {'name': 'Toy chain', 'source': 'HBR', 'note': 'Toy note.',
+                  'stages': [('Chips', ['Chips'], None), ('Assembly', ['Makers'], 'Mixed.')]}}
+
+
+def test_value_chains_card_draws_both_views_and_the_stage_table(tmp_path):
+    vc = value_chain_pools(_chain_rows(), CHAINS)
+    html = _render(None, 'renderValueChains()', tmp_path, chains=vc)
+    assert 'Value Chains' in html and 'Toy chain' in html
+    assert '<b>Assembly</b> books the most revenue' in html
+    assert '<b>Chips</b> earns the most profit' in html
+    assert html.split('Economic Pool by Stage')[0].count('class="ppi-bar') == 2
+    assert 'Pool share FY2018–20 → FY2023–25' in html
+    assert 'Toy note.' in html and 'Framework: HBR' in html
+    assert 'Economic Pool by Stage, Then and Now' in html
+    econ = _render(None, '(_vcView="econ",renderValueChains())', tmp_path, chains=vc)
+    assert 'Share of the chain’s invested capital' in econ
+
+
+def test_no_chains_no_card(tmp_path):
+    assert _render(None, 'renderValueChains()', tmp_path) == ''
+
+
+def test_industries_table_shows_share_churn(tmp_path):
+    rows = _step2_rows()
+    for r in rows:
+        r['edgar_history']['revenue_history'] = {
+            y: v for y, v in r['edgar_history']['revenue_history'].items()}
+    inds = industry_pools(rows, [2020, 2025, 3])
+    html = _render(None, "renderPoolIndustries('Tech')", tmp_path, {'industries': inds})
+    assert 'Share churn' in html and ' pts</td>' in html
+
+
+def test_economic_pool_by_industry_then_and_now(tmp_path):
+    rows = _chain_rows()
+    for r in rows:
+        r['_ic_by_year'] = {str(k): v for k, v in r['_ic_by_year'].items()}
+    entry = {'economic': economic_pool(rows, universe_totals(rows)),
+             'economic_history': json.loads(json.dumps(economic_history(rows))),
+             'industries': industry_pools(rows)}
+    html = _render(None, "renderPoolEcon('Tech')", tmp_path, entry)
+    assert 'Economic Pool by Industry, Then and Now' in html
+    for lab in ('FY2023–25', 'FY2018–20', 'FY2013–15'):
+        assert lab in html
+    assert 'average:' in html

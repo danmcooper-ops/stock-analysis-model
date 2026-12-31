@@ -13,7 +13,7 @@ from scripts.config import (SCORE_WEIGHT_VALUATION, SCORE_WEIGHT_QUALITY,
                              STALE_LAG_YEARS,
                             MC_CLIP_RATE_DOWNGRADE, MC_INVALID_RATE_DOWNGRADE,
                             MC_CONFIDENCE_CUTS, DCF_GROWTH_MODEL)
-from models.sector_pool import panel_pools, year_series
+from models.sector_pool import pool_share_cagrs, year_series
 
 # Unified gate spec — ONE entry per metric drives both the pass/fail Gate
 # Matrix cell and the continuous 0-100 score, so a gate's threshold and its
@@ -106,9 +106,9 @@ def _appl_mult_history(r):
 
 def _appl_pool_share(r):
     """Pool-share trajectory is undefined (not bad) when structurally
-    uncomputable: <3y of operating-income history, fewer than
-    MIN_SECTOR_STOCKS consistent-panel peers, missing sector, or a
-    non-positive endpoint share. NOTE: deviates from the house
+    uncomputable: no window of 3+ years over a consistent panel of at
+    least MIN_SECTOR_STOCKS peers (industry, else sector), missing sector,
+    or a loss in either endpoint block. NOTE: deviates from the house
     "sparse data scores 0" rule — missing history is N/A here because
     old snapshots lack operating_income_history entirely (added 2026-07)."""
     return not r.get('_pool_share_undefined')
@@ -444,24 +444,25 @@ _STALE_GATE_FIELD = {'int_cov_edgar': 'int_cov', 'sbc_pct_rev_xbrl': 'sbc_pct_re
 
 
 def _compute_pool_share_trajectory(results):
-    """Cross-sectional pre-pass: 5-yr CAGR of each ticker's share of its
-    sector's operating-profit pool (Moat: Pool Share gate).
+    """Cross-sectional pre-pass: annual change in each ticker's share of
+    its industry's operating-profit pool (Moat: Pool Share gate).
 
-    CONSISTENT PANEL: the two endpoint-year pools are summed over only the
-    tickers with operating income in BOTH endpoint years, so a company's
-    share change is measured against the same peer set in both years —
-    composition drift (IPOs entering, thin histories dropping out) doesn't
-    masquerade as share gain or loss. The pool is this run's analyzed
-    universe, not the true market: the panel fixes within-window drift,
-    not cross-run universe drift.
+    The measure is ``models.sector_pool.pool_share_cagrs``, the sector
+    page's rules applied per peer group: stale filers leave the panel, the
+    window ends at the group's latest complete year (not each company's own
+    latest, which for an early filer is a year its peers have not
+    reported), ends are 3-year sums where the record allows (a single
+    trough year read as share won), and every share is taken over one
+    consistent panel. Peers are the company's industry when it has at least
+    MIN_SECTOR_STOCKS companies with history and a panel, else its sector
+    (``pool_share_basis``); ``pool_share_window`` is [y0, y1, block].
 
-    Window: prefer exactly (latest−5, latest); else fall back to the oldest
-    available year (actual span, annualized), minimum 3 years — modeled on
-    cfo_cagr in scripts/enrich_reit.py with a 3y floor. Negative operating
-    income clamps to 0 in numerator and pool, matching the single-year
-    pp_profit_share pass in analyze_stock.py.
+    The pool is this run's analysed universe, not the true market: the
+    panel fixes within-window drift, not cross-run universe drift. Negative
+    operating income clamps to 0 in numerator and pool, matching the
+    single-year pp_profit_share pass in analyze_stock.py.
     """
-    sector_rows = {}                      # sector -> [(row, {int_year: oi})]
+    groups = {}                           # (sector, industry|None) -> [(row, oi)]
     for r in results:
         # Defaults-first so stale values from a prior rescore are always
         # overwritten (these persist in snapshot JSONs like
@@ -469,48 +470,55 @@ def _compute_pool_share_trajectory(results):
         r['pool_share_cagr'] = None
         r['_pool_share_undefined'] = True
         r['_pool_share_stale'] = False
+        r['pool_share_basis'] = None
+        r['pool_share_window'] = None
         # int keys live, str after a JSON round trip (shared with the
         # Sector Analysis page's pool history, models/sector_pool.py)
         h = year_series((r.get('edgar_history') or {})
                         .get('operating_income_history'))
         s = r.get('sector')
-        if s and h:
-            sector_rows.setdefault(s, []).append((r, h))
-
-    for _sector, rows in sector_rows.items():
-        pools = {}                        # (y0, y1) -> (pool0, pool1, n_panel)
-        for r, h in rows:
-            ys = sorted(h)
-            if len(ys) < 2:
-                continue
-            y1 = ys[-1]
-            y0 = y1 - 5 if (y1 - 5) in h else ys[0]
-            span = y1 - y0
-            if span < 3:
-                continue
-            latest = latest_reported_year(r['edgar_history'])
-            if latest is not None and latest - y1 >= STALE_LAG_YEARS:
-                # Operating income stopped years ago (BXP 2017): stale, not
-                # undefined. Still a peer in the other rows' panels.
-                r['_pool_share_undefined'] = False
-                r['_pool_share_stale'] = True
-                continue
-            key = (y0, y1)
-            if key not in pools:          # one sector pass per endpoint pair
-                pools[key] = panel_pools((h2 for _, h2 in rows), y0, y1)
-            p0, p1, n = pools[key]
-            if n < MIN_SECTOR_STOCKS or p0 <= 0 or p1 <= 0:
-                continue
-            sh0 = max(h[y0], 0.0) / p0
-            sh1 = max(h[y1], 0.0) / p1
-            if sh0 <= 0 or sh1 <= 0:
-                continue                  # CAGR undefined crossing zero
-            # Clamp for sane display (cf. incremental_roic): a near-zero
-            # starting share can produce absurd CAGRs; the score range is
-            # far narrower.
-            r['pool_share_cagr'] = max(-1.0, min(1.0,
-                                       (sh1 / sh0) ** (1.0 / span) - 1))
+        if not (s and h):
+            continue
+        latest = latest_reported_year(r['edgar_history'])
+        if latest is not None and latest - max(h) >= STALE_LAG_YEARS:
+            # Operating income stopped years ago while other lines go on
+            # (BXP 2017): stale, not undefined, and no peer either.
             r['_pool_share_undefined'] = False
+            r['_pool_share_stale'] = True
+            continue
+        groups.setdefault((s, None), []).append((r, h))
+        if r.get('industry'):
+            groups.setdefault((s, r['industry']), []).append((r, h))
+
+    # Share of the INDUSTRY's pool first: within a sector, a company whose
+    # industry outgrew the rest gained sector share without winning
+    # anything from a competitor (any software company against Technology
+    # while semiconductors boomed), which is the pool moving, not a moat.
+    # An industry too small for a panel falls back to the sector.
+    done = set()
+    for basis in ('industry', 'sector'):
+        for (_s, ind), rows in groups.items():
+            if (ind is None) != (basis == 'sector'):
+                continue
+            if basis == 'industry' and len(rows) < MIN_SECTOR_STOCKS:
+                continue
+            found, stale = pool_share_cagrs(rows, min_panel=MIN_SECTOR_STOCKS)
+            for r, _h in rows:
+                if id(r) in done:
+                    continue
+                if id(r) in stale:
+                    # History ended well before its peers' (Sinopec after
+                    # its 2022 delisting): stale, and out of the panel.
+                    r['_pool_share_undefined'] = False
+                    r['_pool_share_stale'] = True
+                    done.add(id(r))
+                elif id(r) in found:
+                    cagr, window = found[id(r)]
+                    r['pool_share_cagr'] = cagr
+                    r['_pool_share_undefined'] = False
+                    r['pool_share_basis'] = basis
+                    r['pool_share_window'] = list(window)
+                    done.add(id(r))
 
 
 # --- Value-trap overlay -----------------------------------------------------

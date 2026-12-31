@@ -21,8 +21,9 @@ except Exception:
 from models.data_tab_narrative import generate_data_tab_summaries
 from models.profile_verdict import profile_summary
 from models.sector_forces import evaluate_forces
-from models.sector_pool import (economic_pool, industry_pools, pool_structure,
-                                 sector_pool_history, universe_totals)
+from models.sector_pool import (economic_history, economic_pool, industry_pools,
+                                 pool_structure, sector_pool_history, universe_totals)
+from models.value_chain import value_chain_pools
 from scripts.scoring import gate_metadata
 from scripts.config import (CARRY_FORWARD_MAX_PRICE_LAG_BARS,
                             CARRY_FORWARD_STOPPED_GUARD_FLOOR,
@@ -1465,6 +1466,7 @@ def _build_sector_pool_data(rows, macro_sidecar=None):
             for key, build, args in (
                     ('industries', industry_pools, (srows, window)),
                     ('economic', economic_pool, (srows, universe)),
+                    ('economic_history', economic_history, (srows,)),
                     ('structure_stats', pool_structure, (srows, universe))):
                 try:
                     narr[key] = build(*args)
@@ -3172,6 +3174,14 @@ def build_html(rows, filename, prices_dir=None, run_date=None, run_provenance=No
     sector_pool_data = _build_sector_pool_data(
         rows, (macro_payload or {}).get('sidecar'))
     sector_pool_json = dumps_for_script(sector_pool_data, default=_json_default)
+    # Profit pools along cross-sector value chains (Charts › Value Chains),
+    # over the same rows the sector pools use.
+    try:
+        value_chains = value_chain_pools(
+            [r for r in rows if r.get('sector') and r.get('pp_revenue_share') is not None])
+    except Exception as e:  # display only: never fail a render over it
+        logger.warning('value chains failed: %s', e)
+        value_chains = {}
 
     try:
         etf_payload = _build_etf_payload(rows, _out_dir_early, run_date, prices_dir,
@@ -3270,6 +3280,7 @@ def build_html(rows, filename, prices_dir=None, run_date=None, run_provenance=No
             'stale': bool(_score_series.get('stale'))}),
         portfolios_json=dumps_for_script(portfolios_payload, default=_json_default),
         sector_pool_json=sector_pool_json,
+        value_chains_json=dumps_for_script(_sanitize(value_chains), default=_json_default),
         etf_json=dumps_for_script(_sanitize(etf_payload), default=_json_default),
         bond_meta=dumps_for_script(bond_meta),
         ccy_meta=dumps_for_script(ccy_meta),
