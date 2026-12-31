@@ -2056,6 +2056,16 @@ ruff check .
   annualized share-count gaps over their real span, counted dividend streaks
   for loss-making payers, and dropped price history up to the last
   non-positive close (`price_store.after_last_invalid`). Tests: `tests/test_stale_figures.py`.
+- **Trailing inventory days (2026-12-31):** `inventory_days` moves once a year,
+  with the 10-K. `enrich_xbrl._inventory_days_ttm` adds `inventory_days_ttm`
+  (newest 10-Q/10-K inventory over trailing-twelve-month cost of goods: last
+  fiscal year + year to date - the same stretch a year earlier),
+  `inventory_days_ttm_chg` (days vs the same quarter a year earlier, because
+  stock is seasonal) and `inventory_days_ttm_asof`. Display only, no gate reads
+  them. Blank when a piece is missing, or when the 10-Q recast last year's
+  stretch by over 5% more than the 10-K's year (a spin-off: HON, REZI).
+  One-off credits in cost of goods (2026 tariff refunds) are not removed.
+  Tests: `tests/test_inventory_days_ttm.py`.
 - **Derived gross profit (2026-12-13):** for the ~555 US filers that tag no
   GrossProfit the history is revenue minus cost, and the cost tags are
   alternatives, so a filer splitting goods and services got one of them (INTU

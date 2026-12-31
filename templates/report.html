@@ -7632,6 +7632,8 @@ cet1_ratio:'CET1 = Common Equity Tier 1 / Risk-Weighted Assets (FDIC). A bank’
 npl_ratio:'NPL = Nonperforming Loans / Total Loans (FDIC). Underwriting quality made visible. < 1% = disciplined lending; a rising NPL ratio is the earliest warning that loan growth was bought with loose credit standards — where bank value quietly goes to die.',
 net_cash_to_mcap:'Net Cash / Market Cap = (Cash + ST Investments − Total Debt) / Mkt Cap (SEC XBRL). How much of the price is pre-funded by balance-sheet cash. Positive = downside cushion and optionality; a large figure means you pay less for the operating business than the headline multiple implies.',
 inventory_days:'Inventory Days = Inventory / (COGS / 365). How long capital sits as unsold goods. Lower = a tighter, demand-pulled operation; rising inventory days often precede markdowns and are an early read on fading pricing power.',
+inventory_days_ttm:'Inventory Days (TTM) = newest quarter-end inventory / (cost of goods over the trailing twelve months / 365). Moves with every 10-Q, where Inventory Days waits for the 10-K. Stock is seasonal, so compare a quarter with the same quarter a year earlier, not with the one before it.',
+inventory_days_ttm_chg:'Change in Inventory Days (TTM) from the same quarter a year earlier, in days. Positive = goods are sitting longer; a rise while revenue slows often precedes markdowns. One-off items in cost of goods, such as tariff refunds, move it too.',
 working_capital_days:'Cash Conversion Cycle = Inventory Days + Receivable Days − Payable Days. Days of capital tied up funding operations. Low or negative = the business runs on suppliers’ and customers’ money — a float-like ideal; rising = working capital quietly consuming owner cash.',
 ffo_growth_5y:'FFO Growth = 5-yr CAGR of operating cash flow (REIT proxy for Funds From Operations). A REIT’s underlying compounding rate. Mid-single-digit = stable; > 10% = a genuinely compounding REIT — provided the growth isn’t bought with dilutive share issuance.',
 deferred_rev_growth:'YoY change in contract-with-customer liability (SEC XBRL). Cash collected before revenue is earned — a leading demand indicator and a form of float. Accelerating deferred revenue is among the cleanest early signals of durable, prepaid demand.',
@@ -8994,7 +8996,7 @@ var TC={
      liquidity, the distress and manipulation scores, earnings quality and
      steadiness (accruals, cash conversion, revenue volatility, margin against
      its own history), working-capital days and the bank capital ratios. */
-  hlth:[{k:'ticker',l:'Ticker',f:'text'},{k:'_composite_score',l:'Score',f:'score'},{k:'int_cov',l:'Int Cov',f:'n1',g:'gh'},{k:'nd_ebitda',l:'ND/EBITDA',f:'n2',g:'gh'},{k:'total_debt',l:'Total Debt',f:'ds'},{k:'net_debt',l:'Net Debt',f:'ds'},{k:'de',l:'Debt/Equity',f:'n2'},{k:'debt_maturity_wall_yrs',l:'Debt Wall (yrs)',f:'n1'},{k:'net_cash_to_mcap',l:'Net Cash/Mcap',f:'pct',g:'gh'},{k:'cr',l:'Curr R',f:'n2',g:'gh'},{k:'altman_z',l:'Altman Z',f:'n2',g:'gh'},{k:'piotroski',l:'Piotroski',f:'int'},{k:'beneish_m',l:'Beneish M',f:'n2',g:'gh'},{k:'trap_score',l:'Trap',f:'trap'},{k:'accruals',l:'Accruals',f:'n3',g:'gp2'},{k:'cash_conv',l:'CashConv',f:'n2',g:'gp2'},{k:'rev_growth_vol',l:'Rev Volatility',f:'pct'},{k:'margin_vs_hist',l:'Margin vs Hist',f:'pct'},{k:'inventory_days',l:'Inv Days',f:'n1',g:'gh'},{k:'working_capital_days',l:'Work Cap Days',f:'n1',g:'gh'},{k:'cet1_ratio',l:'CET1',f:'pct',g:'gh'},{k:'npl_ratio',l:'NPL Ratio',f:'pct',g:'gh'}],
+  hlth:[{k:'ticker',l:'Ticker',f:'text'},{k:'_composite_score',l:'Score',f:'score'},{k:'int_cov',l:'Int Cov',f:'n1',g:'gh'},{k:'nd_ebitda',l:'ND/EBITDA',f:'n2',g:'gh'},{k:'total_debt',l:'Total Debt',f:'ds'},{k:'net_debt',l:'Net Debt',f:'ds'},{k:'de',l:'Debt/Equity',f:'n2'},{k:'debt_maturity_wall_yrs',l:'Debt Wall (yrs)',f:'n1'},{k:'net_cash_to_mcap',l:'Net Cash/Mcap',f:'pct',g:'gh'},{k:'cr',l:'Curr R',f:'n2',g:'gh'},{k:'altman_z',l:'Altman Z',f:'n2',g:'gh'},{k:'piotroski',l:'Piotroski',f:'int'},{k:'beneish_m',l:'Beneish M',f:'n2',g:'gh'},{k:'trap_score',l:'Trap',f:'trap'},{k:'accruals',l:'Accruals',f:'n3',g:'gp2'},{k:'cash_conv',l:'CashConv',f:'n2',g:'gp2'},{k:'rev_growth_vol',l:'Rev Volatility',f:'pct'},{k:'margin_vs_hist',l:'Margin vs Hist',f:'pct'},{k:'inventory_days',l:'Inv Days',f:'n1',g:'gh'},{k:'inventory_days_ttm',l:'Inv Days TTM',f:'n1',g:'gh'},{k:'inventory_days_ttm_chg',l:'Inv Days YoY',f:'n1',g:'gh'},{k:'working_capital_days',l:'Work Cap Days',f:'n1',g:'gh'},{k:'cet1_ratio',l:'CET1',f:'pct',g:'gh'},{k:'npl_ratio',l:'NPL Ratio',f:'pct',g:'gh'}],
   /* Growth — the growth engine (fundamental growth, reinvestment), the
      revenue CAGR ladder 3Y to 15Y and its streak, free-cash-flow growth and
      its record, margin trends, investment intensity, then the sector-specific
@@ -12117,7 +12119,7 @@ var DT_TABS=[
  ]},
  {k:'hlth',l:'Health',groups:[
   {t:'Solvency & Leverage',cols:[{k:'total_debt',l:'Total Debt',f:'ds'},{k:'net_debt',l:'Net Debt',f:'ds'},{k:'cash',l:'Cash & Equivalents',f:'ds'},{k:'int_cov'},{k:'nd_ebitda'},{k:'de',l:'Debt/Equity',f:'n2'},{k:'net_cash_to_mcap'},{k:'debt_maturity_wall_yrs',l:'Debt Wall (yrs)',f:'n1',sec:1}]},
-  {t:'Liquidity & Working Capital',cols:[{k:'cr'},{k:'inventory_days'},{k:'working_capital_days'}]},
+  {t:'Liquidity & Working Capital',cols:[{k:'cr'},{k:'inventory_days'},{k:'inventory_days_ttm'},{k:'inventory_days_ttm_chg'},{k:'working_capital_days'}]},
   {t:'Distress & Manipulation',cols:[{k:'altman_z'},{k:'beneish_m'},{k:'goodwill_pct',l:'Goodwill %',f:'pct',sec:1}]},
   {t:'Bank Health',cols:[{k:'cet1_ratio',sec:1},{k:'npl_ratio',sec:1}]}
  ],extra:function(d){return _detTrapHtml(d)+_detEdgarWarnHtml(d);}},
@@ -12422,6 +12424,7 @@ var DV_DIR={
   fcf_margin_ex_sbc:1,cash_conv:1,accruals:-1,piotroski:1,sbc_pct_rev_xbrl:-1,nim:1,efficiency_ratio:-1,
   deposit_beta:-1,combined_ratio:-1,float_cost:-1,affo_margin:1,
   int_cov:1,nd_ebitda:-1,de:-1,net_cash_to_mcap:1,debt_maturity_wall_yrs:1,cr:1,inventory_days:-1,
+  inventory_days_ttm:-1,inventory_days_ttm_chg:-1,
   working_capital_days:-1,altman_z:1,beneish_m:-1,goodwill_pct:-1,cet1_ratio:1,npl_ratio:-1,
   fundamental_growth:1,margin_trend:1,rule_of_40:1,rev_cagr:1,rev_cagr_5y:1,rev_cagr_10y:1,fcf_growth:1,
   surprise_avg:1,ffo_growth_5y:1,deferred_rev_growth:1,backlog_to_revenue:1,book_to_bill_proxy:1,

@@ -1038,6 +1038,10 @@ def _row_context(r, gate_meta_obj, _r2000, _prev_ratings, _rating_hist,
         # InventoryNet + COGS + receivables/payables. brand_spend_pct_rev
         # from AdvertisingExpense.
         'inventory_days': r.get('inventory_days'),
+        # At the newest 10-Q/10-K on trailing-twelve-month COGS.
+        'inventory_days_ttm': r.get('inventory_days_ttm'),
+        'inventory_days_ttm_chg': r.get('inventory_days_ttm_chg'),
+        'inventory_days_ttm_asof': r.get('inventory_days_ttm_asof'),
         'working_capital_days': r.get('working_capital_days'),
         'brand_spend_pct_rev': r.get('brand_spend_pct_rev'),
         # Phase 6 — Energy / Utilities / Materials capital reinvestment.
@@ -2453,7 +2457,8 @@ _APP_SCREENER_FIELDS = (
     'fcf_margin', 'fcf_margin_ex_sbc', 'cash_conv', 'accruals',
     'rd_intensity_xbrl', 'brand_spend_pct_rev', 'nim',
     'efficiency_ratio', 'affo_margin', 'int_cov', 'nd_ebitda', 'altman_z',
-    'net_cash_to_mcap', 'cr', 'inventory_days', 'working_capital_days',
+    'net_cash_to_mcap', 'cr', 'inventory_days', 'inventory_days_ttm',
+    'inventory_days_ttm_chg', 'working_capital_days',
     'beneish_m', 'trap_score', 'cet1_ratio', 'npl_ratio', 'reinvestment_rate',
     'fundamental_growth', 'margin_trend', 'rev_cagr', 'rev_cagr_5y',
     'rev_cagr_10y', 'fcf_growth', 'capex_intensity', 'capex_to_dd_ratio',
