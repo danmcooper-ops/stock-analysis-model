@@ -289,6 +289,15 @@ def _load_facts(ticker):
         return facts_as_of(json.load(f), _CTX['as_of'])
 
 
+def _rolled(facts):
+    """*facts* with its fiscal years moved to the latest four quarters under
+    --rolling, else as filed."""
+    if not _CTX.get('rolling'):
+        return facts
+    from data.rolling_year import roll
+    return roll(facts, _sec_client())[0]
+
+
 def _sec_client():
     from data.sec_xbrl_client import SECXBRLClient
     c = SECXBRLClient(_CTX['cik'], {}, request_delay=0)
@@ -421,7 +430,8 @@ def _prepare_ticker(ticker, ident):
     if (ts - pd.Timestamp(filed)).days > MAX_FILING_AGE_DAYS:
         return ticker, 'stopped filing', None
     sec = _sec_client()
-    sec._cache[ticker] = facts
+    rolled = _rolled(facts)
+    sec._cache[ticker] = rolled
     shape = sec.build_yfinance_shape(ticker)
     if shape is None:
         return ticker, 'no usable statements', None
@@ -457,7 +467,7 @@ def _prepare_ticker(ticker, ident):
         info['dividendRate'] = float(paid_1y.iloc[-1]) * n if n in (1, 2, 4, 12) else total
         if eps and eps > 0:
             info['payoutRatio'] = total / eps
-    unknown_debt = _mark_unknown_debt(sec, facts, shape, info)
+    unknown_debt = _mark_unknown_debt(sec, rolled, shape, info)
     yf_data = {k: shape[k] for k in ('balance_sheet', 'income_statement', 'cash_flow')}
     yf_data.update(info=info, reporting_currency=shape.get('reporting_currency'))
     yf_data, fx = mod._value_at_spot(yf_data, {}, 'sec_xbrl+yfinance', ts.date())
@@ -514,7 +524,7 @@ def _analyze(batch):
     live_history = sec.fetch_historical_financials
     rows, errors = [], {}
     for ticker in batch:
-        facts = _load_facts(ticker)
+        facts = _rolled(_load_facts(ticker))
 
         with open(os.path.join(_CTX['work'], f'{ticker}.pk'), 'rb') as f:
             screened, paid, unknown_debt = pickle.load(f)
@@ -889,7 +899,7 @@ def _environment(a):
     departed = load_departures(a.departures) if a.departures else {}
     back = {r['cik']: r['exit_date'] for r in departed.values() if r['relisted'] == '1'}
     return {'prices_dir': a.prices_dir, 'facts_dir': a.facts_dir,
-            'xbrl_raw': getattr(a, 'xbrl_raw', None),
+            'xbrl_raw': getattr(a, 'xbrl_raw', None), 'rolling': getattr(a, 'rolling', False),
             'departed_dir': a.departures, 'departed': departed,
             'relisted': {t: back[c] for t, c in cik.items() if c in back},
             'cik': {**cik, **{k: r['cik'] for k, r in departed.items()}}}
@@ -1088,6 +1098,8 @@ def main(argv=None):
     ap.add_argument('--xbrl-raw', metavar='DIR',
                     help="read companyfacts from the line-item store's copies first "
                          '(output/xbrl/raw); default: the caches only, as earlier builds')
+    ap.add_argument('--rolling', action='store_true',
+                    help='score on the latest four quarters instead of the last annual report')
     ap.add_argument('--issuers', default='data/cache/sec_issuers.csv')
     ap.add_argument('--departures', help='folder with departures.csv (default: survivors only)')
     ap.add_argument('--out', default='output/hist_backtest')
