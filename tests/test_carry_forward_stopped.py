@@ -248,7 +248,10 @@ def test_rendered_report_omits_the_stopped_row(prices, tmp_path):
                    run_date=RUN_DAY)
     html = out.read_text(encoding='utf-8')
     assert 'LIVECO' in html and 'NOFILE' in html
-    assert 'DEADCO' not in html
+    # Out of the live rows; listed apart, marked (data/kept_companies.py).
+    live, kept = (next(ln for ln in html.splitlines() if ln.startswith(f'var {v}='))
+                  for v in ('DATA', 'KEPT'))
+    assert 'DEADCO' not in live and 'DEADCO' in kept
 
 
 # --- the portfolio alerts ---------------------------------------------------

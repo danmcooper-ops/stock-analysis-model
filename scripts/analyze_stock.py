@@ -92,6 +92,7 @@ from data.fx_convert import (FLOW, STOCK, convert_statement_df, get_spot_fx_rate
                              spot_rebase_factors)
 from data.sec_insider_client import SECInsiderClient
 from data.provenance import ProvenanceRecorder
+from data import kept_companies
 from data.price_store import after_last_invalid, mass_stop, stopped_trading
 from data.snapshot_store import (SnapshotStore, prior_snapshot_file, read_snapshot,
                                  sync_snapshot_file, write_snapshot_file)
@@ -844,6 +845,33 @@ def _drop_stopped_carry_forwards(carry_set, prices_dir, as_of, prov=None,
     print(f"Carry-forward: dropped {len(stopped)} ticker(s) whose price data "
           f"stopped: {', '.join(sorted(stopped))}")
     return set(stopped)
+
+
+def _reentry_carry_forwards(prior_path, prior_rows, prices_dir, as_of, prov=None):
+    """Companies the results have shown before, missing from the prior
+    snapshot, whose prices are current: they rejoin the carry-forward set.
+
+    Before this, one failed night (no WACC, a fetch outage) lost a company
+    for good unless it cleared the new-entrant filters again. A company that
+    stopped trading stays out here and is listed, marked, in the report.
+    Never raises: a failure re-enters nobody, as before the rule.
+    """
+    try:
+        reg = kept_companies.load(
+            kept_companies.registry_path(os.path.dirname(prior_path)))
+        back = kept_companies.reentry_tickers(
+            reg, prior_rows, as_of.isoformat(),
+            lambda tk: _fresh_local_prices(tk, prices_dir, as_of) is not None)
+    except Exception as e:
+        logger.warning("kept companies: re-entry check failed (%s); none re-entered", e)
+        return set()
+    if back:
+        print(f"Kept companies: {len(back)} still trading but missing from the last "
+              f"results, analysed again: {', '.join(back)}")
+        if prov is not None:
+            for tk in back:
+                prov.record_event('kept_company_reentry', tk, 'prices')
+    return set(back)
 
 
 def _load_local_ohlcv(ticker, prices_dir):
@@ -3681,6 +3709,13 @@ def _run_phase1_screen(args, _prov, all_tickers, ticker_source, yf_client,
             if _stopped:
                 _carry_set -= _stopped
                 all_tickers = [t for t in all_tickers if t not in _stopped]
+            # No company is ever dropped: one that an earlier night lost but
+            # that still trades is analysed again (data/kept_companies.py).
+            if not getattr(args, 'tickers', None):
+                _back = _reentry_carry_forwards(
+                    _prior_path, _prior_rows, prices_dir,
+                    yf_client.run_date or date.today(), _prov) - _skip_set
+                _carry_set |= _back
             print(f"Carry-forward: {len(_carry_set)} ticker(s) from {os.path.basename(_prior_path)} "
                   f"will bypass Phase-1 filters")
             # Also ensure carry-forward tickers are in the universe (they may

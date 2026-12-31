@@ -32,6 +32,7 @@ from scripts.config import (CARRY_FORWARD_MAX_PRICE_LAG_BARS,
                             PHASE1_LOCAL_PRICE_MAX_AGE_DAYS)
 from data import etf_holdings
 from models.etf_lookthrough import lookthrough as etf_lookthrough, relative_to
+from data import kept_companies
 from data.price_store import mass_stop, stopped_trading
 from data.splits import adjust_for_ticker, dividend_events_from_prices
 from data.news_tags import TAG_LABELS
@@ -2732,7 +2733,7 @@ def _build_app_portfolios(payload, index, run_date, chart_records=None, details_
 
 def _write_app_feed(app_dir, chart_records, details_payload, rows, run_date,
                     sector_pool=None, portfolios=None, pf_index=None, etfs=None,
-                    score_hist_dates=None, value_chains=None):
+                    score_hist_dates=None, value_chains=None, kept=None):
     """Write ``app/latest.json``, ``app/detail/<TICKER>.json``,
     ``app/sectors.json``, ``app/screener.json``, ``app/portfolios.json`` and
     ``app/manifest.json``;
@@ -2812,6 +2813,13 @@ def _write_app_feed(app_dir, chart_records, details_payload, rows, run_date,
                             _build_app_screener(chart_records, _date))
         except Exception as _ce:
             print(f"[warn] app/screener.json write failed: {_ce}")
+        # Companies no longer updated, apart from the live list so that no
+        # app total counts them: best-effort the same way.
+        try:
+            _write_app_json(os.path.join(app_dir, 'kept.json'),
+                            {'date': _date, 'companies': kept or []})
+        except Exception as _ke:
+            print(f"[warn] app/kept.json write failed: {_ke}")
         # The Gate Matrix and the Dashboard's pass rates: best-effort the
         # same way.
         try:
@@ -2916,6 +2924,33 @@ def _drop_stopped_rows(rows, prices_dir, run_date):
           f"stopped: {', '.join(sorted(stopped))}")
     return [r for r in rows
             if not (isinstance(r, dict) and str(r.get('ticker')) in stopped)]
+
+
+def _kept_companies(all_rows, rows, out_dir, prices_dir, run_date):
+    """The marked list of companies the results have shown and tonight's
+    report does not (``data/kept_companies.kept_rows``): last known figures
+    only. *all_rows* is the snapshot before the stopped names were left out.
+    Display only: these never join *rows*, so no median, pool, ranking,
+    portfolio or alert counts them. [] without a run date.
+    """
+    if run_date is None:
+        return []
+    as_of = run_date.isoformat() if isinstance(run_date, date) else str(run_date)[:10]
+    reg = kept_companies.load(kept_companies.registry_path(out_dir))
+    shown = {r.get('ticker') for r in rows}
+    left_out = [r for r in all_rows if isinstance(r, dict) and r.get('ticker') not in shown]
+    gone = set(kept_companies.missing(reg, rows, as_of)) | {r['ticker'] for r in left_out}
+    # No mass_stop guard: nearly all of these have stopped, and a wrong mark
+    # after a failed price refresh lasts one night and drops nobody.
+    stopped = stopped_trading(prices_dir, gone, as_of,
+                              max_lag_bars=CARRY_FORWARD_MAX_PRICE_LAG_BARS,
+                              spy_max_age_days=PHASE1_LOCAL_PRICE_MAX_AGE_DAYS)
+    out = kept_companies.kept_rows(reg, rows, as_of, stopped, left_out)
+    if out:
+        n = sum(r['status'] == 'stopped' for r in out)
+        print(f"[report_html] kept companies: {len(out)} no longer updated "
+              f"({n} stopped trading, {len(out) - n} without current data)")
+    return out
 
 
 def _load_prev_fv(out_dir, run_date, tickers, max_lookback=ETF_FV_CARRY_SNAPSHOTS):
@@ -3168,7 +3203,8 @@ def _crypto_search_index(data):
 def build_html(rows, filename, prices_dir=None, run_date=None, run_provenance=None,
                macro_payload=None):
     """Render the interactive HTML report via Jinja2 template."""
-    rows = _drop_stopped_rows(_sanitize(rows), prices_dir, run_date)
+    _all_rows = _sanitize(rows)
+    rows = _drop_stopped_rows(_all_rows, prices_dir, run_date)
     _r2000 = _load_russell2000()
     # Prior-run ratings for the "Δ vs prior" column. Sourced from the most
     # recent earlier results_*.json sitting next to this HTML output.
@@ -3243,6 +3279,12 @@ def build_html(rows, filename, prices_dir=None, run_date=None, run_provenance=No
         etf_payload = None
 
     try:
+        kept = _kept_companies(_all_rows, rows, _out_dir_early, prices_dir, run_date)
+    except Exception as e:  # display only: never fail a render over it
+        logger.warning("kept companies failed: %s", e, exc_info=True)
+        kept = []
+
+    try:
         bond_meta = _stage_bond_report(_out_dir_early, run_date)
     except Exception as e:  # display only: never fail a render over it
         logger.warning("Bond valuations failed: %s", e, exc_info=True)
@@ -3311,7 +3353,7 @@ def build_html(rows, filename, prices_dir=None, run_date=None, run_provenance=No
                     pf_index=_pf_index, etfs=etf_payload,
                     score_hist_dates=([] if _score_series.get('stale')
                                       else _score_series.get('dates')),
-                    value_chains=value_chains)
+                    value_chains=value_chains, kept=kept)
 
     # Render Jinja2 template
     template_dir = os.path.join(os.path.dirname(__file__), '..', 'templates')
@@ -3335,6 +3377,7 @@ def build_html(rows, filename, prices_dir=None, run_date=None, run_provenance=No
         sector_pool_json=sector_pool_json,
         value_chains_json=dumps_for_script(_sanitize(value_chains), default=_json_default),
         etf_json=dumps_for_script(_sanitize(etf_payload), default=_json_default),
+        kept_json=dumps_for_script(kept, default=_json_default),
         bond_meta=dumps_for_script(bond_meta),
         ccy_meta=dumps_for_script(ccy_meta),
         crypto_meta=dumps_for_script(crypto_meta),

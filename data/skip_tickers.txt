@@ -1,4 +1,4 @@
 # Tickers that consistently hang or return HTTP 500 from yfinance.
 # One ticker per line. Lines starting with # are ignored.
-# Add tickers here when they cause repeated failures during screening.
-TMO
+# Add tickers here when they cause repeated failures during screening, and
+# retest them: TMO sat here from 2026-04 to 2026-12-30, long after it worked.
