@@ -18,6 +18,11 @@ not. It does what the app task's runbook (SKILL.md) had Claude do:
 WEEKLY_FORCE=1 skips the decision, for a run by hand. SMOKE=1 and DRY_RUN=1
 pass through to run.sh unchanged.
 
+Every firing ends with an email: mac_run.sh mails each run it makes
+(email_backtest.py), and this launcher mails, through scripts/email_job.py,
+a firing that runs nothing (a skipped catch-up, a run already holding the
+lock) or its own crash.
+
 Everything it decides is printed to ~/Library/Logs/StockModel/weekly_launchd.log.
 """
 import os
@@ -89,7 +94,35 @@ def log(msg):
     print(f"{datetime.now(NY):%Y-%m-%d %H:%M:%S} {msg}", flush=True)
 
 
+def notify(status, headline, lines=(), details=""):
+    """Mail a launcher outcome that mac_run.sh does not mail itself."""
+    if os.environ.get("SMOKE") == "1" or os.environ.get("DRY_RUN") == "1":
+        log(f"(smoke/dry: no launcher email) {status}: {headline}")
+        return
+    args = [sys.executable, "scripts/email_job.py", "--job", "Weekly backtest", "--status", status,
+            "--headline", headline] + [a for k, v in lines for a in ("--line", f"{k}={v}")]
+    tmp = None
+    if details:
+        tmp = os.path.join(W, ".launcher_details.txt")
+        with open(tmp, "w", encoding="utf-8") as f:
+            f.write(details)
+        args += ["--details-file", tmp]
+    subprocess.call(args, cwd=REPO)
+
+
 def main():
+    try:
+        return _main()
+    except Exception:  # noqa: BLE001 - a crash must still end in an email
+        import traceback
+        tb = traceback.format_exc()
+        print(tb, flush=True)
+        notify("failed", "The weekly backtest launcher crashed before it could finish",
+               details=tb)
+        return 1
+
+
+def _main():
     now = datetime.now(NY)
     nightly = subprocess.run(["pgrep", "-f", r"run_daily\.sh|analyze_stock\.py"],
                              capture_output=True).returncode == 0
@@ -103,9 +136,12 @@ def main():
         run, reason = True, f"WEEKLY_FORCE=1 (would have been: {reason})"
     log(f"decision: {'run' if run else 'skip'} ({reason})")
     if not run:
+        notify("skipped", "This firing ran no backtest", [("Reason", reason)])
         return 0
     if _lock_live():
         log("a weekly run already holds the lock; not launching")
+        notify("skipped", "A weekly run already holds the lock; this firing started nothing",
+               [("Lock", os.path.join(W, ".weekly.lock"))])
         return 0
     rundate = f"{now:%Y-%m-%d}"
     env = dict(os.environ, RUNDATE=rundate)
