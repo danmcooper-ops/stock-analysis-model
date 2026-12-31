@@ -70,6 +70,37 @@ class TestNetCashDebtResolution:
         assert rec["net_cash_to_mcap"] == pytest.approx(0.10)
 
 
+class TestAnnualCostLine:
+    INV = {"InventoryNet": {2025: 18135.0}}
+
+    def _rec(self, by_tag):
+        rec = {"mcap": 1.0, "edgar_history": {"revenue_history": {"2025": 67589.0}}}
+        _compute_one(rec, facts={}, xbrl_client=FakeXbrl({**self.INV, **by_tag}))
+        return rec
+
+    def test_sliver_under_the_first_alias_yields_to_the_full_line(self):
+        # CAT 2025, in $M.
+        rec = self._rec({"CostOfGoodsAndServicesSold": {2025: 49.0},
+                         "CostOfRevenue": {2025: 44752.0},
+                         "AccountsReceivableNetCurrent": {2025: 10000.0},
+                         "AccountsPayableCurrent": {2025: 8000.0}})
+        assert rec["inventory_days"] == pytest.approx(18135 / 44752 * 365)
+        assert rec["working_capital_days"] == pytest.approx(
+            (18135 - 8000) / 44752 * 365 + 10000 / 67589 * 365)
+
+    def test_smaller_later_alias_does_not_displace_the_first(self):
+        # ITW 2025 tags the fuller line first.
+        rec = self._rec({"CostOfGoodsAndServicesSold": {2025: 8969.0},
+                         "CostOfRevenue": {2025: 7556.0}})
+        assert rec["inventory_days"] == pytest.approx(18135 / 8969 * 365)
+
+    def test_each_year_is_resolved_on_its_own(self):
+        # The first alias stops in 2024; 2025 is only under the last one.
+        rec = self._rec({"CostOfGoodsAndServicesSold": {2024: 40000.0},
+                         "CostOfRevenue": {2025: 44752.0}})
+        assert rec["inventory_days"] == pytest.approx(18135 / 44752 * 365)
+
+
 class TestFdicNplFalsyZero:
     def test_zero_nonperforming_is_best_in_class_not_missing(self):
         # Mirror the fixed expression from enrich_fdic

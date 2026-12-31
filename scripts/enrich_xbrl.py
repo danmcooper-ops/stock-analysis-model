@@ -224,6 +224,21 @@ def _extract(xbrl_client, facts, concept, fallback_min_year=None):
     return vals or {}
 
 
+def _annual_cogs(xbrl_client, facts):
+    """``{year: cost of goods}``, the largest of the alias tags each year.
+
+    A filer can put a sliver of its cost under one alias and the whole line
+    under another in the same 10-K (CAT 2025: $49M and $44.8B). First match
+    took the sliver and made its inventory days 135,000. Same rule as
+    SECXBRLClient._complete_cost_of_revenue."""
+    out = {}
+    for tag in _TAGS["cogs"]:
+        for y, v in (xbrl_client._extract_annual_values(facts, [tag]) or {}).items():
+            if y not in out or v > out[y]:
+                out[y] = v
+    return out
+
+
 def _compute_one(rec, facts, xbrl_client):
     """Derive the five Phase-3 KPIs for one stock record. Mutates rec."""
     # Pull every concept we need from the cached facts blob.
@@ -368,7 +383,7 @@ def _compute_one(rec, facts, xbrl_client):
     #    future markdowns. <60 = lean ops (apparel / electronics);
     #    >120 = heavy stockholders (industrial parts, specialty pharma).
     inv = _extract(xbrl_client, facts, "inventory")
-    cogs = _extract(xbrl_client, facts, "cogs")
+    cogs = _annual_cogs(xbrl_client, facts)
     inv_year, inv_val = _latest(inv)
     if inv_year and inv_val:
         cogs_val = cogs.get(inv_year)
