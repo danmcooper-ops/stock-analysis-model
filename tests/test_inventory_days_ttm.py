@@ -120,6 +120,15 @@ def test_annual_only_sliver_yields_to_the_line_the_10qs_carry():
     assert _inventory_days_ttm(facts)[0] == pytest.approx(153.73, abs=0.01)
 
 
+def test_sliver_carried_in_the_10qs_too_still_yields_to_the_full_line():
+    # BE: the small alias has every piece of the sum, so it looks usable.
+    small = {'CostOfGoodsAndServicesSold': {'units': {'USD': [
+        {'start': s, 'end': e, 'val': v / 100, 'form': f, 'filed': e}
+        for s, e, v, f in (FY25, YTD_Q3_25, YTD_Q3_26)]}}}
+    facts = _facts([FY25, YTD_Q3_25, YTD_Q3_26], INV, cogs_tag='CostOfRevenue', extra=small)
+    assert _inventory_days_ttm(facts)[0] == pytest.approx(153.73, abs=0.01)
+
+
 @pytest.mark.parametrize('latest_fy, kept', [('2026', True), ('2029', False)])
 def test_record_gets_the_fields_unless_the_filing_is_old(latest_fy, kept):
     rec = {'mcap': 1.0, 'edgar_history': {'revenue_history': {latest_fy: 1.0}}}

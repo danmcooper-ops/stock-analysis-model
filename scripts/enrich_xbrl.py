@@ -330,28 +330,30 @@ def _inventory_days_ttm(facts):
     if stock[asof] <= 0:
         return none
 
-    # One cost tag throughout (aliases differ in scope), and only one that
-    # covers the filer's newest fiscal year. CAT tags a $49M sliver under the
-    # first alias in its 10-K alone; the 10-Qs carry the real line.
-    costs = [_period_entries(facts, tag) for tag in _TAGS["cogs"]]
-    ends = [max((e for s, e in c if _is_year(s, e)), default=date.min) for c in costs]
-    newest = max(ends)
-    for flows, end in zip(costs, ends, strict=True):
-        if end != newest:
-            continue
-        ttm = _ttm_at(flows, asof)
-        if ttm is None or ttm[0] <= 0:
-            continue
-        now = stock[asof] / ttm[0] * 365
-        year_ago = next((e for e in stock if 350 <= (asof - e).days <= 380), None)
-        was = _ttm_at(flows, year_ago) if year_ago else None
-        # A recast cost over an inventory balance nobody recasts is not a
-        # comparison.
-        if (was is None or was[0] <= 0 or stock[year_ago] <= 0
-                or abs(was[1] - 1) > _TTM_MAX_RESTATEMENT):
-            return now, None, asof.isoformat()
-        return now, now - stock[year_ago] / was[0] * 365, asof.isoformat()
-    return none
+    # One cost tag throughout (aliases differ in scope): of those covering the
+    # filer's newest fiscal year, the largest. CAT and BE tag a sliver of their
+    # cost under the first alias and the whole line under another.
+    costs = []
+    for tag in _TAGS["cogs"]:
+        flows = _period_entries(facts, tag)
+        years = [(e, v) for (s, e), (v, _r) in flows.items() if _is_year(s, e)]
+        if years:
+            costs.append((max(years), flows))
+    if not costs:
+        return none
+    flows = max(costs, key=lambda c: c[0])[1]
+    ttm = _ttm_at(flows, asof)
+    if ttm is None or ttm[0] <= 0:
+        return none
+    now = stock[asof] / ttm[0] * 365
+    year_ago = next((e for e in stock if 350 <= (asof - e).days <= 380), None)
+    was = _ttm_at(flows, year_ago) if year_ago else None
+    # A recast cost over an inventory balance nobody recasts is not a
+    # comparison.
+    if (was is None or was[0] <= 0 or stock[year_ago] <= 0
+            or abs(was[1] - 1) > _TTM_MAX_RESTATEMENT):
+        return now, None, asof.isoformat()
+    return now, now - stock[year_ago] / was[0] * 365, asof.isoformat()
 
 
 def _compute_one(rec, facts, xbrl_client):
