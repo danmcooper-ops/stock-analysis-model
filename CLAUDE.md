@@ -636,6 +636,29 @@ ruff check .
   it every 500 tickers, not just at the end, so a container restart mid-phase
   keeps the night's learning. `--no-screen-cache` bypasses it, and
   carry-forward tickers are never skipped.
+- **No company is dropped (`data/kept_companies.py`, 2026-12-30; owner's
+  rule):** a company can still leave the *snapshot* (it stopped trading, or a
+  night had no WACC for it), and the snapshot stays what the run measured,
+  because every median, pool, backtest and alert treats its rows as live. The
+  company is kept beside it: `output/kept_companies.json` holds the last known
+  figures of every company any snapshot has shown.
+  - **Still trading** (its parquet is current): `_reentry_carry_forwards` puts
+    it back in Phase 1's carry-forward set, with a `kept_company_reentry`
+    event. The `prices_kept` step asks Yahoo about the ones with no parquet.
+  - **Otherwise** it is listed, marked "Stopped trading" or "No current data"
+    with a date, under Stocks › Dashboard › No Longer Updated, in the top-bar
+    search, and in `app/kept.json`. It is never in `DATA`, `app/latest.json`
+    or the scored rows, so nothing counts it.
+  - A second share line of a live issuer and a renamed company are not lost:
+    matched by CIK (kept from when SEC listed it), else by name.
+  - `scripts/kept_companies.py update` (nightly, before the render) builds the
+    file from the archive when it is missing; `rebuild` redoes it (~35 s).
+  - SPACs and closed-end funds that never had a row stay out. Never add a rule
+    that removes a company without keeping it here.
+  - On 2026-12-29, 151 of the 4,381 tickers seen since 2026-04-20 were
+    missing: 12 had enough current prices to re-enter, and Yahoo answered for
+    30 more with no parquet, TMO among them (a stale `skip_tickers.txt` entry).
+  Tests: `tests/test_kept_companies.py`.
 - **Carry-forward drops tickers that stopped trading
   (`data/price_store.stopped_trading`):** carry-forward re-enters every
   prior-snapshot ticker past the mcap/spread filters and the skip cache, and

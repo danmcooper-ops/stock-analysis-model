@@ -294,6 +294,15 @@ if wants prices; then
   run prices soft "$VPY" scripts/download_prices.py --output-dir output/prices --max-age-days 2 \
       --tickers $(ls output/prices/ | sed -n 's/\.parquet$//p') SPY QQQ IWM DIA \
       $("$VPY" -c 'from data.etf_holdings import fund_tickers; print(*fund_tickers())')
+  # Companies the results once showed that have no price file
+  # (data/kept_companies.py): the ones Yahoo answers for rejoin tonight's
+  # analysis. On their own, because most are dead and a run of empty answers
+  # slows the downloader down for everyone after them.
+  KEPT_TK=$("$VPY" scripts/kept_companies.py no-prices --results-dir output --prices-dir output/prices 2>/dev/null)
+  if [ -n "$KEPT_TK" ]; then
+    # shellcheck disable=SC2086
+    run prices_kept soft "$VPY" scripts/download_prices.py --output-dir output/prices --max-age-days 2 --tickers $KEPT_TK
+  fi
   # Daily FX history per currency (data/fx_store.py): the majors plus every
   # currency the last snapshot reports in. The analysis converts foreign
   # filers with it; soft, because a currency the store lacks or holds only
@@ -490,6 +499,10 @@ if wants enrich; then
   # render then reads prior scores from the stored snapshot.
   run score_history   soft "$VPY" scripts/score_history.py --results-dir output \
     --date "$RUNDATE" --archive-dir "$SNAP_WT"
+  # No company is dropped: note tonight's rows, so one missing from a later
+  # night stays in the report, marked, with its last known figures.
+  run kept_companies  soft "$VPY" scripts/kept_companies.py update "$SNAPSHOT" --archive-dir "$SNAP_WT" \
+    || note "kept companies not updated; the report uses last night's list"
   run render          soft "$VPY" scripts/rescore_and_render.py "$SNAPSHOT" --prices-dir output/prices
   # Your portfolio groupings (portfolio/portfolios.json): stats + change
   # alerts. Before the archive, so portfolio_alerts.json rides into
@@ -661,7 +674,7 @@ publish() {
     # Sector Analysis, the screener, the gates, ETFs and portfolios; dated,
     # and best-effort like their writer, so a night without one publishes
     # the rest and drops last night's copy.
-    for f in sectors.json screener.json gates.json etfs.json portfolios.json; do
+    for f in sectors.json screener.json gates.json etfs.json portfolios.json kept.json; do
       if [ -f "output/app/$f" ]; then cp "output/app/$f" "$docs/app/$f" || return 1
       else rm -f "$docs/app/$f"; fi
     done
