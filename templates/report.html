@@ -4528,9 +4528,6 @@ var ETF_LT={{ etf_json }};
 var BOND_META={{ bond_meta|default('null') }};
 var CCY_META={{ ccy_meta|default('null') }};
 var CRYPTO_META={{ crypto_meta|default('null') }};
-/* Companies the results have shown before but tonight's do not: last known
-   figures, never part of DATA, so nothing counts, ranks or averages them. */
-var KEPT={{ kept_json|default('[]') }};
 var PAPER_META={{ paper_meta|default('null') }};
 /* PRICES context lives in prices_meta.json (dates axis, manifests, index
    series, sector composites) with per-ticker closes sharded under px/;
@@ -8813,28 +8810,6 @@ function renderEtfView(){
   _fmApply(ev,_FM_SUB.etf);
   if(_FM_SUB.etf==='detail')_etfcDrawAll(ev);
 }
-/* No company is dropped: one that stopped trading, or has no current data,
-   stays here marked with the date of its figures. */
-var _keptOpen=false,_keptHit=null;
-function _keptHtml(){
-  if(!KEPT.length)return'';
-  var n=KEPT.filter(function(r){return r.status==='stopped';}).length;
-  return'<div class="sx" id="kept-box" style="margin-top:14px"><div class="sec-label">No Longer Updated</div>'
-    +'<details class="pfv-fyi"'+(_keptOpen?' open':'')+' ontoggle="_keptOpen=this.open"><summary>'+KEPT.length+(KEPT.length===1?' company':' companies')
-    +' with last known figures: '+n+' stopped trading, '+(KEPT.length-n)+' without current data. Not counted in any total, average or ranking.</summary>'
-    +'<div class="pfv-tbl-wrap" style="margin-top:6px"><table class="pfv-tbl"><thead><tr><th>Ticker</th><th>Company</th><th>Status</th><th>Last date</th><th class="r">Last price</th><th class="r">Market cap</th><th class="r">Last score</th><th>Sector</th></tr></thead><tbody>'
-    +KEPT.map(function(r){
-      return'<tr data-kept="'+esc(r.ticker)+'"'+(r.ticker===_keptHit?' style="outline:2px solid #3b6fd4;outline-offset:-2px"':'')+'><td><b>'+esc(r.ticker)+'</b></td><td>'+esc(r.company_name||'')+'</td><td>'
-        +(r.status==='stopped'?'Stopped trading':'No current data')+'</td><td>'+esc(r.since)+'</td><td class="r">'+(_num(r.price)==null?'N/A':'$'+fn(r.price))+'</td><td class="r">'+fds(r.mcap)
-        +'</td><td class="r">'+(_num(r._composite_score)==null?'N/A':Math.round(r._composite_score))+'</td><td>'+esc(r.sector||'N/A')+'</td></tr>';
-    }).join('')+'</tbody></table></div></details></div>';
-}
-function _keptGo(tk){
-  _keptOpen=true;_keptHit=tk;
-  stkGo('dashboard');renderOverview();
-  var row=document.querySelector('#kept-box tr[data-kept="'+tk+'"]');
-  if(row)row.scrollIntoView({block:'center'});
-}
 function renderOverview(){
   var ov=document.getElementById('m-overview-view');if(!ov)return;
   /* Build subtitle from live data */
@@ -8981,7 +8956,6 @@ function renderOverview(){
     });
   });
   html+='</div>';
-  html+=_keptHtml();
   ov.innerHTML=html;
 }
 
@@ -14867,7 +14841,7 @@ function _qrScore(id,nm,toks){
   return s;
 }
 /* Per group: [score, shown id, name, key], best first, at most n. */
-var _QR_N={stock:6,etf:3,ccy:3,crypto:3,kept:3,bond:3,page:3,term:3},_QR_BOND_MIN=3;
+var _QR_N={stock:6,etf:3,ccy:3,crypto:3,bond:3,page:3,term:3},_QR_BOND_MIN=3;
 function _qrTop(list,n){
   list.sort(function(a,b){return b[0]-a[0]||(a[1]<b[1]?-1:a[1]>b[1]?1:0);});
   return list.slice(0,n);
@@ -15172,14 +15146,6 @@ function qrRender(){
     });
     if(l.length)G.push({h:'Crypto',k:'crypto',it:_qrTop(l,_QR_N.crypto)});
   }
-  if(typeof KEPT!=='undefined'&&KEPT.length){
-    l=[];
-    KEPT.forEach(function(r){
-      var sc=_qrScore(r.ticker.toUpperCase(),String(r.company_name||'').toUpperCase(),toks);
-      if(sc)l.push([sc,r.ticker,(r.company_name||'')+' · last '+r.since,r.ticker]);
-    });
-    if(l.length)G.push({h:'No longer updated',k:'kept',it:_qrTop(l,_QR_N.kept)});
-  }
   /* ~9k bonds sit in bonds.json (~2 MB), fetched on the first query long
      enough to be worth it; the list redraws when it lands. */
   if(own!=='bond'&&BOND_META&&q.length>=_QR_BOND_MIN&&!_BV_FAILED){
@@ -15282,11 +15248,6 @@ function _qrGo(k,key){
     var sd=DATA.filter(function(d){return d.ticker===key;})[0];
     _qrRecentPush({k:'stock',key:key,t:key,n:sd&&sd.company_name||''});
     openDet(key);return;
-  }
-  if(k==='kept'){
-    if(inp&&inp.value){inp.value='';applyFilters();}
-    if(document.documentElement.classList.contains('det-open'))closeDetail();
-    _keptGo(key);return;
   }
   if(k==='etf'&&ETF_LT&&ETF_LT.funds[key])_qrRecentPush({k:'etf',key:key,t:key,n:ETF_LT.funds[key].fund_name||''});
   if(k==='ccy')_qrRecentPush({k:'ccy',key:key,t:key,n:((CCY_META&&CCY_META.index||[]).filter(function(c){return c[0]===key;})[0]||[])[1]||''});

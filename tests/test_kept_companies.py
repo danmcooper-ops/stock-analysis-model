@@ -1,16 +1,13 @@
 """No company is ever dropped (data/kept_companies.py): the last known figures
-stay, one that still trades is analysed again, and a kept one counts in nothing."""
+stay, one that still trades is analysed again, and the rest are never shown."""
 import io
 import json
 import re
-import shutil
-import subprocess
 from contextlib import redirect_stdout
 from datetime import date
 from pathlib import Path
 
 import pandas as pd
-import pytest
 
 from data import kept_companies as kc
 from scripts import analyze_stock as A
@@ -129,62 +126,22 @@ def test_thermo_fisher_is_no_longer_skipped():
     assert not [ln for ln in text.splitlines() if ln.split('#')[0].strip()]
 
 
-# --- the marked list -------------------------------------------------------
+# --- never shown -----------------------------------------------------------
 
-def test_status_and_date_come_from_the_evidence():
-    reg = _reg(('2026-12-01', [_row('AES'), _row('EA')]))
-    out = kc.kept_rows(reg, [], DAY, {'AES': ('2026-11-20', 25)}, [_row('YKCLY')])
-    got = {r['ticker']: (r['status'], r['since']) for r in out}
-    assert got == {'AES': ('stopped', '2026-11-20'), 'EA': ('no_data', '2026-12-01'),
-                   'YKCLY': ('no_data', DAY)}
-    assert [r['since'] for r in out] == sorted((r['since'] for r in out), reverse=True)
-
-
-def _render(tmp_path):
+def test_the_report_and_app_do_not_show_them(tmp_path):
     px = tmp_path / 'prices'
-    for tk, lag in (('SPY', 0), ('KO', 0), ('AES', 30), ('DEAD', 30)):
+    for tk, lag in (('SPY', 0), ('KO', 0), ('ZZGONE', 30), ('ZZDEAD', 30)):
         _px(px, tk, lag)
-    kc.save(_reg(('2026-12-01', [_row('AES', price=14.98), _row('EA'), _row('KO')])), tmp_path / kc.FILENAME)
+    kc.save(_reg(('2026-12-01', [_row('ZZGONE'), _row('ZZNODATA'), _row('KO')])), tmp_path / kc.FILENAME)
     out = tmp_path / 'r.html'
     with redirect_stdout(io.StringIO()):
-        report_html.build_html([_row('KO', wacc=0.08), _row('DEAD', wacc=0.08)], str(out), prices_dir=str(px),
-                               run_date=RUN)
-    return out.read_text(encoding='utf-8')
-
-
-def test_the_report_and_app_list_them_apart_from_the_live_rows(tmp_path):
-    html = _render(tmp_path)
-    kept = json.loads(re.search(r'^var KEPT=(.*);$', html, re.M).group(1))
-    assert {(r['ticker'], r['status']) for r in kept} == {
-        ('AES', 'stopped'), ('DEAD', 'stopped'), ('EA', 'no_data')}
-    packed = re.search(r'^var DATA=_unpackRows\((.*)\);$', html, re.M).group(1)
-    live = [r['ticker'] for r in report_html.unpack_rows(json.loads(packed))]
-    assert live == ['KO']
-    app = json.loads((tmp_path / 'app' / 'kept.json').read_text(encoding='utf-8'))
-    assert app['date'] == DAY and {c['ticker'] for c in app['companies']} == {'AES', 'DEAD', 'EA'}
-    assert 'AES' not in (tmp_path / 'app' / 'latest.json').read_text(encoding='utf-8')
+        report_html.build_html([_row('KO', wacc=0.08), _row('ZZDEAD', wacc=0.08)], str(out),
+                               prices_dir=str(px), run_date=RUN)
+    html = out.read_text(encoding='utf-8')
+    assert 'KO Industries' in html and 'No Longer Updated' not in html
+    assert not re.search('ZZGONE|ZZNODATA|ZZDEAD', html)
+    assert not (tmp_path / 'app' / 'kept.json').exists()
     assert json.loads((tmp_path / 'app' / 'manifest.json').read_text(encoding='utf-8'))['tickers'] == ['KO']
-
-
-@pytest.mark.skipif(shutil.which('node') is None, reason='node not installed')
-def test_the_section_draws_every_company_and_no_rating(tmp_path):
-    src = (ROOT / 'templates' / 'report.html').read_text(encoding='utf-8')
-    fn = re.search(r'^function _keptHtml\(.*?^\}', src, re.S | re.M).group(0)
-    lines = [re.search(rf'^function {n}\(.*$', src, re.M).group(0) for n in ('_num', 'fn', 'fds')]
-    kept = kc.kept_rows(_reg(('2026-12-01', [_row('AES', rating='BUY'), _row('EA', 'A <b> Co', price=None)])),
-                        [], DAY, {'AES': ('2026-11-20', 25)})
-    js = ('var _keptOpen=false,_keptHit="EA",KEPT=' + json.dumps(kept) + ';\n'
-          'function esc(s){return String(s).replace(/</g,"&lt;");}\n' + '\n'.join(lines) + '\n' + fn
-          + '\nvar a=_keptHtml();KEPT=[];console.log(JSON.stringify([a,_keptHtml()]));')
-    p = tmp_path / 't.js'
-    p.write_text(js, encoding='utf-8')
-    r = subprocess.run(['node', str(p)], capture_output=True, text=True, check=False)
-    assert r.returncode == 0, r.stderr
-    html, none = json.loads(r.stdout)
-    assert none == ''
-    assert '2 companies' in html and '1 stopped trading, 1 without current data' in html
-    assert 'A &lt;b> Co' in html and 'N/A' in html and 'BUY' not in html
-    assert html.count('data-kept=') == 2 and html.count('outline:2px') == 1
 
 
 # --- the script and the nightly run ----------------------------------------
@@ -219,3 +176,4 @@ def test_the_nightly_run_updates_the_file_before_the_render():
     sh = (ROOT / 'scripts' / 'run_daily.sh').read_text(encoding='utf-8')
     assert sh.index('run kept_companies ') < sh.index('run render ')
     assert sh.index('run prices_kept ') < sh.index('run analyze ')
+    assert 'rm -f "$docs/app/kept.json"' in sh      # the last published copy goes too

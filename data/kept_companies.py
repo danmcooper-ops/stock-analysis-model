@@ -9,8 +9,8 @@ So the company is kept beside it instead: ``output/kept_companies.json`` holds
 the last known figures of every company any snapshot has shown.
 
 - One that still trades goes back into the next run (``reentry_tickers``).
-- One that does not is listed, marked, in the report and in ``app/kept.json``
-  (``kept_rows``), and counts in nothing.
+- One that does not stays in this file and in the archived snapshots only. The
+  report and the app never show it (owner's choice, 2027-01-01).
 
 A second share line of a company with a live row, or a company now listed
 under another ticker, is not a lost company: both are recognised by CIK, else
@@ -148,30 +148,3 @@ def reentry_tickers(reg, prior_rows, as_of, is_trading):
     absence of a stop: when the price store cannot be read, nobody re-enters
     rather than every dead company at once."""
     return sorted(t for t in missing(reg, prior_rows, as_of) if is_trading(t))
-
-
-def kept_rows(reg, live_rows, as_of, stopped=None, stopped_rows=()):
-    """The marked list, newest departures first.
-
-    *stopped* is ``{ticker: (last_bar, lag)}`` over the missing companies.
-    *stopped_rows* are rows of tonight's snapshot the report leaves out for
-    the same reason; they are listed too, whatever the registry holds.
-    ``status`` is ``stopped`` (no price for over two weeks; ``since`` is the
-    last price) or ``no_data`` (``since`` is the last snapshot with it)."""
-    stopped = stopped or {}
-    reg = reg or empty()
-    tonight = empty()
-    record(tonight, stopped_rows, as_of)
-    merged = {'version': VERSION,
-              'companies': {**reg['companies'],
-                            **{t: {**(reg['companies'].get(t) or {}), **e}
-                               for t, e in tonight['companies'].items()}}}
-    out = []
-    for tk, e in missing(merged, live_rows, as_of).items():
-        bar = (stopped.get(tk) or (None,))[0]
-        out.append({'ticker': tk, 'status': 'stopped' if bar else 'no_data',
-                    'since': bar or e['seen'], 'last_seen': e['seen'],
-                    **{k: e.get(k) for k in (*IDENTITY, *FIGURES)}})
-    out.sort(key=lambda r: r['ticker'])
-    out.sort(key=lambda r: r['since'], reverse=True)
-    return out

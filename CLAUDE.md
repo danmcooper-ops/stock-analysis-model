@@ -645,10 +645,10 @@ ruff check .
   - **Still trading** (its parquet is current): `_reentry_carry_forwards` puts
     it back in Phase 1's carry-forward set, with a `kept_company_reentry`
     event. The `prices_kept` step asks Yahoo about the ones with no parquet.
-  - **Otherwise** it is listed, marked "Stopped trading" or "No current data"
-    with a date, under Stocks › Dashboard › No Longer Updated, in the top-bar
-    search, and in `app/kept.json`. It is never in `DATA`, `app/latest.json`
-    or the scored rows, so nothing counts it.
+  - **Otherwise** it stays in that file and the archived snapshots only. The
+    report and the app do not show it: the No Longer Updated section, its
+    search hits and `app/kept.json` were removed on 2027-01-01 at the owner's
+    request. Do not bring them back.
   - A second share line of a live issuer and a renamed company are not lost:
     matched by CIK (kept from when SEC listed it), else by name.
   - `scripts/kept_companies.py update` (nightly, before the render) builds the

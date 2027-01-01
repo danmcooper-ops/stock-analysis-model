@@ -500,9 +500,9 @@ if wants enrich; then
   run score_history   soft "$VPY" scripts/score_history.py --results-dir output \
     --date "$RUNDATE" --archive-dir "$SNAP_WT"
   # No company is dropped: note tonight's rows, so one missing from a later
-  # night stays in the report, marked, with its last known figures.
+  # night keeps its last known figures and re-enters if it still trades.
   run kept_companies  soft "$VPY" scripts/kept_companies.py update "$SNAPSHOT" --archive-dir "$SNAP_WT" \
-    || note "kept companies not updated; the report uses last night's list"
+    || note "kept companies not updated; last night's file stays"
   run render          soft "$VPY" scripts/rescore_and_render.py "$SNAPSHOT" --prices-dir output/prices
   # Your portfolio groupings (portfolio/portfolios.json): stats + change
   # alerts. Before the archive, so portfolio_alerts.json rides into
@@ -674,10 +674,11 @@ publish() {
     # Sector Analysis, the screener, the gates, ETFs and portfolios; dated,
     # and best-effort like their writer, so a night without one publishes
     # the rest and drops last night's copy.
-    for f in sectors.json screener.json gates.json etfs.json portfolios.json kept.json; do
+    for f in sectors.json screener.json gates.json etfs.json portfolios.json; do
       if [ -f "output/app/$f" ]; then cp "output/app/$f" "$docs/app/$f" || return 1
       else rm -f "$docs/app/$f"; fi
     done
+    rm -f "$docs/app/kept.json"   # retired 2027-01-01
     cp output/app/manifest.json "$docs/app/manifest.json" || return 1
     # Bond price history for the app's Charts › Bonds (app/bond_px/, one file
     # per first two CUSIP characters): the bond repo's output/history/

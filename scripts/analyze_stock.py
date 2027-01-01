@@ -853,7 +853,7 @@ def _reentry_carry_forwards(prior_path, prior_rows, prices_dir, as_of, prov=None
 
     Before this, one failed night (no WACC, a fetch outage) lost a company
     for good unless it cleared the new-entrant filters again. A company that
-    stopped trading stays out here and is listed, marked, in the report.
+    stopped trading stays out, and is not shown anywhere.
     Never raises: a failure re-enters nobody, as before the rule.
     """
     try:
