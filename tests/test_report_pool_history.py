@@ -44,12 +44,12 @@ def _render(history, call, tmp_path, entry=None, chains=None):
              '_pphNice', '_pphSvgs', 'renderPoolHistory', '_ppShiftRows', 'renderPoolShifts',
              '_ppIndCls', '_ppiV', '_ppiTh', 'renderPoolIndustries', '_ppEpRows', 'renderPoolEcon',
              '_ppStructureStats', '_qHelp', '_noteQ', '_ppChurnTd', '_ppMaubChart',
-             '_ppEconHistHtml', '_ppSkewTd', 'renderValueChains']
+             '_ppEconHistHtml', '_ppSkewTd', '_vcTh', '_vcRows', 'renderValueChains']
     sp = dict(entry or {}, history=history)
     js = '\n'.join(
         [band_js(src), "var RC={'BUY':'#1a9850','PASS':'#de2d26'};",
          'function _esc(s){return String(s);}function _attr(s){return String(s);}',
-         'var _ppEconYr={},_ppEconSrc={},_vcSel=null,_vcView="rev";',
+         'var _ppEconYr={},_ppEconSrc={},_vcSel=null,_vcView="rev",_vcSort=null;',
          'var VALUE_CHAINS=' + json.dumps(chains or {}) + ';']
         + [_fn(src, n) for n in names]
         + ['var SECTOR_POOL=' + json.dumps({'Tech': sp}) + ';',
@@ -700,6 +700,35 @@ def test_value_chains_card_draws_both_views_and_the_stage_table(tmp_path):
     assert 'Economic Pool by Stage, Then and Now' in html
     econ = _render(None, '(_vcView="econ",renderValueChains())', tmp_path, chains=vc)
     assert 'Share of the chain’s invested capital' in econ
+
+
+def test_value_chain_charts_follow_the_table(tmp_path):
+    """The charts draw the table's rows: its order under a sort, its row
+    numbers, and blocks as wide as the share the table prints."""
+    vc = value_chain_pools(_chain_rows(), CHAINS)
+    for view, share in (('rev', 'revenue_share'), ('econ', 'ic_share')):
+        for asc in ('true', 'false'):
+            html = _render(None, '(_vcView="%s",_vcSort={k:"margin",asc:%s},renderValueChains())'
+                           % (view, asc), tmp_path, chains=vc)
+            want = ['Assembly', 'Chips'] if asc == 'true' else ['Chips', 'Assembly']
+            body = html.split('<tbody>')[1].split('</tbody>')[0]
+            assert re.findall(r'<td data-v="(Assembly|Chips)">', body) == want
+            assert '<span class="ppi-dim">1.</span> ' + want[0] in body
+            charts = html.split('<title>')[1:]
+            # the main chart, then the economic pool then and now below it
+            assert [c.split(':')[0] for c in charts] == want * 2
+            by = {s['stage']: s for s in vc['toy']['stages']}
+            for c, name in zip(charts, want):
+                assert ': %.1f%% of ' % (by[name][share] * 100) in c
+                assert '%.1f%%</td>' % (by[name][share] * 100) in body
+            assert '>1. ' + want[0] + '</text>' in html or '>1</text>' in html
+    assert 'aria-sort="descending"' in html
+
+
+def test_block_colour_reads_the_printed_figure(tmp_path):
+    bl = json.dumps([{'label': 'A', 'w': 1, 'h': 0.04987}, {'label': 'B', 'w': 1, 'h': 0.0494}])
+    html = _render(None, '_ppMaubChart(%s)' % bl, tmp_path)
+    assert re.findall(r'class="ppi-bar (\S+)"', html) == ['ppi-pos', 'ppi-mid']
 
 
 def test_no_chains_no_card(tmp_path):
