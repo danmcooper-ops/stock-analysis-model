@@ -1099,6 +1099,9 @@ def _row_context(r, gate_meta_obj, _r2000, _prev_ratings, _rating_hist,
         'pp_sector_hhi': r.get('pp_sector_hhi'),
         'pp_sector_cr4': r.get('pp_sector_cr4'),
         'pp_sector_count': r.get('pp_sector_count'),
+        'pp_industry_hhi': r.get('pp_industry_hhi'),
+        'pp_industry_cr4': r.get('pp_industry_cr4'),
+        'pp_industry_count': r.get('pp_industry_count'),
         '_sector_median_opm': r.get('_sector_median_opm'),
         # Per-gate _gate_*/_gp_*/_score_* keys are emitted dynamically from
         # the active gate definitions further down (see the gate_meta_obj

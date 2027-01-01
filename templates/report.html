@@ -7700,7 +7700,8 @@ position_weight:'The model’s suggested position size for a stock scoring 39 or
 _via:'How the name got into this portfolio: a manual pick, a match on the portfolio’s rule, or both.',
 earnings_next_date:'The next scheduled earnings date. Results inside a few days are the usual reason a screen’s numbers move under you.',
 /* Sector-context and Street-view popup rows. */
-sector_hhi:'Herfindahl index of the sector’s revenue shares — the sum of squared shares. Above 0.25 is a concentrated industry; below 0.15, fragmented.',
+sector_hhi:'Herfindahl index of the sector’s revenue shares — the sum of squared shares. Compares sectors with each other. Sectors span many industries, so values are normally low.',
+industry_hhi:'Herfindahl index of the industry’s revenue shares — the sum of squared shares, over the companies in this run. Above 0.25 is a concentrated industry; below 0.15, fragmented. Shown for industries with at least five companies.',
 sector_cr4:'Combined revenue share of the sector’s four largest companies — concentration in one number, and the plainer cousin of HHI.',
 street_consensus:'The sell-side’s average recommendation. Best read contrarily: a stock everyone already rates Buy has little repricing left to do.',
 num_analysts:'How many analysts cover the stock. Thin coverage means the consensus is one or two opinions, not a crowd.',
@@ -12836,10 +12837,12 @@ function _dvHeroSector(d){
     var rs2=_dvStats(cells);
     if(rs2)out=_dvCard('Rank Within '+d.sector,rs2,'#1 = largest / highest among the '+esc(d.sector)+' companies in this run','wide',null)+out;
   }
-  var hhi=_dvNum(d.pp_sector_hhi);
-  if(hhi!=null)out+=_dvGaugeCard('Sector Concentration','sector_hhi',hhi,0,0.5,[[0,0.15,'g'],[0.15,0.25,'m'],[0.25,0.5,'b']],
-    function(v){return v.toFixed(3);},{g:'Competitive',m:'Moderately concentrated',b:'Concentrated'},
-    d.pp_sector_cr4!=null?'top four hold <b>'+(d.pp_sector_cr4*100).toFixed(0)+'%</b>':'',[0.15,0.25]);
+  /* Industry, not sector: the cut-offs describe one market. Concentrated is
+     the favourable end, as the Sector tab's text and the heatmap read it. */
+  var hhi=_dvNum(d.pp_industry_hhi);
+  if(hhi!=null)out+=_dvGaugeCard('Industry Concentration','industry_hhi',hhi,0,0.5,[[0,0.15,'b'],[0.15,0.25,'m'],[0.25,0.5,'g']],
+    function(v){return v.toFixed(3);},{b:'Competitive',m:'Moderately concentrated',g:'Concentrated'},
+    (d.industry?esc(d.industry):'')+(d.pp_industry_cr4!=null?(d.industry?': ':'')+'top four of '+d.pp_industry_count+' hold <b>'+(d.pp_industry_cr4*100).toFixed(0)+'%</b>':''),[0.15,0.25]);
   return out;
 }
 var DV_HERO={sect:_dvHeroSector,mkt:_dvHeroMarket,val:_dvHeroValuation,prof:_dvHeroProfit,hlth:_dvHeroHealth,growth:_dvHeroGrowth,own:_dvHeroOwnership,people:_dvHeroPeople};
@@ -19678,7 +19681,7 @@ function renderCrossSectorDashboard(){
       +'<div class="table-wrap"><table class="dt heatmap-table"><thead><tr>'
         +_th('sector','Sector',130,'Sector as Yahoo Finance classifies it (close to GICS, not the same). Only compare businesses against genuinely similar economics.',true)
         +_th('n','Cos',60,'Sector pool size. Structure matters more than effort: crowded sectors compete margins to zero; lean ones favor incumbents.')
-        +_th('hhi','HHI',60,'HHI = Σ(market share)². > 0.25 = oligopoly with pricing power; < 0.15 = fragmented. In a commodity business, pricing is set by the least disciplined competitor.')
+        +_th('hhi','HHI',60,'HHI = Σ(revenue share)². Compares sectors with each other. Sectors span many industries, so values are normally low.')
         +_th('cr4','CR4',60,'CR4 = Top-4 Revenue / Total Sector Revenue. > 80% = true oligopoly; < 50% = fragmented. Industry structure is a bigger predictor of high returns than management.')
         +_th('medMos','MoS',56,'Median (FV − Price) / FV, on each company’s effective fair value (its models blended, not the DCF alone). 20%+ across a sector — verify the discount is real, not deserved.')
         +_th('medPTBV','P/TBV',60,'Median Price / Tangible Book Value. The strictest asset floor — strips goodwill/intangibles to what the business could actually liquidate. Cheap P/TBV only attractive when ROIC justifies it; otherwise a value trap.')

@@ -1643,7 +1643,11 @@ ruff check .
     Display only: none of it feeds the rating. The gauge zone
     cut-offs (Altman 1.81/2.99, Beneish -2.22/-1.78, ND/EBITDA 2/4,
     coverage 1.5/5, short interest 5%/10%, HHI 0.15/0.25) are textbook
-    rules of thumb, not calibrated.
+    rules of thumb, not calibrated. The HHI gauge and the commentary read the
+    company's **industry** (`pp_industry_hhi`, 5+ companies;
+    `sector_pool.industry_concentration`): the cut-offs describe one market,
+    and no sector comes near them. Sector HHI (`pp_sector_hhi`) only ranks
+    sectors against each other in the heatmap.
   - **Summary PDF:** a "Summary" button right of the ticker symbol
     (`#d-sum`, in `.dh-left`) prints a one-page company summary. The `s` hotkey does the same. There is no
     on-screen tab; the #279 Profile tab was removed in favour of this button.

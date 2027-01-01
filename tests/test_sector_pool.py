@@ -502,3 +502,32 @@ def test_a_loss_year_earns_its_latest_roic_not_its_median():
     e = economic_pool([loser, _co('A', 'Cars', 100, 30, spread=0.2, wacc=0.07, _ic_by_year=ic)])
     shown = {m['ticker']: m['spread'] for m in e['destroyers'] + e['creators']}
     assert shown['L'] == pytest.approx(-0.44)
+
+
+def test_industry_concentration_needs_five_companies_and_pool_rows():
+    from models.sector_pool import industry_concentration
+
+    def row(ind, rev, oi=1.0):
+        return {'sector': 'S', 'industry': ind, 'revenue': rev, 'operating_income': oi}
+    big = [row('A', v) for v in (60, 10, 10, 10, 10)]
+    got = industry_concentration(
+        big + [row('A', 500, oi=None), row('A', 0), row(None, 9)] + [row('B', 5)] * 4)
+    assert set(got) == {('S', 'A'), ('S', 'B')}
+    assert got['S', 'A'] == {'revenue': 100, 'count': 5, 'hhi': 0.4, 'cr4': 0.9}
+    assert got['S', 'B'] == {'revenue': 20, 'count': 4, 'hhi': None, 'cr4': None}
+
+
+def test_company_signals_read_industry_concentration():
+    from models.narrative import _stock_signals
+
+    def texts(**row):
+        hw, tw = _stock_signals(row, {})
+        return ' '.join([h['text'] for h in hw] + list(tw))
+    big = {'pp_industry_hhi': 0.4, 'pp_industry_share': 0.5}
+    assert 'concentrated industry' in texts(**big)
+    assert 'concentrated industry' not in texts(**dict(big, pp_industry_share=0.05))
+    weak = {'pp_multiple': 0.5, 'pp_sector_hhi': 0.03}
+    assert 'Fragmented industry' in texts(pp_industry_hhi=0.05, **weak)
+    # the sector's own HHI, always low, says nothing about the industry
+    assert 'Fragmented industry' not in texts(pp_industry_hhi=0.4, **weak)
+    assert 'Fragmented industry' not in texts(**weak)
