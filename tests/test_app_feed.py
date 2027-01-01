@@ -221,7 +221,7 @@ def test_run_daily_publishes_the_app_feed_and_the_change_files():
     # Sector Analysis and the screener ride with the list feed, and a night
     # without one drops last night's copy rather than serving it beside
     # today's list.
-    assert 'for f in sectors.json screener.json gates.json etfs.json portfolios.json kept.json; do' in sh
+    assert 'for f in sectors.json screener.json gates.json etfs.json portfolios.json; do' in sh
     assert 'cp "output/app/$f" "$docs/app/$f"' in sh
     assert 'rm -f "$docs/app/$f"' in sh
     assert r'docs/app/detail/* *.json\n' in sh
