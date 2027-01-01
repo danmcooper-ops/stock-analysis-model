@@ -26,6 +26,7 @@ on a cold cache. Idempotent — strips prior enrichment before running.
 """
 import os
 import sys
+from datetime import date
 
 _REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if _REPO not in sys.path:
@@ -179,6 +180,9 @@ _NEW_FIELDS = (
     "backlog_to_revenue",
     # Phase 5
     "inventory_days",
+    "inventory_days_ttm",
+    "inventory_days_ttm_chg",
+    "inventory_days_ttm_asof",
     "working_capital_days",
     "brand_spend_pct_rev",
     # Phase 6
@@ -222,6 +226,149 @@ def _extract(xbrl_client, facts, concept, fallback_min_year=None):
     vals = xbrl_client._extract_annual_values(
         facts, tags, fallback_min_year=fallback_min_year)
     return vals or {}
+
+
+_PERIODIC_FORMS = ("10-K", "10-Q", "20-F", "40-F")
+# A quarterly figure this far behind the filer's newest balance sheet is a
+# line it stopped tagging, not its current inventory.
+_TTM_MAX_LAG_DAYS = 200
+# How far (as a share) a figure may be restated before it counts as a
+# different company: past ordinary reclassifications, short of a divestiture.
+_TTM_MAX_RESTATEMENT = 0.05
+
+
+def _period_entries(facts, tag):
+    """``{(start, end): (value, restated)}`` for a tag's USD entries (start is
+    None for a balance-sheet date). The value is the latest filing's;
+    ``restated`` is that over the first filing's (1.0 = never changed)."""
+    concept = (((facts or {}).get("facts") or {}).get("us-gaap") or {}).get(tag) or {}
+    seen = {}
+    for e in (concept.get("units") or {}).get("USD") or []:
+        if e.get("form") not in _PERIODIC_FORMS or e.get("val") is None:
+            continue
+        try:
+            end = date.fromisoformat(e.get("end") or "")
+            start = date.fromisoformat(e["start"]) if e.get("start") else None
+        except ValueError:
+            continue
+        filed = e.get("filed") or ""
+        first, last = seen.get((start, end), (None, None))
+        if first is None or filed < first[0]:
+            first = (filed, e["val"])
+        if last is None or filed > last[0]:
+            last = (filed, e["val"])
+        seen[(start, end)] = (first, last)
+    return {k: (last[1], last[1] / first[1] if first[1] else 1.0)
+            for k, (first, last) in seen.items()}
+
+
+def _newest_balance_sheet(facts, default):
+    """Date of the filer's newest total assets in any currency or taxonomy: a
+    foreign filer's USD tags can end a decade before its filings do."""
+    ends = [default]
+    for taxonomy in ("us-gaap", "ifrs-full"):
+        concept = (((facts or {}).get("facts") or {}).get(taxonomy) or {}).get("Assets") or {}
+        for entries in (concept.get("units") or {}).values():
+            for e in entries:
+                try:
+                    ends.append(date.fromisoformat(e.get("end") or ""))
+                except ValueError:
+                    continue
+    return max(ends)
+
+
+def _is_year(start, end):
+    return start is not None and 340 <= (end - start).days <= 400
+
+
+def _ttm_at(flows, asof):
+    """``(trailing-twelve-month flow ending on asof, restated)``, or None.
+
+    A fiscal year ending that day is used as is. Otherwise it is last fiscal
+    year + this year to date - the same stretch of last year, which needs no
+    standalone Q4 (nobody files one). Any missing piece means None, and so
+    does a comparative recast by a different amount than the fiscal year: after
+    a spin-off the 10-Q restates last year's stretch while the 10-K still holds
+    the old company (HON, REZI in 2026), and the sum would mix the two."""
+    years = sorted(((k, v) for k, v in flows.items() if _is_year(*k)),
+                   key=lambda kv: kv[0][1], reverse=True)
+    for (_s, e), found in years:
+        if e == asof:
+            return found
+    for (fy_start, fy_end), (fy_val, fy_restated) in years:
+        if not 0 < (asof - fy_end).days < 340:
+            continue
+        for (s, e), (ytd, ytd_restated) in flows.items():
+            if s is None or e != asof or not 0 <= (s - fy_end).days <= 7:
+                continue
+            for (ps, pe), (prior, restated) in flows.items():
+                if (ps is not None and abs((ps - fy_start).days) <= 7 and pe < fy_end
+                        and abs((pe - ps).days - (e - s).days) <= 10
+                        and abs(restated - fy_restated) <= _TTM_MAX_RESTATEMENT):
+                    return fy_val + ytd - prior, ytd_restated
+    return None
+
+
+def _inventory_days_ttm(facts):
+    """``(days, change_in_days_vs_a_year_earlier, asof)`` from the newest
+    quarterly or annual balance sheet; each is None when it can't be had.
+
+    Same 365-day convention as ``inventory_days``, so the two agree when the
+    newest filing is the 10-K. The change compares the same point of the
+    fiscal year, which takes out the seasonal stock build."""
+    none = (None, None, None)
+    # Of the tag aliases, the one that reaches the newest date; the earlier
+    # alias on a tie.
+    stocks = [{e: v for (s, e), (v, _r) in _period_entries(facts, tag).items() if s is None}
+              for tag in _TAGS["inventory"]]
+    stock = max(stocks, key=lambda d: max(d, default=date.min))
+    if not stock:
+        return none
+    asof = max(stock)
+    if (_newest_balance_sheet(facts, asof) - asof).days > _TTM_MAX_LAG_DAYS:
+        return none
+    if stock[asof] <= 0:
+        return none
+
+    # One cost tag throughout (aliases differ in scope): of those covering the
+    # filer's newest fiscal year, the largest. CAT and BE tag a sliver of their
+    # cost under the first alias and the whole line under another.
+    costs = []
+    for tag in _TAGS["cogs"]:
+        flows = _period_entries(facts, tag)
+        years = [(e, v) for (s, e), (v, _r) in flows.items() if _is_year(s, e)]
+        if years:
+            costs.append((max(years), flows))
+    if not costs:
+        return none
+    flows = max(costs, key=lambda c: c[0])[1]
+    ttm = _ttm_at(flows, asof)
+    if ttm is None or ttm[0] <= 0:
+        return none
+    now = stock[asof] / ttm[0] * 365
+    year_ago = next((e for e in stock if 350 <= (asof - e).days <= 380), None)
+    was = _ttm_at(flows, year_ago) if year_ago else None
+    # A recast cost over an inventory balance nobody recasts is not a
+    # comparison.
+    if (was is None or was[0] <= 0 or stock[year_ago] <= 0
+            or abs(was[1] - 1) > _TTM_MAX_RESTATEMENT):
+        return now, None, asof.isoformat()
+    return now, now - stock[year_ago] / was[0] * 365, asof.isoformat()
+
+
+def _annual_cogs(xbrl_client, facts):
+    """``{year: cost of goods}``, the largest of the alias tags each year.
+
+    A filer can put a sliver of its cost under one alias and the whole line
+    under another in the same 10-K (CAT 2025: $49M and $44.8B). First match
+    took the sliver and made its inventory days 135,000. Same rule as
+    SECXBRLClient._complete_cost_of_revenue."""
+    out = {}
+    for tag in _TAGS["cogs"]:
+        for y, v in (xbrl_client._extract_annual_values(facts, [tag]) or {}).items():
+            if y not in out or v > out[y]:
+                out[y] = v
+    return out
 
 
 def _compute_one(rec, facts, xbrl_client):
@@ -368,12 +515,22 @@ def _compute_one(rec, facts, xbrl_client):
     #    future markdowns. <60 = lean ops (apparel / electronics);
     #    >120 = heavy stockholders (industrial parts, specialty pharma).
     inv = _extract(xbrl_client, facts, "inventory")
-    cogs = _extract(xbrl_client, facts, "cogs")
+    cogs = _annual_cogs(xbrl_client, facts)
     inv_year, inv_val = _latest(inv)
     if inv_year and inv_val:
         cogs_val = cogs.get(inv_year)
         if cogs_val and cogs_val > 0 and _fresh(inv_year, "inventory_days"):
             rec["inventory_days"] = (inv_val / cogs_val) * 365
+
+    # 8b. The same ratio at the newest 10-Q/10-K, on trailing-twelve-month
+    #     COGS, and its change from a year earlier. inventory_days moves once
+    #     a year, so a mid-year stock build shows up here first.
+    ttm, ttm_chg, ttm_asof = _inventory_days_ttm(facts)
+    if ttm is not None and _fresh(ttm_asof[:4], "inventory_days_ttm"):
+        rec["inventory_days_ttm"] = ttm
+        rec["inventory_days_ttm_asof"] = ttm_asof
+        if ttm_chg is not None:
+            rec["inventory_days_ttm_chg"] = ttm_chg
 
     # 9. Working Capital Days = Inventory Days + Receivables Days −
     #    Payables Days (the Cash Conversion Cycle). Negative = working
