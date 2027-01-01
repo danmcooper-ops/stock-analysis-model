@@ -718,7 +718,7 @@ def test_value_chain_charts_follow_the_table(tmp_path):
             # the main chart, then the economic pool then and now below it
             assert [c.split(':')[0] for c in charts] == want * 2
             by = {s['stage']: s for s in vc['toy']['stages']}
-            for c, name in zip(charts, want):
+            for c, name in zip(charts[:2], want, strict=True):
                 assert ': %.1f%% of ' % (by[name][share] * 100) in c
                 assert '%.1f%%</td>' % (by[name][share] * 100) in body
             assert '>1. ' + want[0] + '</text>' in html or '>1</text>' in html
