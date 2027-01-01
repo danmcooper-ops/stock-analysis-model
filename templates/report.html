@@ -16886,11 +16886,13 @@ function _ppMaubChart(blocks,opt){
   svg+='<line class="pph-axis" x1="'+pL+'" y1="'+zeroY.toFixed(1)+'" x2="'+(W-pR)+'" y2="'+zeroY.toFixed(1)+'"/>';
   items.forEach(function(b){
     var w=Math.max(1.5,b.w/tot*cW),h=Math.max(1,Math.abs(b.h)/yR*cH),y=b.h>=0?zeroY-h:zeroY;
-    var c=('c' in b)?b.c:b.h,cls=c==null?'ppi-na':c>=0.05?'ppi-pos':c>=0?'ppi-mid':'ppi-neg';
+    var c=('c' in b)?b.c:b.h;if(c!=null)c=Math.round(c*1000)/1000; /* as printed: +5.0% is not under 5 */
+    var cls=c==null?'ppi-na':c>=0.05?'ppi-pos':c>=0?'ppi-mid':'ppi-neg';
     var tip=b.label+': '+_ppPct(b.w/tot)+' '+(opt.wName||'of invested capital')+' · '+(opt.hName||'return over cost')+' '+_ppSgnPct(b.h)+(b.ep!=null?' · economic profit '+(b.ep>=0?'+':'−')+_ppBn(Math.abs(b.ep))+'/yr':'')+(b.n?' · '+b.n+' companies':'');
     svg+='<rect class="ppi-bar '+cls+'" x="'+x.toFixed(1)+'" y="'+y.toFixed(1)+'" width="'+(w-1).toFixed(1)+'" height="'+h.toFixed(1)+'"><title>'+_esc(tip)+'</title></rect>';
     var chars=Math.floor((w-4)/5.2);
-    if(chars>=5){var nm=b.label.length>chars?b.label.slice(0,chars-1)+'…':b.label;svg+='<text class="pph-val" x="'+(x+w/2).toFixed(1)+'" y="'+(b.h>=0?y-3:y+h+9).toFixed(1)+'" text-anchor="middle" pointer-events="none">'+_esc(nm)+'</text>';}
+    var full=(b.no?b.no+'. ':'')+b.label,nm=chars>=(b.no?8:5)?(full.length>chars?full.slice(0,chars-1)+'…':full):b.no?String(b.no):'';
+    if(nm){svg+='<text class="pph-val" x="'+(x+w/2).toFixed(1)+'" y="'+(b.h>=0?y-3:y+h+9).toFixed(1)+'" text-anchor="middle" pointer-events="none">'+_esc(nm)+'</text>';}
     x+=w;
   });
   svg+='<text class="pph-tx" x="'+(pL+cW/2)+'" y="'+(H-6)+'" text-anchor="middle">'+_esc(opt.xLabel||'Share of invested capital →')+'</text>';
@@ -16901,12 +16903,12 @@ function _ppMaubChart(blocks,opt){
    a Mauboussin chart per snapshot behind a toggle, each block's width its
    share of that snapshot's capital. id keys the toggle's state. */
 var _ppEconYr={};
-function _ppEconHistHtml(id,eh,order){
+function _ppEconHistHtml(id,eh,order,numbered){
   if(!eh||!eh.years||!eh.years.length)return '';
   var yrs=eh.years.map(String),cur=_ppEconYr[id]&&yrs.indexOf(_ppEconYr[id])>=0?_ppEconYr[id]:yrs[0];
   var by=eh.by_year[cur]||{},g=by.groups||{},bl=eh.block||1;
   var names=(order||Object.keys(g)).filter(function(k){return g[k];});
-  var blocks=names.map(function(k){var e=g[k];return {label:k,w:e.ic,h:e.ic>0?e.ep/e.ic:null,ep:e.ep,n:e.n};});
+  var blocks=names.map(function(k){var e=g[k];return {label:k,no:numbered?order.indexOf(k)+1:0,w:e.ic,h:e.ic>0?e.ep/e.ic:null,ep:e.ep,n:e.n};});
   var lab=function(y){return bl>1?'FY'+(+y-bl+1)+'–'+String(y).slice(2):'FY'+y;};
   var tabs='<div class="ppc-tabs">'+yrs.map(function(y){return '<button class="ppc-tab'+(y===cur?' active':'')+'" onclick="_ppEconYr[\''+_attr(id)+'\']=\''+y+'\';_ppEconRerender(\''+_attr(id)+'\')">'+lab(y)+'</button>';}).join('')+'</div>';
   var tot=by.ep;
@@ -16917,7 +16919,7 @@ function _ppEconHistHtml(id,eh,order){
 function _ppEconRerender(id){
   var el=document.querySelector('.ppe-hist[data-id="'+id.replace(/"/g,'\\"')+'"]');if(!el)return;
   var src=_ppEconSrc[id];if(!src)return;
-  el.outerHTML=_ppEconHistHtml(id,src.eh,src.order);
+  el.outerHTML=_ppEconHistHtml(id,src.eh,src.order,src.numbered);
 }
 var _ppEconSrc={};
 /* Accounting vs Economic Pool (pp-econ): operating profit says how much a
@@ -19711,11 +19713,40 @@ function renderCrossSectorDashboard(){
    Mauboussin's economic one (width = invested capital, height = return over
    its cost), a stage table with each stage's pool share at both ends of the
    chain's window, and the economic pool by stage then and now. A stage is
-   whole industries, so the card says what each chain leaves out. */
-var _vcSel=null,_vcView='rev';
-function _vcPick(id){_vcSel=id;_vcRerender();}
+   whole industries, so the card says what each chain leaves out. The charts
+   draw the stages in the table's order, sort included, numbered as its rows. */
+var _vcSel=null,_vcView='rev',_vcSort=null;
+function _vcPick(id){_vcSel=id;_vcSort=null;_vcRerender();}
+function _vcSortBy(k){
+  var str=k==='stage'||k==='top';
+  _vcSort={k:k,asc:_vcSort&&_vcSort.k===k?!_vcSort.asc:str};
+  _vcRerender();
+  var th=document.querySelector('#vc-card th[aria-sort]');if(th)th.focus({preventScroll:true});
+}
+function _vcTh(label,k){
+  var on=_vcSort&&_vcSort.k===k;
+  return '<th'+(on?' aria-sort="'+(_vcSort.asc?'ascending':'descending')+'"':'')+' onclick="_vcSortBy(\''+k+'\')" tabindex="0" onkeydown="if(event.key===\'Enter\')_vcSortBy(\''+k+'\')">'+label+'</th>';
+}
+/* The stages in the table's order: the chain's until a header is clicked;
+   blanks last either way. */
+function _vcRows(v){
+  var st=(v.stages||[]).slice(),mig=(v.migration||{}).stages||{};
+  if(!_vcSort)return st;
+  var k=_vcSort.k,sg=_vcSort.asc?1:-1;
+  var val=function(d){var m=mig[d.stage];return k==='move'?(m?m.share1-m.share0:null):k==='top'?(d.top||[]).join(' '):d[k];};
+  return st.sort(function(a,b){
+    var x=val(a),y=val(b);
+    if(x==null||y==null)return (x==null)-(y==null);
+    return sg*(typeof x==='string'?x.localeCompare(y):x-y);
+  });
+}
 function _vcSetView(v){_vcView=v;_vcRerender();}
-function _vcRerender(){var el=document.getElementById('vc-card');if(el)el.outerHTML=renderValueChains();}
+function _vcRerender(){
+  var el=document.getElementById('vc-card');if(!el)return;
+  var w=el.querySelector('.ppi-wrap'),x=w?w.scrollLeft:0;
+  el.outerHTML=renderValueChains();
+  w=document.querySelector('#vc-card .ppi-wrap');if(w)w.scrollLeft=x;
+}
 function renderValueChains(){
   var ids=Object.keys(VALUE_CHAINS||{});
   if(!ids.length)return '';
@@ -19724,39 +19755,40 @@ function renderValueChains(){
     +_qHelp('<span class="note-q-t">Where the money is made along a value chain that crosses sectors. Revenue view: bar width is the stage’s share of the chain’s revenue, height its operating margin, so area is roughly its operating profit. Economic view: width is its share of the chain’s invested capital, height its return over the cost of that capital, so area is its economic profit. A stage is whole industries, so a company counts in one stage whatever else it does.</span>','How to read the chart','corner')
     +'<div class="sec-label" style="margin-bottom:10px">Value Chains</div>'
     +'<div class="ppc-tabs" style="flex-wrap:wrap">'+ids.map(function(k){return '<button class="ppc-tab'+(k===cid?' active':'')+'" onclick="_vcPick(\''+_attr(k)+'\')">'+_esc(VALUE_CHAINS[k].name)+'</button>';}).join('')+'</div>';
-  var st=v.stages||[];
+  var st=_vcRows(v);
   var top=st.slice().sort(function(a,b){return (b.pool_share||0)-(a.pool_share||0);})[0];
   var big=st.slice().sort(function(a,b){return (b.revenue_share||0)-(a.revenue_share||0);})[0];
   out+='<p class="pph-lead">'+_esc(v.name)+': '+v.n+' companies, '+_ppBn(v.revenue)+' of revenue and a '+_ppBn(v.pool)+' operating-profit pool.'
     +(top&&big&&top!==big?' <b>'+_esc(big.stage)+'</b> books the most revenue ('+_ppPct(big.revenue_share,0)+'), but <b>'+_esc(top.stage)+'</b> earns the most profit ('+_ppPct(top.pool_share,0)+' of the pool on '+_ppPct(top.revenue_share,0)+' of revenue).':top?' <b>'+_esc(top.stage)+'</b> books the most revenue and earns the most profit ('+_ppPct(top.pool_share,0)+').':'')+'</p>';
   out+='<div class="ppc-tabs"><button class="ppc-tab'+(_vcView==='rev'?' active':'')+'" onclick="_vcSetView(\'rev\')">Revenue pool</button><button class="ppc-tab'+(_vcView==='econ'?' active':'')+'" onclick="_vcSetView(\'econ\')">Economic pool</button></div>';
   if(_vcView==='econ'){
-    out+=_ppMaubChart(st.map(function(d){return {label:d.stage,w:d.ic,h:d.ep_spread,ep:d.ep,n:d.n};}),{xLabel:'Share of the chain’s invested capital →'});
+    out+=_ppMaubChart(st.map(function(d,i){return {label:d.stage,no:i+1,w:d.ic,h:d.ep_spread,ep:d.ep,n:d.n};}),{xLabel:'Share of the chain’s invested capital →'});
     var none=st.filter(function(d){return d.ic==null;}).map(function(d){return d.stage;});
     if(none.length)out+='<p class="pph-note">No economic profit for '+_esc(none.join(', '))+': too few of its companies have a measurable return on capital (lenders’ capital funds a loan book).</p>';
   }else{
-    out+=_ppMaubChart(st.map(function(d){return {label:d.stage,w:d.revenue,h:d.margin,c:d.ep_spread,n:d.n};}),{xLabel:'Share of the chain’s revenue →',wName:'of revenue',hName:'operating margin',naKey:'No economic profit measured'});
+    out+=_ppMaubChart(st.map(function(d,i){return {label:d.stage,no:i+1,w:d.revenue,h:d.margin,c:d.ep_spread,n:d.n};}),{xLabel:'Share of the chain’s revenue →',wName:'of revenue',hName:'operating margin',naKey:'No economic profit measured'});
   }
   var mig=(v.migration||{}).stages||{},mw=(v.migration||{}).window;
   var wl=mw?_ppFy({y0:mw[0],block:mw[2]})+' → '+_ppFy1({y1:mw[1],block:mw[2]}):'';
-  out+='<div class="ppi-wrap"><table class="ppi-tbl ppi-sort"><thead><tr>'+_ppiTh('Stage','s')+_ppiTh('Cos')+_ppiTh('Revenue')+_ppiTh('Pool')+_ppiTh('Margin')+_ppiTh('Return over cost')+_ppiTh('Pool CAGR')+_ppiTh('Pool share'+(wl?' '+wl:''))+_ppiTh('Largest','s')+'</tr></thead><tbody>';
-  st.forEach(function(d){
+  out+='<div class="ppi-wrap"><table class="ppi-tbl ppi-sort"><thead><tr>'+_vcTh('Stage','stage')+_vcTh('Cos','n')+_vcTh('Revenue','revenue_share')+_vcTh('Pool','pool_share')+_vcTh('Margin','margin')+_vcTh('Capital','ic_share')+_vcTh('Return over cost','ep_spread')+_vcTh('Pool CAGR','pool_cagr')+_vcTh('Pool share'+(wl?' '+wl:''),'move')+_vcTh('Largest','top')+'</tr></thead><tbody>';
+  st.forEach(function(d,i){
     var m=mig[d.stage],mv=m?m.share1-m.share0:null;
-    out+='<tr class="ppi-ind" title="'+_attr(d.industries.join(', ')+(d.note?' — '+d.note:''))+'"><td data-v="'+_attr(d.stage)+'">'+_esc(d.stage)+(d.note?' <span class="ppi-dim">*</span>':'')+'</td><td data-v="'+d.n+'">'+d.n+'</td><td data-v="'+_ppiV(d.revenue_share)+'">'+_ppPct(d.revenue_share)+'</td>'
+    out+='<tr class="ppi-ind" title="'+_attr(d.industries.join(', ')+(d.note?' — '+d.note:''))+'"><td data-v="'+_attr(d.stage)+'"><span class="ppi-dim">'+(i+1)+'.</span> '+_esc(d.stage)+(d.note?' <span class="ppi-dim">*</span>':'')+'</td><td data-v="'+d.n+'">'+d.n+'</td><td data-v="'+_ppiV(d.revenue_share)+'">'+_ppPct(d.revenue_share)+'</td>'
       +_ppSkewTd(d.pool_share,d.revenue_share)
       +'<td data-v="'+_ppiV(d.margin)+'">'+_ppPct(d.margin)+'</td>'
+      +'<td data-v="'+_ppiV(d.ic_share)+'">'+(d.ic_share==null?'—':_ppPct(d.ic_share))+'</td>'
       +'<td data-v="'+_ppiV(d.ep_spread)+'">'+(d.ep_spread==null?'—':_ppSgnPct(d.ep_spread))+'</td>'
       +'<td data-v="'+_ppiV(d.pool_cagr)+'">'+(d.pool_cagr==null?'—':_ppSgnPct(d.pool_cagr)+'/yr')+'</td>'
       +'<td data-v="'+_ppiV(mv)+'"'+(mv!=null&&Math.abs(mv)>=0.03?' class="'+(mv>0?'ppi-hi':'ppi-lo')+'"':'')+'>'+(m?_ppPct(m.share0,0)+' → '+_ppPct(m.share1,0):'—')+'</td>'
       +'<td data-v="'+_attr((d.top||[]).join(' '))+'">'+_esc((d.top||[]).join(', '))+'</td></tr>';
   });
   out+='</tbody></table></div>';
-  out+=_noteQ((v.note?_esc(v.note)+' ':'')+'Hover a stage for its industries; * marks a stage with a caveat. Pool share in green or red where it is at least 1.25× or at most 0.75× the stage’s revenue share. Pool CAGR and pool share at both ends are measured over the chain’s window'+(wl?' ('+wl+')':'')+', each stage over its companies reporting throughout; a move of 3 points or more is coloured, the profit migrating along the chain. Return over cost is economic profit over invested capital (5-year median ROIC − WACC, or the latest year’s ROIC for a company with an operating loss now). US-listed companies the model covers only. Framework: '+_esc(v.source)+'.');
+  out+=_noteQ((v.note?_esc(v.note)+' ':'')+'The charts number the stages as the table does and follow its sort. Revenue and Margin are the width and height of the revenue view, Capital and Return over cost those of the economic view. Hover a stage for its industries; * marks a stage with a caveat. Pool share in green or red where it is at least 1.25× or at most 0.75× the stage’s revenue share. Pool CAGR and pool share at both ends are measured over the chain’s window'+(wl?' ('+wl+')':'')+', each stage over its companies reporting throughout; a move of 3 points or more is coloured, the profit migrating along the chain. Return over cost is economic profit over invested capital (5-year median ROIC − WACC, or the latest year’s ROIC for a company with an operating loss now). US-listed companies the model covers only. Framework: '+_esc(v.source)+'.');
   var eh=v.economic;
   if(eh&&eh.years&&eh.years.length){
     var id='vc:'+cid;
-    _ppEconSrc[id]={eh:eh,order:st.map(function(d){return d.stage;})};
-    out+='<div class="sec-label" style="margin:18px 0 8px">Economic Pool by Stage, Then and Now</div>'+_ppEconHistHtml(id,eh,_ppEconSrc[id].order)
+    _ppEconSrc[id]={eh:eh,order:st.map(function(d){return d.stage;}),numbered:true};
+    out+='<div class="sec-label" style="margin:18px 0 8px">Economic Pool by Stage, Then and Now</div>'+_ppEconHistHtml(id,eh,_ppEconSrc[id].order,true)
       +_noteQ('Each snapshot averages three fiscal years of NOPAT − WACC × invested capital, at today’s WACC; today’s companies among those reporting all three years; lenders left out.');
   }
   return out+'</div>';
