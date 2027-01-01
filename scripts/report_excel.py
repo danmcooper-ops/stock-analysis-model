@@ -539,7 +539,7 @@ def build_excel(rows, filename):
         r['_pp_rev_b']    = r['revenue'] / 1e9 if r.get('revenue') else None
         r['_pp_oi_m']     = r['operating_income'] / 1e6 if r.get('operating_income') else None
         r['_pp_strength'] = _pp_strength(r.get('pp_multiple'))
-        r['_hhi_label']   = _hhi_label(r.get('pp_sector_hhi'))
+        r['_hhi_label']   = _hhi_label(r.get('pp_industry_hhi'))
         rs = r.get('pp_revenue_share')
         ps = r.get('pp_profit_share')
         r['_pp_gap'] = (ps - rs) if (rs is not None and ps is not None) else None
@@ -570,10 +570,12 @@ def build_excel(rows, filename):
         ('Revenue ($B)',    '_pp_rev_b',                '#,##0.0',     13),
         ('Op. Income ($M)', '_pp_oi_m',                 '#,##0.0',     15),
         # --- Sector structure ---
-        ('HHI',             'pp_sector_hhi',            '0.000',       10),
-        ('Mkt Structure',   '_hhi_label',               '@',           14),
-        ('CR4',             'pp_sector_cr4',            '0.0%',        10),
+        ('Sector HHI',      'pp_sector_hhi',            '0.000',       11),
+        ('Sector CR4',      'pp_sector_cr4',            '0.0%',        11),
         ('# in Sector',     'pp_sector_count',          '0',           11),
+        # --- Industry structure: the market the HHI cut-offs describe ---
+        ('Industry HHI',    'pp_industry_hhi',          '0.000',       12),
+        ('Mkt Structure',   '_hhi_label',               '@',           14),
     ]
     n_pp_frozen = 3
 

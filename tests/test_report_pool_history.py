@@ -179,7 +179,7 @@ def test_structure_stats_render_the_four_tiles(tmp_path):
     # the two top-4 sets are named apart, and each HHI says what it is on
     assert 'The top 4 by revenue hold 31% of sector revenue' in tile
     assert 'the top 4 by profit earn' in tile
-    assert 'HHI 0.035 on revenue (competitive)' in tile and ' on profit.' in tile
+    assert 'HHI 0.035 on revenue, ' in tile and ' on profit.' in tile
 
 
 def test_concentration_tile_stands_on_either_half(tmp_path):
@@ -189,12 +189,12 @@ def test_concentration_tile_stands_on_either_half(tmp_path):
     rows = _step2_rows()
     st = pool_structure(rows, universe_totals(rows))
     rev_only = _render(None, _TILES, tmp_path, {'stats': {'hhi': 0.3, 'cr4': 0.8}})
-    assert '<b>Concentration</b>The top 4 by revenue hold 80% of sector revenue. HHI 0.300 on revenue (concentrated).</div>' in rev_only
+    assert '<b>Concentration</b>The top 4 by revenue hold 80% of sector revenue. HHI 0.300 on revenue.</div>' in rev_only
     prof_only = _render(None, _TILES, tmp_path, {'structure_stats': st, 'stats': {'hhi': None, 'cr4': None}})
     assert '<b>Concentration</b>The top 4 by profit earn' in prof_only and 'on revenue' not in prof_only
     no_pool = dict(st, profit_cr4=None, profit_hhi=None, lorenz=None)
     html = _render(None, _TILES, tmp_path, {'structure_stats': no_pool, 'stats': {'hhi': 0.2, 'cr4': 0.5}})
-    assert 'HHI 0.200 on revenue (moderately concentrated).' in html and 'on profit' not in html
+    assert 'HHI 0.200 on revenue.' in html and 'on profit' not in html
     assert _render(None, _TILES, tmp_path, {}) == ''
 
 

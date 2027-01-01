@@ -16491,7 +16491,8 @@ function renderPoolStructure(sec){
    `stats` is the narrative's sector stats, whose hhi/cr4 are on REVENUE.
    Either may be missing — structure_stats is built under a try, and hhi/cr4
    are null under three tickers — so each half of the Concentration tile
-   stands alone. */
+   stands alone. No verdict on the HHI: the cut-offs describe one industry,
+   and a sector spans dozens. */
 function _ppStructureStats(st,stats){
   if(!st&&!stats)return '';
   st=st||{};
@@ -16503,7 +16504,7 @@ function _ppStructureStats(st,stats){
     else if(cr4!=null)c.push('The top 4 by revenue hold '+_ppPct(cr4,0)+' of sector revenue.');
     else c.push('The top 4 by profit earn '+_ppPct(st.profit_cr4,0)+' of the pool.');
     var h=[];
-    if(hhi!=null)h.push('HHI '+hhi.toFixed(3)+' on revenue ('+(hhi>0.25?'concentrated':hhi>0.15?'moderately concentrated':'competitive')+')');
+    if(hhi!=null)h.push('HHI '+hhi.toFixed(3)+' on revenue');
     if(st.profit_hhi!=null)h.push(st.profit_hhi.toFixed(3)+' on profit');
     if(h.length)c.push(h.join(', ')+'.');
     if(lz)c.push(lz.companies+' of '+st.n+' companies ('+_ppPct(lz.company_share,0)+') earn '+_ppPct(lz.pool_share,0)+' of the pool.');
