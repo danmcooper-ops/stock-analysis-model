@@ -18,7 +18,7 @@ def _row(**over):
         # Sector
         'operating_margin': 0.30, '_sector_median_opm': 0.15,
         'pp_margin_advantage': 0.15, 'pp_multiple': 1.8,
-        'pp_sector_hhi': 0.05, 'pp_sector_count': 290,
+        'pp_industry_hhi': 0.05, 'pp_industry_count': 29,
         # Market
         'momentum_12_1': 0.25, 'range_52w_position': 90, 'pct_from_52w_high': -0.03,
         'realized_vol': 0.25, 'beta_adjusted': 1.1, 'avg_dollar_volume_3m': 5e8,
@@ -302,7 +302,7 @@ _KEYS = list(_row()) + ['cet1_ratio', 'npl_ratio', 'nim', 'efficiency_ratio',
                         '_gate_share_shrink', 'dividend_cagr_5y', 'insider_net_value',
                         'employees', 'fcf_per_emp', 'sbc_per_emp', 'founder_led', 'ceo',
                         'glassdoor_rec_pct', 'glassdoor_ceo_pct', 'pp_revenue_share',
-                        'pp_profit_share', '_gate_pool_share', 'pp_sector_cr4']
+                        'pp_profit_share', '_gate_pool_share', 'pp_industry_hhi', 'pp_industry_cr4', 'pp_industry_count']
 
 
 @settings(max_examples=200, deadline=None)
@@ -325,3 +325,15 @@ def test_template_renders_summary_escaped():
     body = body[:body.index('\nfunction ', 1)]
     assert 'd.data_summaries' in body
     assert 'esc(x)' in body
+
+
+def test_concentration_reads_the_industry_not_the_sector():
+    def sect(**over):
+        return _text(generate_data_tab_summaries(_row(industry='Discount Stores', **over), _STATS), 'sect')
+    assert ('Its industry, Discount Stores, is concentrated (HHI 0.42 across 9 companies in the '
+            'universe; the top four hold 96% of revenue)') in sect(
+                pp_industry_hhi=0.42, pp_industry_count=9, pp_industry_cr4=0.96, pp_sector_hhi=0.08)
+    assert 'is moderately concentrated' in sect(pp_industry_hhi=0.2)
+    assert 'is fragmented and competitive' in sect(pp_industry_hhi=0.1)
+    # a small industry has no HHI, and the sector's is no stand-in
+    assert 'HHI' not in sect(pp_industry_hhi=None, pp_sector_hhi=0.08)

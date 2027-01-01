@@ -205,20 +205,22 @@ def _summ_sector(row, stats):
     if pool is not None and abs(pool) >= 0.01:
         out.append(f'Over five years it has been {"gaining" if pool > 0 else "losing"} share of '
                    f'the sector profit pool ({_pct(pool, 1, signed=True)} a year).')
-    hhi = _num(row, 'pp_sector_hhi')
+    hhi = _num(row, 'pp_industry_hhi')
     if hhi is not None:
-        n = _num(row, 'pp_sector_count')
-        cr4 = _num(row, 'pp_sector_cr4', lo=0, hi=1)
+        n = _num(row, 'pp_industry_count')
+        cr4 = _num(row, 'pp_industry_cr4', lo=0, hi=1)
         n_txt = f' across {int(n)} companies in the universe' if n else ''
         if cr4 is not None:
             n_txt += f'; the top four hold {_pct(cr4)} of revenue'
+        ind = row.get('industry')
+        name = f'Its industry, {ind},' if ind and isinstance(ind, str) else 'Its industry'
         if hhi > HHI_CONCENTRATED:
-            out.append(f'The sector is concentrated (HHI {hhi:.2f}{n_txt}), which tends to '
+            out.append(f'{name} is concentrated (HHI {hhi:.2f}{n_txt}), which tends to '
                        f'support pricing power for the leaders.')
         elif hhi > HHI_MODERATE:
-            out.append(f'Sector concentration is moderate (HHI {hhi:.2f}{n_txt}).')
+            out.append(f'{name} is moderately concentrated (HHI {hhi:.2f}{n_txt}).')
         else:
-            out.append(f'The sector is fragmented and competitive (HHI {hhi:.2f}{n_txt}), so '
+            out.append(f'{name} is fragmented and competitive (HHI {hhi:.2f}{n_txt}), so '
                        f'pricing power is hard to come by.')
     return out
 

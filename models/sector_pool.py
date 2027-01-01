@@ -39,6 +39,9 @@ MIN_CYCLE_YEARS = 5
 SHIFT_LIST_N = 5
 # Relative HHI change over the growth window that counts as a trend.
 HHI_TREND_RATIO = 0.10
+# Fewest companies an industry needs before its HHI is quoted: with fewer,
+# the index says how few we cover, not how the industry is structured.
+MIN_INDUSTRY_COMPANIES = 5
 
 
 def year_series(d):
@@ -152,6 +155,35 @@ def _hhi(values):
     if tot <= 0:
         return None
     return sum((v / tot) ** 2 for v in values)
+
+
+def industry_concentration(rows):
+    """Revenue concentration of each industry, over the sector pool's rows
+    (revenue above zero and an operating income).
+
+    The 0.15 / 0.25 HHI cut-offs describe one market, so they are read
+    against the industry; a sector spans dozens and never comes near them.
+
+    Returns ``{(sector, industry): {'revenue', 'count', 'hhi', 'cr4'}}``,
+    with ``hhi`` and ``cr4`` None under ``MIN_INDUSTRY_COMPANIES``.
+    """
+    revenues = {}
+    for r in rows:
+        rev = r.get('revenue')
+        if (r.get('sector') and r.get('industry') and rev and rev > 0
+                and r.get('operating_income') is not None):
+            revenues.setdefault((r['sector'], r['industry']), []).append(rev)
+    out = {}
+    for key, revs in revenues.items():
+        total = sum(revs)
+        enough = len(revs) >= MIN_INDUSTRY_COMPANIES
+        out[key] = {
+            'revenue': total,
+            'count': len(revs),
+            'hhi': round(_hhi(revs), 4) if enough else None,
+            'cr4': round(sum(sorted(revs, reverse=True)[:4]) / total, 4) if enough else None,
+        }
+    return out
 
 
 def _cagr(a, b, span):

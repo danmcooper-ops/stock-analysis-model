@@ -331,8 +331,8 @@ def _stock_signals(row, sector_medians):
 
     # === PROFIT POOL signals (peer-relative only — summary owns pp_mult level) ===
     pp_margin_adv = row.get('pp_margin_advantage')
-    pp_rev_share = row.get('pp_revenue_share')
-    pp_hhi = row.get('pp_sector_hhi')
+    ind_share = row.get('pp_industry_share')
+    ind_hhi = row.get('pp_industry_hhi')
     pp_mult = row.get('pp_multiple')
 
     if pp_margin_adv is not None:
@@ -341,10 +341,10 @@ def _stock_signals(row, sector_medians):
         elif pp_margin_adv < -0.08:
             HW(f'Operating margins {_pct(pp_margin_adv)} below sector median — a cost disadvantage the moat cannot hide', sev='amber', cat='moat')
 
-    if pp_hhi is not None:
-        if pp_hhi > 0.25 and pp_rev_share and pp_rev_share > 0.10:
+    if ind_hhi is not None:
+        if ind_hhi > 0.25 and ind_share and ind_share > 0.10:
             tw.append('Operates in a concentrated industry where incumbents keep the profit pool — the most favourable industry structure for owners')
-        elif pp_hhi < 0.10 and pp_mult is not None and pp_mult < 0.8:
+        elif ind_hhi < 0.10 and pp_mult is not None and pp_mult < 0.8:
             HW('Fragmented industry with below-average profit capture — no moat to protect margins', sev='amber', cat='moat')
 
     # --- Valuation context (A — dedup handled downstream; here we just emit) ---

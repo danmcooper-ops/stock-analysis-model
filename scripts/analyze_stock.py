@@ -63,7 +63,7 @@ from models.rim import (residual_income_model_valuation,
                         retention_from_shareholder_returns)
 from models.nav import tangible_equity_per_share
 from models.portfolio import position_sizes, concentration_analysis
-from models.sector_pool import is_balance_sheet_financial
+from models.sector_pool import industry_concentration, is_balance_sheet_financial
 from models.utils import rank
 from models.field_keys import (OPERATING_CF_KEYS, CAPEX_KEYS, _get,
                                CASH_KEYS, NET_INCOME_KEYS, EQUITY_KEYS,
@@ -5711,6 +5711,8 @@ def _run_postprocess(results, ms_pfv_data, _carry_prior_rows,
     sector_median_opm = {s: _median(v) for s, v in _sector_opm.items()
                          if len(v) >= MIN_SECTOR_STOCKS}
 
+    _industry_conc = industry_concentration(results)
+
     # 3. Per-ticker profit pool metrics
     for r in results:
         s = r.get('sector')
@@ -5756,6 +5758,14 @@ def _run_postprocess(results, ms_pfv_data, _carry_prior_rows,
             r['pp_sector_hhi'] = None
             r['pp_sector_cr4'] = None
             r['pp_sector_count'] = len(tickers_in_sector) if tickers_in_sector else 0
+
+        # Industry concentration: what the HHI cut-offs are read against
+        ind = _industry_conc.get((s, r.get('industry'))) or {}
+        r['pp_industry_hhi'] = ind.get('hhi')
+        r['pp_industry_cr4'] = ind.get('cr4')
+        r['pp_industry_count'] = ind.get('count', 0)
+        r['pp_industry_share'] = (rev / ind['revenue']
+                                  if ind and rev and rev > 0 and opinc is not None else None)
 
     apply_mcap_integrity_guard(results, _carry_prior_rows)
     apply_usd_enterprise_value(results)
